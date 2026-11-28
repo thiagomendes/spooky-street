@@ -10,6 +10,7 @@ using SpookyStreet.Core.Flow;
 using SpookyStreet.Core.Nonverbal;
 using SpookyStreet.Localization;
 using SpookyStreet.UI;
+using SpookyStreet.World;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -243,6 +244,105 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(notebook.MemoryOpen);
             Assert.IsFalse(notebook.InspectSticker(N.Cloth), "a clue not found yet has nothing to recall");
             Assert.AreEqual(facts, Director.State.Count);
+            notebook.Close();
+        }
+
+        /// <summary>Where a world point lands in the memory picture (960×320: 0..1 across and up; z is the depth).</summary>
+        private static Vector3 InPicture(Camera cam, Vector3 world)
+        {
+            var clip = Matrix4x4.Perspective(cam.fieldOfView, 3f, cam.nearClipPlane, cam.farClipPlane) *
+                       (cam.worldToCameraMatrix * new Vector4(world.x, world.y, world.z, 1f));
+            return new Vector3(clip.x / clip.w * 0.5f + 0.5f, clip.y / clip.w * 0.5f + 0.5f, clip.w);
+        }
+
+        /// <summary>The screen box of a model's renderers in the memory picture.</summary>
+        private static Rect BoxInPicture(Camera cam, GameObject model)
+        {
+            var b = ModelKit.RendererBounds(model);
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                var p = InPicture(cam, corner);
+                Assert.Greater(p.z, 0f, model.name + " is in front of the memory camera");
+                x0 = Mathf.Min(x0, p.x);
+                y0 = Mathf.Min(y0, p.y);
+                x1 = Mathf.Max(x1, p.x);
+                y1 = Mathf.Max(y1, p.y);
+            }
+
+            return Rect.MinMaxRect(x0, y0, x1, y1);
+        }
+
+        /// <summary>
+        /// As the capture does: the memory starts on the notebook's clock, then the clock is held and the card set to
+        /// its settled frame, which the picture keeps being drawn from; the memory camera then stands at that pose.
+        /// </summary>
+        private static IEnumerator Settle(NotebookView notebook, string stickerId, Camera cam)
+        {
+            notebook.CanAnimate = null;
+            yield return Frames(3);
+            notebook.CanAnimate = () => false;
+            var playback = notebook.MemoryCard.Playback;
+            playback.Advance(StickerMemories.ShotSeconds + 0.1f - playback.Elapsed);
+            yield return Frames(6);
+            Assert.IsTrue(notebook.MemoryOpen, stickerId);
+            var settled = StickerMemories.For(stickerId).To;
+            var eye = new Vector3(settled.Eye.X, settled.Eye.Y, settled.Eye.Z);
+            Assert.Less(Vector3.Distance(cam.transform.position, eye), 0.05f, stickerId + ": the memory camera stands at the settled pose");
+            Assert.AreEqual(settled.Fov, cam.fieldOfView, 0.05f, stickerId);
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator TheClothAndTheStreamerMemoriesShowTheirThingClose()
+        {
+            // S004 polish (frames 90 and 92): the silver scrap was small, and Bea filled the streamer's picture. The
+            // settled pictures, through the memory camera, on the real models.
+            yield return StartGame();
+            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
+                A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineStreamer), A(CaseActionKind.ExamineCloth));
+            Director.OpenNotebook();
+            yield return null;
+            var notebook = Director.Notebook;
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionEntry)));
+            yield return Wait(0.6f);
+            var animate = notebook.CanAnimate;
+            var cam = Director.Nonverbal.MemoryStage.Camera;
+            var game = GameBootstrap.Instance;
+
+            Assert.IsTrue(notebook.InspectSticker(N.Cloth));
+            yield return Settle(notebook, N.Cloth, cam);
+            Assert.IsTrue(notebook.MemoryOpen);
+            // The scrap hangs from the snag point to about 0.3 m below it (ClothSnag.fbx), on the spawned model.
+            var snag = Director.House.ClothSnag.position;
+            var top = InPicture(cam, snag);
+            var bottom = InPicture(cam, snag + Vector3.down * 0.3f);
+            Debug.Log($"[StickerMemoryPlayTests] cloth renderers {ModelKit.RendererBounds(Director.House.ClothSnag.gameObject)}, " +
+                      $"scrap top {top}, bottom {bottom}, camera {cam.transform.position}");
+            Assert.GreaterOrEqual(top.y - bottom.y, 0.35f, "the scrap reads: a good part of the picture's height");
+            Assert.That(top.x, Is.InRange(0.25f, 0.75f), "the scrap near the middle, clear of the sticker corner " + top);
+            Assert.That(top.y, Is.InRange(0.5f, 1f), "the snag in the upper half, the scrap below it " + top);
+            Assert.That(bottom.y, Is.InRange(0f, 0.5f), "... hanging down past the middle " + bottom);
+            notebook.CloseMemory();
+            yield return null;
+
+            Assert.IsTrue(notebook.InspectSticker(N.Streamer));
+            yield return Settle(notebook, N.Streamer, cam);
+            Assert.IsTrue(notebook.MemoryOpen);
+            // The handlebar's strings in the middle, the bike around them, Bea standing to the side.
+            var strings = StickerMemories.For(N.Streamer).To.Aim;
+            var onBar = InPicture(cam, new Vector3(strings.X, strings.Y, strings.Z));
+            var bike = InPicture(cam, game.Witnesses.Bicycle.position + Vector3.up * 0.6f);
+            var bea = InPicture(cam, game.Witnesses.Bea.transform.position + Vector3.up * 1f);
+            Debug.Log($"[StickerMemoryPlayTests] streamer: strings {onBar}, bike {bike}, Bea {bea}, " +
+                      $"bike renderers {ModelKit.RendererBounds(game.Witnesses.Bicycle.gameObject)}");
+            Assert.That(onBar.x, Is.InRange(0.4f, 0.6f), "the strings in the middle " + onBar);
+            Assert.That(bike.x, Is.InRange(0.1f, 0.6f), "the bike around them " + bike);
+            Assert.Greater(bea.x, 0.65f, "Bea to the side, as context " + bea);
+            Assert.Less(Vector3.Distance(cam.transform.position, game.Witnesses.Bicycle.position), 1.5f, "close to the bike");
+            notebook.CloseMemory();
+            notebook.CanAnimate = animate;
             notebook.Close();
         }
 

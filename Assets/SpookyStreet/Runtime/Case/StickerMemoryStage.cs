@@ -113,7 +113,20 @@ namespace SpookyStreet.Case
 
         public bool Render(CamPose pose)
         {
-            if (_texture == null || _memory == null)
+            if (_memory == null)
+            {
+                return false;
+            }
+
+            // The memory camera always stands at the memory's pose, picture or not: without a graphics device (batchmode
+            // -nographics PlayMode) there is nothing to draw, but the camera is still where the picture is framed from,
+            // so the framing is the same in every run (CI runs 217 and 218 found it left at the stage's origin).
+            var eye = new Vector3(pose.Eye.X, pose.Eye.Y, pose.Eye.Z);
+            var aim = new Vector3(pose.Aim.X, pose.Aim.Y, pose.Aim.Z);
+            _camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye, Vector3.up));
+            _camera.fieldOfView = pose.Fov;
+
+            if (_texture == null)
             {
                 return false;
             }
@@ -123,11 +136,6 @@ namespace SpookyStreet.Case
             {
                 return false; // the rooms appear on the house's next tick
             }
-
-            var eye = new Vector3(pose.Eye.X, pose.Eye.Y, pose.Eye.Z);
-            var aim = new Vector3(pose.Aim.X, pose.Aim.Y, pose.Aim.Z);
-            _camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(aim - eye, Vector3.up));
-            _camera.fieldOfView = pose.Fov;
 
             // Frame the world as it was, for this one picture only.
             _hidden.Clear();
