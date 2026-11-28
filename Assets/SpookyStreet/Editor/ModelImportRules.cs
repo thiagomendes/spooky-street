@@ -64,14 +64,19 @@ namespace SpookyStreet.EditorTools
             return false;
         }
 
+        /// <summary>Pip's family house behind the arrival porch (<see cref="PipHouseArt.House"/>): a near and a far mesh in one LOD group.</summary>
+        public static bool IsPipHousePath(string path) =>
+            IsGameModelPath(path) && path.Contains("/Environment/") && BaseName(path) == PipHouseArt.House;
+
         /// <summary>
-        /// A lane house's LOD group: its <c>_LOD0</c> child until it is smaller than <see cref="LaneHouseArt.Lod0ScreenHeight"/>
-        /// of the screen, then its <c>_LOD1</c>. The lit parts (windows, the hall, the jack-o'-lanterns) are shared by both
-        /// levels and stay outside the group. Built here so the switch distance is reviewed code, not an importer default.
+        /// A lane house's (or Pip's house's) LOD group: its <c>_LOD0</c> child until it is smaller than
+        /// <see cref="LaneHouseArt.Lod0ScreenHeight"/> of the screen, then its <c>_LOD1</c>. The lit parts (windows, the hall,
+        /// the jack-o'-lanterns) are shared by both levels and stay outside the group. Built here so the switch distance is
+        /// reviewed code, not an importer default.
         /// </summary>
         private void OnPostprocessModel(GameObject root)
         {
-            if (!IsLaneHousePath(assetPath))
+            if (!IsLaneHousePath(assetPath) && !IsPipHousePath(assetPath))
             {
                 return;
             }

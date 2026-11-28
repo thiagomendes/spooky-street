@@ -46,8 +46,15 @@ namespace SpookyStreet.World
             _streetKit = new ModelKit(materials, ModelFolder) { FallbackAtlas = EnvironmentLayout.StreetAtlas };
             Available = _kit.Has(EnvironmentLayout.OwlHouse);
             StreetSetAvailable = Available && HasAll(_streetKit, EnvironmentLayout.StreetSetModels);
+            PipHouseAvailable = Available && _kit.Has(PipHouseArt.House);
             Anchors = AtmosphereAnchors.Greybox;
         }
+
+        /// <summary>True when Pip's house is committed (it then stands behind the arrival porch; GreyboxBuilder.UsePipHouse).</summary>
+        public bool PipHouseAvailable { get; }
+
+        /// <summary>Pip's family house behind the arrival porch (<see cref="PipHouseArt"/>); null without its model.</summary>
+        public Transform PipHouse { get; private set; }
 
         /// <summary>True when the owl house model is committed (the rest of the kit comes with it).</summary>
         public bool Available { get; }
@@ -189,6 +196,16 @@ namespace SpookyStreet.World
                 }
 
                 Motion.AddBob(bat);
+            }
+
+            // Pip's family house behind the arrival porch: one model with its own atlas and LOD group (not batched: its
+            // meshes are GPU-only, like the lane's houses), its colliders from CollisionRules.
+            if (PipHouseAvailable)
+            {
+                foreach (var placement in EnvironmentLayout.PipHome)
+                {
+                    PipHouse = Spawn(placement);
+                }
             }
 
             BuildStreetSet();

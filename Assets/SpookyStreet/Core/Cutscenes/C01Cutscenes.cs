@@ -115,6 +115,13 @@ namespace SpookyStreet.Core.Cutscenes
         public static readonly CamPose PorchPlayView =
             new CamPose(new StagePoint(0.17f, 2.18f, -17.2f), new StagePoint(0.17f, 1.48f, -7.2f), 50f);
 
+        /// <summary>
+        /// Where the "porch" beats (the opening's and the street-remembers') start their drift back into the play camera:
+        /// over the porch, in front of Pip's house's porch roof, so the drift passes under its valance
+        /// (<see cref="SpookyStreet.Core.World.PipHouseArt"/>; it was 3 m further back before the house stood there).
+        /// </summary>
+        public static readonly StagePoint PorchSettleFrom = new StagePoint(0.9f, 2.4f, -15.8f);
+
         // ------------------------------------------------------------------------------------------- opening
 
         public static readonly Cutscene Opening = BuildOpening();
@@ -156,7 +163,7 @@ namespace SpookyStreet.Core.Cutscenes
 
                 // 5. The arrival-porch composition: settles into the play camera behind Pip; play starts here.
                 new CutsceneBeat("porch", 3.5f,
-                    new CameraShot(P(0.9f, 3.1f, -18.8f), P(0f, 1.7f, -6f), 46f)
+                    new CameraShot(PorchSettleFrom, P(0f, 1.7f, -6f), 46f)
                         .DriftTo(PorchPlayView.Eye, PorchPlayView.Aim, PorchPlayView.Fov))
                     .Cue(CastCue.Place(0f, CastActor.Pip, PorchSpawn, 0f)),
             };
@@ -457,7 +464,7 @@ namespace SpookyStreet.Core.Cutscenes
 
             // 5. Back: the drift into the play camera behind Pip, where she stands.
             beats.Add(new CutsceneBeat("back", 1f,
-                new CameraShot(P(0.6f, 2.5f, -17.8f), P(0.1f, 1.55f, -7.2f), 48f)
+                new CameraShot(P(0.6f, 2.35f, -16.2f), P(0.1f, 1.55f, -7.2f), 48f)
                     .DriftTo(PorchPlayView.Eye, PorchPlayView.Aim, PorchPlayView.Fov)));
 
             return new Cutscene(SeedId, beats, 0.8f, new[] { CastCue.Place(0f, CastActor.Pip, PorchSpawn, 0f) });
@@ -536,7 +543,7 @@ namespace SpookyStreet.Core.Cutscenes
 
                 // ... and the drift into the play camera behind Pip on the arrival porch: play starts here.
                 new CutsceneBeat("porch", 1.2f,
-                        new CameraShot(P(0.9f, 3.1f, -18.8f), P(0f, 1.7f, -6f), 46f)
+                        new CameraShot(PorchSettleFrom, P(0f, 1.7f, -6f), 46f)
                             .DriftTo(PorchPlayView.Eye, PorchPlayView.Aim, PorchPlayView.Fov))
                     .Cue(CastCue.Place(0f, CastActor.Pip, PorchSpawn, 0f)),
             };

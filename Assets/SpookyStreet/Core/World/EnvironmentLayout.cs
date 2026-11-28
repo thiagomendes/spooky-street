@@ -385,6 +385,15 @@ namespace SpookyStreet.Core.World
         /// <summary>Outward step of the two east modules that overlap their neighbours beside the gap.</summary>
         public const float EastGapNudge = 0.12f;
 
+        /// <summary>
+        /// The south row's middle module is left out (x -3..3): Pip's house stands there, its deck and porch running from
+        /// the arrival porch to her front door, its planted beds meeting the next modules (<see cref="PipHouseArt"/>).
+        /// </summary>
+        public const float SouthGapHalfX = HedgeLength * 0.5f;
+
+        /// <summary>Pip's family house behind the arrival porch (one placement; its own LOD group and atlas).</summary>
+        public static readonly Placement[] PipHome = { PipHouseArt.Placement };
+
         /// <summary>Hedge lines on the greybox hedge colliders (which stay and do the blocking).</summary>
         public const float HedgeLineZ = 17.5f;
         public const float HedgeLineX = 21.5f;
@@ -535,7 +544,10 @@ namespace SpookyStreet.Core.World
             {
                 float x = -18f + HedgeLength * i;
                 hedges.Add(Sized(BoundaryHedgeLong, x, 0f, HedgeLineZ, 0f));
-                hedges.Add(Sized(BoundaryHedgeLong, x, 0f, -HedgeLineZ, 180f));
+                if (Math.Abs(x) >= SouthGapHalfX)
+                {
+                    hedges.Add(Sized(BoundaryHedgeLong, x, 0f, -HedgeLineZ, 180f));
+                }
             }
 
             for (int i = 0; i < 6; i++)
