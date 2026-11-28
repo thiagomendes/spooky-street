@@ -297,7 +297,8 @@ namespace SpookyStreet.Tests.Visual
                 yield return Until(() => Time.time >= queenAt + LivingStreetStage.DropSeconds + 0.06f, 2f);
                 var q = Stage.Crowd.Bodies[queen];
                 Vector3 catchAt = q.TreatCatch();
-                Frame(q.Root.position + q.Root.forward * 1.15f + q.Root.right * 0.75f + Vector3.up * 1.05f, catchAt + Vector3.down * 0.1f);
+                // From her free hand's side (her left), clear of Pip in front of her.
+                Frame(q.Root.position + q.Root.forward * 0.85f - q.Root.right * 0.95f + Vector3.up * 1.0f, catchAt + Vector3.down * 0.08f);
                 var hand = q.Bone(SpookyStreet.Core.Crowd.CrowdKit.FreeHandBone);
                 Debug.Log($"[TrickOrTreatCaptureTests] 115b: {q.KitId} takes her sweet in her free hand at {catchAt}, " +
                           $"fingers at {(hand != null ? hand.position.ToString() : "none")}, pail mouth {q.PailMouth()}, sweets shown {Stage.SweetsShown}");

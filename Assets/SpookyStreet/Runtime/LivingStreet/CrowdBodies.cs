@@ -97,15 +97,18 @@ namespace SpookyStreet.LivingStreet
                 var hand = Bone(CrowdKit.FreeHandBone) ?? Bone("Hand_L");
                 if (hand != null)
                 {
-                    return hand.position + Vector3.up * InHandLift;
+                    return hand.position + Vector3.up * InHandLift + Root.forward * InHandAhead;
                 }
             }
 
             return PailMouth();
         }
 
-        /// <summary>A sweet in the hand sits this far above the fingers' bone (on the palm, not inside the fist).</summary>
-        public const float InHandLift = 0.02f;
+        /// <summary>A sweet in the hand sits this far above the fingers' bone and this far ahead of it, toward the giver
+        /// (on her palm, clear of the lantern's bail and cap below it; run 231's frame 115b had it at the cap).</summary>
+        public const float InHandLift = 0.035f;
+
+        public const float InHandAhead = 0.04f;
 
         /// <summary>The knuckles a sweet rides on while it is handed over (the art's bone, else the hand, else in front).</summary>
         public Vector3 TreatHand()
