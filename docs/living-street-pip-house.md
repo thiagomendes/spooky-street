@@ -101,7 +101,12 @@ What the looks changed:
 
 ## In the game's light
 
-**CI run 46182335891, commit `ca8552d`:** PlayMode 183/183 (`PipHouseTests` 3/3, and `CollisionTests`,
+**CI run 46188935430, commit `045bc8e`: green** (static checks; EditMode 1030/1030 with `PipHouseArtTests` 6/6 and
+`PipHouseArtImportTests` 4/4, PlayMode 183/183 with `PipHouseTests` 3/3, Visual 33/33 with `PipHouseCaptureTests`
+1/1). Its frames 117 to 117e match the earlier run's frame for frame (same art and cameras); the same measures were
+logged (Pip at her door at (-0.20, 0.63, -17.69), the play camera's boom 3.80 m in every frame).
+
+Before it, **CI run 46182335891, commit `ca8552d`:** PlayMode 183/183 (`PipHouseTests` 3/3, and `CollisionTests`,
 `EnvironmentDressingTests`, `CutscenePlayTests`, `KeepsakePlayTests`, `LivingStreetPlayTests` unchanged and green),
 Visual 33/33, EditMode 1029/1030: `PipHouseArtImportTests.FitsBehindThePorchOnTheGround` expected the back eave within
 3.97 m of the model's centre and measured 3.99 m (the back slope's shingle skirt past the fascia; nothing stands
