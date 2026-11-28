@@ -45,7 +45,7 @@ jobs:
       - name: Lint workflows
         run: actionlint
       - name: Lint shell scripts
-        run: shellcheck ci/unity/*.sh ci/ios/*.sh tools/check-local.sh
+        run: shellcheck ci/unity/*.sh ci/ios/*.sh ci/android/*.sh tools/check-local.sh
       - name: Lint YAML
         run: yamllint -c .yamllint.yml .github
       - name: Audio synthesis tests (determinism, loudness, checks, catalog sync)

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using SpookyStreet.Core.Build;
 using SpookyStreet.Core.Localization;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -79,7 +81,40 @@ namespace SpookyStreet.EditorTools
                 problems.Add("Player orientation must be landscape-only auto-rotation.");
             }
 
+            AddAndroidProblems(problems);
             return problems;
+        }
+
+        /// <summary>
+        /// The family test APK (docs/android.md): IL2CPP, arm64 only (both tablets are arm64), the Core SDK floor, and
+        /// the native aspect ratio with the safe area so 16:10 and 5:3 tablets fill the screen like any phone (D25).
+        /// </summary>
+        private static void AddAndroidProblems(List<string> problems)
+        {
+            if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) != ScriptingImplementation.IL2CPP)
+            {
+                problems.Add("Android scripting backend must be IL2CPP.");
+            }
+
+            if (PlayerSettings.Android.targetArchitectures != AndroidArchitecture.ARM64)
+            {
+                problems.Add($"Android must target ARM64 only (found {PlayerSettings.Android.targetArchitectures}).");
+            }
+
+            if ((int)PlayerSettings.Android.minSdkVersion != AndroidBuildRules.MinSdk)
+            {
+                problems.Add($"Android minimum SDK must be {AndroidBuildRules.MinSdk} (found {(int)PlayerSettings.Android.minSdkVersion}).");
+            }
+
+            if (PlayerSettings.Android.targetSdkVersion != AndroidSdkVersions.AndroidApiLevelAuto)
+            {
+                problems.Add("Android target SDK must stay automatic (the pinned image's highest platform; CI checks it).");
+            }
+
+            if (!PlayerSettings.Android.renderOutsideSafeArea || PlayerSettings.Android.resizeableActivity)
+            {
+                problems.Add("Android must draw full screen with the safe area applied in the UI, in a non-resizable activity.");
+            }
         }
 
         public static string ReadPinnedEditorVersion()

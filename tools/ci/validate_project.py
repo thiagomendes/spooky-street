@@ -36,7 +36,8 @@ def check_versions():
     version = pinned_editor()
     check(version is not None, "ProjectVersion.txt has no m_EditorVersion")
     check(version and version.startswith("6000.3."), f"Pinned editor {version} is not Unity 6.3 LTS (6000.3.x)")
-    for workflow in (".github/workflows/ci.yml", ".github/workflows/ios-testflight.yml"):
+    for workflow in (".github/workflows/ci.yml", ".github/workflows/ios-testflight.yml",
+                     ".github/workflows/android-apk.yml"):
         text = read(workflow)
         images = re.findall(r"unityci/editor:ubuntu-([0-9a-z.]+)-(base|ios|android)-\d+", text)
         check(images, f"{workflow} does not pin a unityci/editor image")
@@ -81,11 +82,40 @@ def check_project_settings():
     for key, expected in expectations.items():
         match = re.search(rf"^  {key}: (\S+)", settings, re.M)
         check(match and match.group(1) == expected, f"ProjectSettings {key} should be {expected}")
-    check(re.search(r"^    iPhone: 1$", settings.split("scriptingBackend:")[1].split("il2cpp")[0], re.M),
-          "iOS scripting backend must be IL2CPP")
+    backends = settings.split("scriptingBackend:")[1].split("il2cpp")[0]
+    check(re.search(r"^    iPhone: 1$", backends, re.M), "iOS scripting backend must be IL2CPP")
+    # Family test APK (docs/android.md): IL2CPP, arm64 only, Android 10 floor, automatic (pinned image's) target SDK.
+    check(re.search(r"^    Android: 1$", backends, re.M), "Android scripting backend must be IL2CPP")
+    for key, expected in {"AndroidTargetArchitectures": "2", "AndroidMinSdkVersion": "29",
+                          "AndroidTargetSdkVersion": "0", "androidRenderOutsideSafeArea": "1",
+                          "androidResizeableActivity": "0"}.items():
+        match = re.search(rf"^  {key}: (\S+)", settings, re.M)
+        check(match and match.group(1) == expected, f"ProjectSettings {key} should be {expected}")
+    core = read("Assets/SpookyStreet/Core/Build/AndroidBuildRules.cs")
+    check("public const int MinSdk = 29;" in core, "AndroidBuildRules.MinSdk and AndroidMinSdkVersion must agree")
     for path in sorted(os.listdir(os.path.join(ROOT, "ProjectSettings"))):
         if path.endswith(".asset"):
             unity_yaml_documents("ProjectSettings/" + path)
+
+
+ANDROID_SECRETS = ("ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASS", "ANDROID_KEY_ALIAS")
+
+
+def check_android_secrets():
+    """Signing secrets live only in the `android` environment, read by the APK workflow alone (as with testflight)."""
+    workflows = os.path.join(ROOT, ".github", "workflows")
+    for name in sorted(os.listdir(workflows)):
+        text = read(".github/workflows/" + name)
+        used = [secret for secret in ANDROID_SECRETS if "secrets." + secret in text]
+        if name != "android-apk.yml":
+            check(not used, f"{name} references Android signing secrets {used}; only android-apk.yml may")
+            continue
+        check(not re.search(r"^\s*pull_request", text, re.M), "android-apk.yml must not run for pull requests")
+        jobs = re.split(r"^  (?=[a-z][a-z0-9_-]*:\s*$)", text.split("\njobs:\n", 1)[1], flags=re.M)
+        for job in jobs:
+            if any("secrets." + secret in job for secret in ANDROID_SECRETS):
+                check(re.search(r"^    environment: android\s*$", job, re.M),
+                      "the android-apk.yml job that reads signing secrets must declare `environment: android`")
 
 
 def meta_guids():
@@ -191,7 +221,7 @@ def check_no_secrets():
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames if d not in (".git", "Library", "Temp", "bin", "obj", "node_modules")]
         for name in filenames:
-            if name.endswith((".p12", ".mobileprovision", ".p8", ".ulf")):
+            if name.endswith((".p12", ".mobileprovision", ".p8", ".ulf", ".jks", ".keystore")):
                 problems.append(f"credential-like file committed: {rel(os.path.join(dirpath, name))}")
                 continue
             path = os.path.join(dirpath, name)
@@ -207,6 +237,7 @@ def main():
     check_versions()
     check_manifest()
     check_project_settings()
+    check_android_secrets()
     guids = meta_guids()
     check_references(guids)
     check_asmdefs()

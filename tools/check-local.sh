@@ -8,7 +8,7 @@ run() { echo "==> $*"; "$@"; }
 run python3 tools/ci/validate_project.py
 run python3 tools/unity_meta.py --check
 run actionlint
-run shellcheck ci/unity/*.sh ci/ios/*.sh tools/check-local.sh
+run shellcheck ci/unity/*.sh ci/ios/*.sh ci/android/*.sh tools/check-local.sh
 run yamllint -c .yamllint.yml .github
 if command -v ruby > /dev/null; then run ruby -c ios/fastlane/Fastfile; fi
 run dotnet test tools/core-tests --nologo

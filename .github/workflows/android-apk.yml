@@ -1,0 +1,218 @@
+name: Android APK
+
+# Family test APK for the owner's tablets, installed by USB (docs/android.md). No Play Store, no publishing.
+# Runs on demand: Actions > Android APK > Run workflow, or a push to main whose head commit message contains "[android]"
+# (other pushes to main skip the job at no cost), as ios-testflight.yml does with "[testflight]".
+# Builds an arm64 IL2CPP APK with the pinned Unity editor, signs it with the keystore from the `android` environment
+# (or a temporary one, with a warning), verifies it with apksigner and uploads it for 30 days.
+on:
+  push:
+    # TEMPORARY: feature/android-build proves the build once; removed before the branch is handed over.
+    branches: [main, feature/android-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+env:
+  # Pinned Unity 6.3 LTS editor with Android build support (SDK, NDK, JDK, IL2CPP). Must match
+  # ProjectSettings/ProjectVersion.txt (validated by tools/ci/validate_project.py).
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.3.28f1-android-3@sha256:60126bfa9f83d7b02cccd2f2b6c1353e378d99bae8a1d7382af71f83e655e101
+  APK: build/Android/SpookyStreet.apk
+  ARTIFACT_NAME: spooky-street-android-apk
+
+jobs:
+  apk:
+    name: Unity → signed APK (arm64, IL2CPP)
+    if: >-
+      github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android]') ||
+      github.ref == 'refs/heads/feature/android-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    environment: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Check Unity secrets
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          missing=()
+          [[ -n "$UNITY_EMAIL" ]] || missing+=("UNITY_EMAIL")
+          [[ -n "$UNITY_PASSWORD" ]] || missing+=("UNITY_PASSWORD")
+          if [[ ${#missing[@]} -gt 0 ]]; then
+            echo "::error title=Missing prerequisites::secrets ${missing[*]} (see docs/ci-setup.md)"
+            exit 1
+          fi
+      - name: Free runner disk for the editor image
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Library
+          key: Library-android-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/*.json') }}-${{ hashFiles('Assets/**/*.cs') }}
+          restore-keys: |
+            Library-android-${{ hashFiles('ProjectSettings/ProjectVersion.txt', 'Packages/*.json') }}-
+      - name: Pull pinned editor image (Android module)
+        run: docker pull "$UNITY_IMAGE"
+      - name: Signing keystore
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          # Inside the workspace (mounted at /project in the container), git-ignored, deleted after the build.
+          mkdir -p .android-signing build/Android
+          ks=.android-signing/release.keystore
+          keytool="${JAVA_HOME_17_X64:-${JAVA_HOME:-/usr}}/bin/keytool"
+          if [[ -n "$KS_B64" ]]; then
+            if [[ -z "$KS_PASS" || -z "$KS_ALIAS" ]]; then
+              echo "::error::ANDROID_KEYSTORE_B64 is set but ANDROID_KEYSTORE_PASS or ANDROID_KEY_ALIAS is missing (docs/android.md)."
+              exit 1
+            fi
+            echo "$KS_B64" | base64 -d > "$ks"
+            if ! "$keytool" -list -keystore "$ks" -storepass:env KS_PASS -alias "$KS_ALIAS" > /dev/null 2>&1; then
+              echo "::error::The keystore from ANDROID_KEYSTORE_B64 does not open with ANDROID_KEYSTORE_PASS or lacks alias ANDROID_KEY_ALIAS."
+              exit 1
+            fi
+            alias="$KS_ALIAS"
+            pass="$KS_PASS"
+            echo "SIGNING=fixed" >> "$GITHUB_ENV"
+          else
+            alias=spookystreet
+            pass=$(openssl rand -hex 24)
+            echo "::add-mask::$pass"
+            KS_PASS="$pass" "$keytool" -genkeypair -keystore "$ks" -storetype PKCS12 -alias "$alias" -keyalg RSA \
+              -keysize 2048 -validity 3650 -storepass:env KS_PASS -keypass:env KS_PASS \
+              -dname "CN=Spooky Street family test, O=Spooky Street, C=BR" > /dev/null 2>&1
+            echo "SIGNING=temporary" >> "$GITHUB_ENV"
+            msg="No ANDROID_KEYSTORE_B64 in the android environment: this APK is signed with a key made for this run only."
+            msg+=" Installing it over another build fails (different signature), and uninstalling to reinstall wipes the save."
+            echo "::warning title=Temporary keystore::$msg See docs/android.md."
+          fi
+          {
+            echo "SSS_ANDROID_KEYSTORE=/project/$ks"
+            echo "SSS_ANDROID_KEY_ALIAS=$alias"
+            echo "SSS_ANDROID_KEYSTORE_PASS=$pass"
+          } >> "$GITHUB_ENV"
+      - name: Build APK
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          # The first import plus IL2CPP and Gradle take longer than a test step.
+          UNITY_STEP_TIMEOUT: "4200"
+          # Same id as the iOS app (Android swaps hyphens for underscores: AndroidBuildRules.PackageName).
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.spookystreet.placeholder' }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ID: ${{ github.run_id }}
+        run: >-
+          ci/unity/run-unity.sh "$UNITY_IMAGE"
+          "build-android::-quit -buildTarget Android -executeMethod SpookyStreet.EditorTools.BuildCommand.BuildAndroid
+          -sssOutput /project/$APK -sssBundleId $BUNDLE_ID -sssBuildNumber $RUN_NUMBER
+          -sssCommit $GITHUB_SHA -sssRunId $RUN_ID"
+      - name: Remove the keystore and Gradle files that hold its password
+        if: always()
+        run: |
+          rm -rf .android-signing
+          # Unity writes the signing config into its Gradle project under Library/Bee; keep it out of the cache.
+          rm -rf Library/Bee/Android
+          if [[ -n "${SSS_ANDROID_KEYSTORE_PASS:-}" ]]; then
+            python3 tools/ci/redact.py SSS_ANDROID_KEYSTORE_PASS Library/Bee ci-out
+          fi
+      - name: Verify signature and APK contract (apksigner, aapt2)
+        env:
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.spookystreet.placeholder' }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          test -s "$APK" || { echo "::error::Unity did not produce $APK"; exit 1; }
+          package=$(echo "$BUNDLE_ID" | tr '-' '_')
+          docker run --rm --workdir /project --volume "$PWD:/project" "$UNITY_IMAGE" \
+            bash /project/ci/android/inspect-apk.sh "/project/$APK" "$RUN_NUMBER" "$package" /project/ci-out/apk
+          sudo chown -R "$(id -u):$(id -g)" ci-out
+      - name: SHA-256 and summary
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          BUNDLE_SET: ${{ vars.IOS_BUNDLE_ID != '' }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-out/apk-artifact
+          cp "$APK" ci-out/apk-artifact/
+          cp tools/android-install.ps1 ci-out/apk-artifact/
+          cp ci-out/apk/apk-facts.txt ci-out/apk-artifact/
+          cd ci-out/apk-artifact
+          sha256sum SpookyStreet.apk > SpookyStreet.apk.sha256
+          size=$(stat -c %s SpookyStreet.apk)
+          # shellcheck disable=SC1091 # written by inspect-apk.sh
+          source apk-facts.txt
+          {
+            echo "### Spooky Street APK (build $RUN_NUMBER)"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Package: \`$package\`, versionCode $version_code, minSdk $min_sdk, targetSdk $target_sdk, ABI $abis"
+            echo "- Size: $size bytes ($((size / 1048576)) MiB)"
+            echo "- SHA-256: \`$(cut -d' ' -f1 SpookyStreet.apk.sha256)\`"
+            echo "- Signing certificate SHA-256: \`$cert_sha256\`"
+            echo "- apksigner verify: passed"
+            if [[ "$SIGNING" == temporary ]]; then
+              echo ""
+              echo "### Warning: temporary keystore"
+              echo "This APK is signed with a key made only for this run. Installing it over an earlier build fails"
+              echo "(different signature); \`tools/android-install.ps1\` asks before uninstalling, which wipes the save."
+              echo "For a fixed signature add ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASS and ANDROID_KEY_ALIAS to the"
+              echo "\`android\` environment (docs/android.md)."
+            else
+              echo "- Signed with the fixed keystore from the \`android\` environment."
+            fi
+            if [[ "$BUNDLE_SET" != true ]]; then
+              echo ""
+              echo "Variable IOS_BUNDLE_ID is not set: the package is the placeholder \`com.spookystreet.placeholder\`."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Measure Windows platform-tools (hash pinned in tools/android-install.ps1)
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          url=$(sed -n "s/^\$PlatformToolsUrl = '\(.*\)'$/\1/p" tools/android-install.ps1)
+          pinned=$(sed -n "s/^\$PlatformToolsSha256 = '\(.*\)'$/\1/p" tools/android-install.ps1)
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/pt-win.zip" "$url"
+          measured=$(sha256sum "$RUNNER_TEMP/pt-win.zip" | cut -d' ' -f1)
+          {
+            echo "### Windows platform-tools"
+            echo "- URL: $url"
+            echo "- Measured SHA-256: \`$measured\` ($(stat -c %s "$RUNNER_TEMP/pt-win.zip") bytes)"
+            echo "- Pinned in tools/android-install.ps1: \`${pinned:-none}\`"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$measured" != "$pinned" ]]; then
+            echo "::warning title=platform-tools hash::The pinned hash in tools/android-install.ps1 differs from the measured one."
+          fi
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ci-out/apk-artifact
+          # An APK is already a compressed zip.
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-build-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ci-out/*.log
+            ci-out/*.json
+            ci-out/apk/*.txt
+          retention-days: 14
+          if-no-files-found: ignore

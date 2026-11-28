@@ -7,6 +7,9 @@
 #   <step> is "<log-name>::<unity arguments separated by spaces>", for example
 #   "editmode::-runTests -testPlatform EditMode -testResults /project/ci-out/editmode-results.xml"
 #
+# Android signing (android-apk.yml only): SSS_ANDROID_KEYSTORE, SSS_ANDROID_KEYSTORE_PASS and SSS_ANDROID_KEY_ALIAS
+# pass through by name when set; in every other workflow they are unset and Unity never sees them.
+#
 # Licence (repository secrets):
 #   Personal: UNITY_EMAIL + UNITY_PASSWORD (activated through Unity.Licensing.Client; verified by
 #             the "Unity licence probe" workflow on 2026-11-21 with Unity 6000.3.28f1)
@@ -35,6 +38,7 @@ docker run --rm \
   --workdir /project \
   --shm-size=1025m \
   --env UNITY_SERIAL --env UNITY_EMAIL --env UNITY_PASSWORD --env UNITY_STEP_TIMEOUT \
+  --env SSS_ANDROID_KEYSTORE --env SSS_ANDROID_KEYSTORE_PASS --env SSS_ANDROID_KEY_ALIAS \
   --env HOME=/root \
   --volume "$PWD:/project" \
   "$image" \
