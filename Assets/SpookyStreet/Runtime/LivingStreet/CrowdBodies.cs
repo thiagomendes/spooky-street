@@ -31,6 +31,9 @@ namespace SpookyStreet.LivingStreet
         /// <summary>Drawn now (the readout's "drawn" count).</summary>
         public bool Drawn => Detail != WalkerDetail.Hidden;
 
+        /// <summary>The kit recipe's id (null for a placeholder).</summary>
+        public string KitId { get; protected internal set; }
+
         /// <summary>True for the crowd kit's merged bodies (false: a placeholder).</summary>
         public virtual bool IsKit => false;
 
@@ -78,6 +81,34 @@ namespace SpookyStreet.LivingStreet
 
             return Root.position + Root.forward * CrowdClipTimings.HoldPailMouthForward + Vector3.up * CrowdClipTimings.HoldPailMouthHeight;
         }
+
+        /// <summary>True for a child with no pail or bag (the little queen's lantern): she takes her sweet in her free hand.</summary>
+        public bool TakesTreatInHand { get; protected internal set; }
+
+        /// <summary>
+        /// Where a sweet handed to this child comes to rest: in her free hand's fingers when she
+        /// <see cref="TakesTreatInHand"/> (HoldPail holds her lantern out by its bail with that hand beside it), else in
+        /// the pail (<see cref="PailMouth"/>).
+        /// </summary>
+        public Vector3 TreatCatch()
+        {
+            if (TakesTreatInHand)
+            {
+                var hand = Bone(CrowdKit.FreeHandBone) ?? Bone("Hand_L");
+                if (hand != null)
+                {
+                    return hand.position + Vector3.up * InHandLift + Root.forward * InHandAhead;
+                }
+            }
+
+            return PailMouth();
+        }
+
+        /// <summary>A sweet in the hand sits this far above the fingers' bone and this far ahead of it, toward the giver
+        /// (on her palm, clear of the lantern's bail and cap below it; run 231's frame 115b had it at the cap).</summary>
+        public const float InHandLift = 0.035f;
+
+        public const float InHandAhead = 0.04f;
 
         /// <summary>The knuckles a sweet rides on while it is handed over (the art's bone, else the hand, else in front).</summary>
         public Vector3 TreatHand()
@@ -210,7 +241,10 @@ namespace SpookyStreet.LivingStreet
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             var clips = Resources.LoadAll<AnimationClip>(CrowdKit.Folder + "/" + recipe.Model);
             var life = root.gameObject.AddComponent<CrowdWalkerLife>();
-            return new KitBody(root, lod0, lod1, animator, clips, CrowdKit.WalkSpeed(recipe.Model), life, recipe.Model);
+            var body = new KitBody(root, lod0, lod1, animator, clips, CrowdKit.WalkSpeed(recipe.Model), life, recipe.Model);
+            body.KitId = recipe.Id;
+            body.TakesTreatInHand = !recipe.IsGrownUp && CrowdKit.TakesTreatInHand(recipe);
+            return body;
         }
 
         /// <summary>One merged skinned mesh of the recipe's parts at a level of detail (null when a part is missing).</summary>

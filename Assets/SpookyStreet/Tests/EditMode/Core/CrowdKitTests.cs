@@ -102,5 +102,40 @@ namespace SpookyStreet.Tests.Core
             Assert.That(CrowdKit.WalkSpeed(CrowdKit.ChildModel), Is.InRange(0.9f, 1.4f));
             Assert.Less(CrowdKit.ChildHeight, CrowdKit.AdultHeight);
         }
+
+        [Test]
+        public void EveryChildReceivesInAPailABagOrHerFreeHand()
+        {
+            // The little queen carries a lantern, not a pail: her sweet goes into her free hand, never beside the lantern.
+            var inHand = new List<string>();
+            foreach (var w in CrowdKit.Walkers)
+            {
+                if (w.IsGrownUp)
+                {
+                    continue;
+                }
+
+                bool container = false;
+                foreach (string part in w.Parts)
+                {
+                    container |= System.Array.IndexOf(CrowdKit.TreatContainers, part) >= 0;
+                }
+
+                Assert.AreEqual(!container, CrowdKit.TakesTreatInHand(w), w.Id);
+                if (CrowdKit.TakesTreatInHand(w))
+                {
+                    inHand.Add(w.Id);
+                    CollectionAssert.DoesNotContain(w.Parts, "Pail_Plum", w.Id);
+                }
+            }
+
+            CollectionAssert.AreEqual(new[] { "QueenKid" }, inHand, "only the lantern carrier takes her sweet in her hand");
+            foreach (string container in CrowdKit.TreatContainers)
+            {
+                Assert.AreEqual(CrowdKit.SlotProp, CrowdKit.SlotOf(CrowdKit.ChildModel, container), container + " is a child's prop");
+            }
+
+            Assert.IsNull(CrowdKit.SlotOf(CrowdKit.ChildModel, CrowdKit.FreeHandBone), "a bone, not a part");
+        }
     }
 }

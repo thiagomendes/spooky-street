@@ -40,6 +40,9 @@ namespace SpookyStreet.LivingStreet
 
         public const float RestSeconds = 0.45f;
 
+        /// <summary>A sweet's size (a little wrapped round candy).</summary>
+        private static readonly Vector3 SweetSize = new Vector3(0.075f, 0.06f, 0.06f);
+
         /// <summary>Pip turns to face a door or a child at this rate (degrees per second): a quick, smooth turn.</summary>
         public const float PipTurnRate = 420f;
 
@@ -53,9 +56,10 @@ namespace SpookyStreet.LivingStreet
             public Func<Vector3> Hand;
             public Func<Vector3> Pail;
             public float Time;
-            public int Stage; // 0 in hand, 1 dropping, 2 in the pail
+            public int Stage; // 0 in hand, 1 dropping, 2 in the pail (or the child's hand)
             public Vector3 From;
             public string Key;
+            public bool InHand; // a child with a lantern takes it in her free hand and closes it, never into the lantern
         }
 
         private readonly List<CrowdEvent> _events = new List<CrowdEvent>();
@@ -370,7 +374,7 @@ namespace SpookyStreet.LivingStreet
                     var child = Crowd.Bodies[e.Walker];
                     FacePip(child.Root.position);
                     bool clip = PlayPip(PipClips.HandTreat) || PlayPip(PipClips.Interact);
-                    var sweet = Spawn(PipHand, () => child.PailMouth(), "pip>" + e.Walker);
+                    var sweet = Spawn(PipHand, child, "pip>" + e.Walker);
                     sweet.Time = -WalkerClips.HandTreatSeconds * CrowdClipTimings.HandTreatPickUp; // in her hand from the pick-up
                     if (!_thanked.Contains(e.Group))
                     {
@@ -460,7 +464,11 @@ namespace SpookyStreet.LivingStreet
                         if (walker >= 0)
                         {
                             var child = Crowd.Bodies[walker];
-                            EnsureInHand(key, giver, () => child.PailMouth());
+                            if (Find(key) == null)
+                            {
+                                Spawn(giver.TreatHand, child, key);
+                            }
+
                             Release(key);
                             Happened?.Invoke("treat for walker " + walker + " at " + door.Id);
                         }
@@ -661,6 +669,14 @@ namespace SpookyStreet.LivingStreet
             return null;
         }
 
+        /// <summary>A sweet for a crowd child: into its pail or bag, or into her free hand when she carries a lantern.</summary>
+        private Sweet Spawn(Func<Vector3> hand, CrowdBody child, string key)
+        {
+            var sweet = Spawn(hand, child.TreatCatch, key);
+            sweet.InHand = child.TakesTreatInHand;
+            return sweet;
+        }
+
         private Sweet Spawn(Func<Vector3> hand, Func<Vector3> pail, string key)
         {
             Transform candy = null;
@@ -686,7 +702,7 @@ namespace SpookyStreet.LivingStreet
                 _candyPool.Add(candy);
             }
 
-            candy.localScale = new Vector3(0.075f, 0.06f, 0.06f);
+            candy.localScale = SweetSize;
             candy.position = hand();
             candy.gameObject.SetActive(false);
             var sweet = new Sweet { Candy = candy, Hand = hand, Pail = pail, Key = key };
@@ -746,7 +762,7 @@ namespace SpookyStreet.LivingStreet
                     else if (walker >= 0)
                     {
                         var child = Crowd.Bodies[walker];
-                        Spawn(giver.TreatHand, () => child.PailMouth(), key);
+                        Spawn(giver.TreatHand, child, key);
                     }
                 }
             }
@@ -776,9 +792,15 @@ namespace SpookyStreet.LivingStreet
                     }
                     default:
                     {
-                        // It rests in the pail a moment and sinks out of sight.
+                        // It rests in the pail a moment and sinks out of sight; in a child's free hand it stays on her
+                        // fingers and goes as she closes them (it shrinks into her hand).
                         float u = Mathf.Clamp01(s.Time / RestSeconds);
-                        s.Candy.position = s.Pail() + Vector3.down * (0.07f * u * u);
+                        s.Candy.position = s.InHand ? s.Pail() : s.Pail() + Vector3.down * (0.07f * u * u);
+                        if (s.InHand)
+                        {
+                            s.Candy.localScale = SweetSize * (1f - Mathf.Clamp01((u - 0.4f) / 0.6f));
+                        }
+
                         if (u >= 1f)
                         {
                             s.Candy.gameObject.SetActive(false);
