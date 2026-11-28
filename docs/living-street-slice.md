@@ -203,20 +203,32 @@ cost 0.07 to 0.1 ms a frame in the editor. Frames (looked at; copies in `docs/ev
 | Frame | What it shows |
 |---|---|
 | `ci_102_window_dark_before_ring.jpg` | before anyone rings: Mr. Fogg's window beside the door is dark glass (run 227) |
-| `ci_111_doorbell_hall_light_shadow.jpg` | after two rings at Mr. Fogg's: the warm light in front of his door and that window now lit. The neighbour's shadow, logged in place in the window (centre (26.45, 1.78, 6.85)), does not draw (runs 223, 225, 227; see weak points) |
+| `ci_111_doorbell_hall_light_shadow.jpg` | after two rings at Mr. Fogg's: the warm light in front of his door, that window lit, and the neighbour's head and shoulders crossing it in dark ink (run 234; see "The shadow fixed" below) |
 | `ci_112_door_mid_open.jpg` | the third ring: the orange door half way (54 of 115 degrees) on its hinge, Mr. Fogg at its edge inside the hall, Pip at the steps |
 | `ci_113_neighbour_treat_into_pail.jpg` | at the Abbotts': one dad leans down with GiveTreat over the robot child's pail, the little queen waits her turn in the arc, the other dad stays in the doorway |
 | `ci_114_group_waits_turn.jpg` | Pip at Mr. Fogg's path after one ring; the cat family waits back on the sidewalk by the hedge gap |
 | `ci_115_pip_hands_treat_porch.jpg` | Pip on her steps reaching a sweet down into the little queen's hands (HandTreat), the skeleton dad and his pail beside them |
+| `ci_115b_queen_sweet_in_hand.jpg` | the little queen (a lantern, no pail) with Pip's sweet on her free hand, held out above her lantern (run 234) |
 | `ci_116a/b/c_family_turns_corner.jpg` | the cat family curving round the lane's east end together, children a step ahead of their mum |
 | `ci_116d_admire_decoration.jpg` | the paper-crown grandpa and the candy-corn grandchild stopped, facing the Abbotts' jack-o'-lanterns |
 
-Still weak (6.2): the shadow across the window does not show, although it is enabled and placed in the window in
-front of the room card; the dark glass beside it, a Unity quad with the plain felt material, does show. The likely fix
-is to draw the shadow with that material (or as quads); it needs one CI run to confirm. Until then the signs between
-rings are the bell, the window lighting up, the warm light at the door and the "Coming!" caption. The neighbours'
+The shadow fixed (2026-11-28, `fix/door-shadow`): the material and the hand-built mesh were never the cause. The lit
+window's room card is not one plane at -1.0 cm but nine self-lit paper layers 1.2 mm apart, out to -2.1 cm
+(`owl_house._card`): its lamp, picture and curtains stood in front of the shadow at -1.6 cm and hid its head and most of
+its body; the sliver left (the shoulders between the paper ghost and the right curtain) was the curtains' plum. The
+dark glass at -1.9 cm drew only because it is larger than the curtains, which showed over it in frame 102. The shadow now
+stands at -2.45 cm (`DoorStoops.SilhouetteDepth`, in front of `RoomCardNearest`, behind `SashBarFront`) in a darker,
+bluer ink. The little queen carries a lantern, not a pail: her sweet now lands on her free hand (`Fingers_L`, 3.5 cm up
+and 4 cm toward the giver) and shrinks away as she closes it (`CrowdKit.TakesTreatInHand`, `CrowdBody.TreatCatch`).
+Evidence: **CI run 46188952284 (run 234), commit `90037e9`: green**, EditMode 1025/1025, PlayMode 182/182, Visual
+32/32; measured shadow z -2.7745 against the card's nearest layer -2.7710 (house frame). Run 231 (`147a089`) drew the
+shadow too; its one failure was a new check reading the house mesh, which is not readable at run time.
+
+Still weak (6.2): the shadow's shoulders are stepped bands and it passes in front of the paper ghost cut-out; the
+window's dark glass (before the first ring) still sits behind the curtain layers, so the curtains show faintly over
+it. The queen's sweet is the same candy-corn yellow as her lantern, just above it. The neighbours'
 lines are captions only (no voices). A child standing exactly on the receive spot at a neighbour's door makes the
-child receiving step a little aside. The little queen holds a lantern, so her sweet drops beside it. No footstep sound
+child receiving step a little aside. No footstep sound
 (see decisions). "Heading home off the end of the lane" is not a goal yet: the lane ends at the sky dome (§2).
 
 ## 7. Decisions taken (reversible)
