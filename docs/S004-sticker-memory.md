@@ -213,6 +213,12 @@ same for every sticker. `StickerMemoryPlayTests.TheClothAndTheStreamerMemoriesSh
 memory camera on the spawned scrap, bike and Bea. Neither memory shows more than Pip saw there, and the reveal never
 shows the streamer.
 
+The PlayMode job runs on Unity's Null graphics device, where no memory texture exists. The card used to skip the
+stage entirely then, so the memory camera stayed at the stage's origin (the world origin, 14.5 m from the cloth's
+settled eye, which is what CI runs 217 and 218 measured). The stage now always stands its camera at the memory's pose
+and only skips the drawing without a texture, so the PlayMode check measures the same camera the capture draws from.
+The poses are world positions; the stage has no offset.
+
 ## 7. Known gaps
 
 - The pictures are the world as it is now, framed as it was then for the door and the nook. Other state shows as it

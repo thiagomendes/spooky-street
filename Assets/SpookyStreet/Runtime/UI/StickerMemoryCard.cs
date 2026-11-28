@@ -20,7 +20,10 @@ namespace SpookyStreet.UI
         /// <summary>Gets the world ready for <paramref name="memory"/> (the interior drawn while it shows, if it is inside).</summary>
         void Begin(StickerMemory memory);
 
-        /// <summary>Draws the picture from <paramref name="pose"/> now; false when the world was not ready this frame.</summary>
+        /// <summary>
+        /// Stands the memory camera at <paramref name="pose"/> and draws the picture from it now; false when nothing was
+        /// drawn this frame (no graphics device, or the world was not ready). The camera is posed either way.
+        /// </summary>
         bool Render(CamPose pose);
 
         /// <summary>Gives the world back as it was.</summary>
@@ -217,13 +220,13 @@ namespace SpookyStreet.UI
 
         private void Draw()
         {
-            if (Stage == null || Playback == null || Stage.Texture == null)
+            if (Stage == null || Playback == null)
             {
                 return;
             }
 
             // Reduced motion: a still frame. Draw until two frames have landed (the interior may need a frame to show),
-            // then keep that picture.
+            // then keep that picture. Without a texture the stage still poses its camera (nothing is drawn).
             if (Playback.ReducedMotion && _rendered >= 2)
             {
                 return;
