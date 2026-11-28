@@ -36,11 +36,16 @@ grep -q '^Verified using v2 scheme (APK Signature Scheme v2): true' "$out/apksig
   || { echo "::error::APK is not signed with APK Signature Scheme v2"; exit 1; }
 
 "$build_tools/aapt2" dump badging "$apk" > "$out/badging.txt"
-grep -E "^(package|sdkVersion|targetSdkVersion|native-code|launchable-activity|uses-permission)" "$out/badging.txt" || true
+grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion|native-code|launchable-activity|uses-permission)" "$out/badging.txt" || true
 
 package=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$out/badging.txt")
 code=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" "$out/badging.txt")
-min=$(sed -n "s/^sdkVersion:'\([0-9]*\)'/\1/p" "$out/badging.txt")
+# aapt2 36 prints "minSdkVersion:'29'"; older ones "sdkVersion:'29'". Fall back to the manifest's uses-sdk element.
+min=$(sed -n -E "s/^(min)?[sS]dkVersion:'([0-9]+)'/\2/p" "$out/badging.txt" | head -n 1)
+if [[ -z "$min" ]]; then
+  "$build_tools/aapt2" dump xmltree "$apk" --file AndroidManifest.xml > "$out/manifest-tree.txt"
+  min=$(sed -n -E 's/.*android:minSdkVersion\([^)]*\)=([0-9]+).*/\1/p' "$out/manifest-tree.txt" | head -n 1)
+fi
 target=$(sed -n "s/^targetSdkVersion:'\([0-9]*\)'/\1/p" "$out/badging.txt")
 abis=$(sed -n "s/^native-code: //p" "$out/badging.txt")
 
