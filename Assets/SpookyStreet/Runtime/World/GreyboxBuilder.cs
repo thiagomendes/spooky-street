@@ -54,6 +54,18 @@ namespace SpookyStreet.World
 
         private bool StreetSet => UseStreetSet && UseEnvironmentModels;
 
+        /// <summary>
+        /// True when Pip's house (<see cref="PipHouseArt"/>) stands behind the arrival porch: its deck gets a safe footing
+        /// from the porch's back edge to the boundary wall, and the south hedge line opens where the house closes it.
+        /// Only honoured together with <see cref="UseEnvironmentModels"/>.
+        /// </summary>
+        public bool UsePipHouse { get; set; }
+
+        private bool PipHouse => UsePipHouse && UseEnvironmentModels;
+
+        /// <summary>Name of the safe footing under the house's deck (z -15 to the boundary wall at -18).</summary>
+        public const string PorchBackName = "ArrivalPorchBack";
+
         public Transform Build()
         {
             _root = new GameObject("Greybox_LanternLane").transform;
@@ -124,6 +136,15 @@ namespace SpookyStreet.World
                     float height = 0.4f - i * 0.2f;
                     ColliderBox("PorchStep" + i, new Vector3(0f, height * 0.5f, -13f + KitTread * (i + 0.5f)),
                         new Vector3(1.8f, height, KitTread), safe: true);
+                }
+
+                if (PipHouse)
+                {
+                    // Pip's house's deck: from the kit deck's back edge to the block's boundary wall, at the deck's height.
+                    float back = -CollisionRules.WallInnerHalfZ;
+                    float front = PipHouseArt.DeckFrontZ;
+                    ColliderBox(PorchBackName, new Vector3(PipHouseArt.X, PipHouseArt.Floor * 0.5f, (front + back) * 0.5f),
+                        new Vector3(PipHouseArt.DeckHalfWidth * 2f, PipHouseArt.Floor, front - back), safe: true);
                 }
 
                 return;
@@ -228,7 +249,19 @@ namespace SpookyStreet.World
         {
             // Block edges. With the street set the boundary hedge models draw them and these stay as colliders.
             BoundaryBox("Hedge_North", new Vector3(0f, 0.7f, 17.5f), new Vector3(44f, 1.4f, 1f));
-            BoundaryBox("Hedge_South", new Vector3(0f, 0.7f, -17.5f), new Vector3(44f, 1.4f, 1f));
+            if (PipHouse)
+            {
+                // Pip's house closes the middle of the south edge (EnvironmentLayout.SouthGapHalfX): its deck, rails and
+                // beds stand where the middle hedge module was, the boundary wall behind them.
+                float gap = EnvironmentLayout.SouthGapHalfX;
+                float span = 22f - gap;
+                BoundaryBox("Hedge_South", new Vector3(-(gap + span * 0.5f), 0.7f, -17.5f), new Vector3(span, 1.4f, 1f));
+                BoundaryBox("Hedge_SouthEast", new Vector3(gap + span * 0.5f, 0.7f, -17.5f), new Vector3(span, 1.4f, 1f));
+            }
+            else
+            {
+                BoundaryBox("Hedge_South", new Vector3(0f, 0.7f, -17.5f), new Vector3(44f, 1.4f, 1f));
+            }
             BoundaryBox("Hedge_West", new Vector3(-21.5f, 0.7f, 0f), new Vector3(1f, 1.4f, 36f));
             // Living street (D34): the east hedge opens where the lane runs through, and the east lane has its own edges.
             float gapLow = EnvironmentLayout.EastGapMinZ;

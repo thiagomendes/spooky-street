@@ -1,0 +1,43 @@
+{
+ "PipHouse": {
+  "triangles": 21902,
+  "children": {
+   "Face_Glow": {
+    "triangles": 39,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RoomCard_Glow": {
+    "triangles": 375,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "PipHouse_LOD0": {
+    "triangles": 18027,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "PipHouse_LOD1": {
+    "triangles": 3461,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "PipHouse",
+  "px_per_m": 70,
+  "px_per_m_roof": 39,
+  "px_per_m_lod1": 11
+ }
+}

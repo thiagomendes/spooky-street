@@ -105,6 +105,7 @@ namespace SpookyStreet.App
             {
                 UseEnvironmentModels = Environment.Available,
                 UseStreetSet = Environment.StreetSetAvailable,
+                UsePipHouse = Environment.PipHouseAvailable,
             }.Build();
             Environment.Build(world);
             Sky = Atmosphere.Build(world, Materials, Environment.Anchors).GetComponentInChildren<MagicSky>();

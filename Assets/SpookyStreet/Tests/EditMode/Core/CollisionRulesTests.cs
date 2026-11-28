@@ -25,6 +25,7 @@ namespace SpookyStreet.Tests.Core
             EnvironmentLayout.FenceGate, EnvironmentLayout.Hedge, EnvironmentLayout.BoundaryHedgeLong,
             EnvironmentLayout.NeighbourHouseA, EnvironmentLayout.NeighbourHouseB, EnvironmentLayout.NeighbourHouseC,
             EnvironmentLayout.KitFloor, EnvironmentLayout.KitSteps, EnvironmentLayout.KitRail, CollisionRules.Awning,
+            PipHouseArt.House,
         };
 
         private static readonly string[] MustBeDecor =

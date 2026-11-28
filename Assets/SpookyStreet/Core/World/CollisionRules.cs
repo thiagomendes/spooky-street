@@ -248,6 +248,7 @@ namespace SpookyStreet.Core.World
                 EnvironmentLayout.House, EnvironmentLayout.Street, EnvironmentLayout.PaperBats,
                 EnvironmentLayout.LawnTiles, EnvironmentLayout.PathTiles, EnvironmentLayout.SidewalkTiles,
                 EnvironmentLayout.BoundaryHedges, EnvironmentLayout.NeighbourHouses, EnvironmentLayout.LeafScatters,
+                EnvironmentLayout.PipHome,
             };
             foreach (var table in tables)
             {
@@ -310,6 +311,24 @@ namespace SpookyStreet.Core.World
                 new ColliderRecipe(EnvironmentLayout.KitFloor, true, "greybox ArrivalPorch footing").Covered("ArrivalPorch"),
                 new ColliderRecipe(EnvironmentLayout.KitSteps, true, "greybox PorchStep footings").Covered("PorchStep0"),
                 new ColliderRecipe(EnvironmentLayout.KitRail, true, "mesh bounds (1.0 m rail)", ColliderPart.Fitted("Rail")),
+                // Pip's house (PipHouseArt; tools/blender/env/pip_house.py), model frame (x across, front toward -Z, placed at
+                // yaw 180): the body and roof stand outside the south boundary wall (the camera's boom meets them); the deck
+                // walks on the greybox ArrivalPorchBack footing; the rails, porch posts, the porch roof (standable, 9
+                // degrees), the beds beside the deck and the things by the door stop Pip.
+                new ColliderRecipe(PipHouseArt.House, true,
+                    "body and roof (outside the walls), rails, porch posts and roof, beds, door pumpkins and flattened boxes",
+                    ColliderPart.Span("Body", -5.05f, 0f, -3.5f, 5.05f, 3.6f, 3.5f),
+                    ColliderPart.Span("Roof", -5.3f, 3.6f, -3.7f, 5.3f, 5.2f, 3.85f),
+                    ColliderPart.Span("RoofHigh", -5.3f, 5.2f, -1.6f, 5.3f, 6.55f, 1.6f),
+                    ColliderPart.Box("PorchRoof", 0f, 3.06f, -4.4f, 4.4f, 0.2f, 1.83f, -PipHouseArt.PorchRoofPitch),
+                    ColliderPart.Span("RailWest", -2.03f, 0.6f, -6.8f, -1.87f, 1.45f, -3.5f),
+                    ColliderPart.Span("RailEast", 1.87f, 0.6f, -6.8f, 2.03f, 1.45f, -3.5f),
+                    ColliderPart.Span("PostWest", -2.05f, 0.6f, -5.28f, -1.85f, 2.72f, -5.08f),
+                    ColliderPart.Span("PostEast", 1.85f, 0.6f, -5.28f, 2.05f, 2.72f, -5.08f),
+                    ColliderPart.Span("BedWest", -2.98f, 0f, -4.75f, -2.04f, 0.5f, -3.5f),
+                    ColliderPart.Span("BedEast", 2.04f, 0f, -4.75f, 2.98f, 0.5f, -3.5f),
+                    ColliderPart.Span("DoorPumpkins", -1.78f, 0.6f, -4.25f, -0.95f, 1.05f, -3.5f),
+                    ColliderPart.Span("FlatBoxes", 0.8f, 0.6f, -3.88f, 1.88f, 1.62f, -3.5f)),
                 new ColliderRecipe(EnvironmentLayout.Crate, true, "mesh bounds (0.6 m cube, standable)", ColliderPart.Fitted("Crate")),
                 new ColliderRecipe(EnvironmentLayout.CandyBowl, true, "mesh bounds (on the crate)", ColliderPart.Fitted("Bowl")),
 

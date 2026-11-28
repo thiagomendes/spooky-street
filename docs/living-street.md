@@ -448,12 +448,15 @@ family playtest) finds the crowd lively without pulling attention from the myste
 Total for D33: about **58 agent-days**, roughly a month of calendar time with two agents. That is about the size of
 S004 and case 02 together, so the owner should weigh it against the season's order (decision 4).
 
-### Known gap: Pip's own house
+### Pip's house
 
-Pip's arrival porch stands alone: the house behind it was never built (a greybox remnant from S000, later dressed
-with moving boxes, the candy bowl and the lantern hook). The owner noticed it on 2026-11-28. Queued for an
-`artista-3d` agent: the family's newly moved-in house in the street's style, warm light inside and boxes in a window,
-with no round window or lit attic (the owl house keeps those, §3.4).
+Pip's family house now stands behind her arrival porch (`docs/living-street-pip-house.md`): a clay-red clapboard
+cottage under one big side-gabled roof, bone trim, a witch-green door and shutters, warm light in every front window
+with the family's moving boxes stacked in them (no curtains up yet), a lantern by the door and flattened boxes tied
+with string by the wall. The shipped porch is unchanged; the house brings the back half of the porch (the deck and
+rails continued to the front door, a shallow porch roof with an orange-and-plum striped valance) and closes the south
+edge where the middle hedge module was. No round window and no attic window; the opening's cameras and the play
+camera behind Pip stay clear of it.
 
 ### Risks
 

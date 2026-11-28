@@ -162,6 +162,10 @@ namespace SpookyStreet.Tests.Core
             }
 
             AssertCovered(north, -EnvironmentLayout.HedgeLineX + 0.5f, EnvironmentLayout.HedgeLineX - 0.5f, "north");
+            // Pip's house closes the middle module's 6 m (its deck and rails, and a planted bed either side up to the next
+            // modules; PipHouseArtTests.TheSouthHedgeOpensOnlyWhereTheHouseClosesIt), the boundary wall behind it.
+            CollectionAssert.DoesNotContain(south, 0f, "the middle south module gave way to Pip's house");
+            south.Add(PipHouseArt.X);
             AssertCovered(south, -EnvironmentLayout.HedgeLineX + 0.5f, EnvironmentLayout.HedgeLineX - 0.5f, "south");
             AssertCovered(west, -EnvironmentLayout.HedgeLineZ, EnvironmentLayout.HedgeLineZ, "west");
 
