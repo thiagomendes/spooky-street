@@ -121,6 +121,15 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void TheShadowStandsInFrontOfEveryRoomCardLayerAndBehindTheSash()
+        {
+            // Runs 223 to 227: the shadow sat 1.6 cm out, behind the card's lamp, picture and curtains (out to 2.1 cm).
+            Assert.AreEqual(-0.021f, DoorStoops.RoomCardNearest, 1e-5f, "nine layers 1.2 mm apart from 1.02 cm");
+            Assert.Less(DoorStoops.SilhouetteDepth, DoorStoops.RoomCardNearest - 0.002f, "at least 2 mm in front of the card");
+            Assert.Greater(DoorStoops.SilhouetteDepth, DoorStoops.SashBarFront + 0.002f, "at least 2 mm behind the sash bars");
+        }
+
+        [Test]
         public void TheDoorEasesOpenOnASmoothHingeCurveNeverASnap()
         {
             foreach (var door in LivingStreetLayout.Doors)

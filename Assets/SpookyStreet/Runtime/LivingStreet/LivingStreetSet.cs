@@ -55,11 +55,14 @@ namespace SpookyStreet.LivingStreet
         public const float HallLightRange = 3.2f;
 
         /// <summary>
-        /// The dark glass and the shadow sit in the window's opening in front of the lit room card (-1.0 cm) and the paper
-        /// cut-outs (-1.25 cm), behind the sash bars and the casing (house art, porch_kit.window).
+        /// The dark glass sits in the window's opening in front of the room card's back layers and the paper cut-outs
+        /// (-1.25 cm), behind the sash bars and the casing (house art, porch_kit.window). The shadow's depth is
+        /// <see cref="DoorStoops.SilhouetteDepth"/>: in front of every layer of the card.
         /// </summary>
         public const float WindowCoverDepth = -0.019f;
-        public const float SilhouetteDepth = -0.016f;
+
+        /// <summary>The shadow's ink: darker and bluer than the room card's plum curtains, so it reads as someone there.</summary>
+        public static readonly Color ShadowInk = Palette.Hex(0x221A2E);
 
         private readonly List<DoorRig> _doors = new List<DoorRig>();
         private readonly List<Renderer> _static = new List<Renderer>();
@@ -613,7 +616,7 @@ namespace SpookyStreet.LivingStreet
             mesh.bounds = new Bounds(new Vector3(centre, (bottom + top) * 0.5f, wall), new Vector3(width + 0.2f, top - bottom + 0.2f, 0.2f));
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _materials != null ? _materials.Glow(Palette.Hex(0x5A3C52), 0.55f) : null;
+            renderer.sharedMaterial = _materials != null ? _materials.Glow(ShadowInk, 1f) : null;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.enabled = false;
             rig.Silhouette = renderer;
@@ -715,7 +718,7 @@ namespace SpookyStreet.LivingStreet
 
             bool any = false;
             DoorStoops.HallWindow(rig.Door, out _, out _, out _, out _, out float wall, out _);
-            float z = wall + SilhouetteDepth;
+            float z = wall + DoorStoops.SilhouetteDepth;
             var v = rig.SilhouetteVerts;
             for (int b = 0; b < DoorStoops.SilhouetteBands; b++)
             {

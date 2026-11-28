@@ -17,7 +17,8 @@ namespace SpookyStreet.Tests.Visual
     /// Trick-or-treating on the living street (owner, 2026-11-28; docs/living-street-slice.md §6.2), in the running game:
     /// 111 the hall light on and the neighbour's shadow crossing the lit window between rings, 112 a door mid-way open on
     /// its hinge curve, 113 a neighbour handing a treat into a child's pail at the release, 114 a family waiting its turn a
-    /// few metres back while the door is busy, 115 Pip handing a treat at her porch, 116a–c a family walking round the
+    /// few metres back while the door is busy, 115 Pip handing a treat at her porch, 115b the little queen (a lantern, no
+    /// pail) taking her sweet in her free hand, 116a–c a family walking round the
     /// lane's east corner together and 116d the strollers stopping to admire a porch's jack-o'-lanterns. Each moment is
     /// held still (game time stopped) while it is rendered, and the log says what it shows.
     /// </summary>
@@ -266,15 +267,47 @@ namespace SpookyStreet.Tests.Visual
             yield return Until(() => Stage.Crowd.Clock.WaitingAtPorch >= 0, 150f, 6f);
             Assert.GreaterOrEqual(Stage.Crowd.Clock.WaitingAtPorch, 0, "a family came to Pip's bell");
             bool handing = false;
-            System.Action<string> watch = what => handing |= what.StartsWith("Pip hands a treat", System.StringComparison.Ordinal);
+            int queen = -1;
+            float queenAt = 0f;
+            System.Action<string> watch = what =>
+            {
+                handing |= what.StartsWith("Pip hands a treat", System.StringComparison.Ordinal);
+                const string released = "treat for walker ";
+                if (queen < 0 && what.StartsWith(released, System.StringComparison.Ordinal) &&
+                    int.TryParse(what.Substring(released.Length), out int w) && Stage.Crowd.Bodies[w].TakesTreatInHand)
+                {
+                    queen = w;
+                    queenAt = Time.time;
+                }
+            };
             Stage.Happened += watch;
             Assert.IsTrue(Stage.GiveTreat());
             yield return Until(() => handing, 10f);
-            Stage.Happened -= watch;
             yield return Wait(WalkerClips.HandRelease + 0.04f);
             Frame(new Vector3(2.6f, 1.4f, -10.6f), new Vector3(0.35f, 0.75f, -11.9f));
             Debug.Log($"[TrickOrTreatCaptureTests] 115: sweets shown {Stage.SweetsShown}, treats given {Stage.TreatsGiven}");
             yield return Shot("115_pip_hands_treat_porch");
+
+            // 115b: the little queen carries a lantern, not a pail: her sweet lands in her free hand (never beside the
+            // lantern) and goes as she closes it. Taken just after the drop, the sweet resting on her fingers.
+            yield return Until(() => queen >= 0, 12f);
+            Stage.Happened -= watch;
+            if (queen >= 0)
+            {
+                yield return Until(() => Time.time >= queenAt + LivingStreetStage.DropSeconds + 0.06f, 2f);
+                var q = Stage.Crowd.Bodies[queen];
+                Vector3 catchAt = q.TreatCatch();
+                Frame(q.Root.position + q.Root.forward * 1.15f + q.Root.right * 0.75f + Vector3.up * 1.05f, catchAt + Vector3.down * 0.1f);
+                var hand = q.Bone(SpookyStreet.Core.Crowd.CrowdKit.FreeHandBone);
+                Debug.Log($"[TrickOrTreatCaptureTests] 115b: {q.KitId} takes her sweet in her free hand at {catchAt}, " +
+                          $"fingers at {(hand != null ? hand.position.ToString() : "none")}, pail mouth {q.PailMouth()}, sweets shown {Stage.SweetsShown}");
+                yield return Shot("115b_queen_sweet_in_hand");
+            }
+            else
+            {
+                Debug.Log("[TrickOrTreatCaptureTests] 115b: the family at Pip's porch has no lantern carrier this time");
+            }
+
             yield return Wait(8f);
 
             // 116a-c: a family turns the lane's east corner together (three moments 0.5 s apart), on a curve.

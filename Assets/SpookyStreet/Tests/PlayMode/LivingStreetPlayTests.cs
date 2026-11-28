@@ -237,6 +237,49 @@ namespace SpookyStreet.Tests.PlayMode
         }
 
         /// <summary>Pip at a door's stand, waiting until no group holds it (a family may be visiting).</summary>
+        /// <summary>The shadow's nearest vertex toward the street, in the door's frame (house -Z is the street).</summary>
+        private static float NearestShadowZ(LivingStreetSet.DoorRig rig)
+        {
+            var frame = rig.Hinge.parent;
+            var mesh = rig.Silhouette.GetComponent<MeshFilter>().sharedMesh;
+            float nearest = float.MaxValue;
+            foreach (var v in mesh.vertices)
+            {
+                nearest = Mathf.Min(nearest, frame.InverseTransformPoint(rig.Silhouette.transform.TransformPoint(v)).z);
+            }
+
+            return nearest;
+        }
+
+        /// <summary>
+        /// The room card's nearest layer inside the door's hall window, in the door's frame, read from the house prefab
+        /// (the spawned copy is statically batched) and placed as the lane spawned it; NaN when the window has no card.
+        /// </summary>
+        private static float NearestRoomCardZ(LivingStreetSet.DoorRig rig)
+        {
+            Assert.IsNotNull(rig.House, "the house model stands at the door");
+            var prefab = Resources.Load<GameObject>(LaneHouseArt.Folder + "/" + LaneHouseArt.House(rig.Door.Id));
+            Assert.IsNotNull(prefab, "the house model is committed");
+            var card = ModelKit.FindDeep(prefab.transform, LaneHouseArt.RoomGlow);
+            Assert.IsNotNull(card, "the house has its lit room cards");
+            DoorStoops.HallWindow(rig.Door, out float centre, out float bottom, out float top, out float width, out float wall, out _);
+            var frame = rig.Hinge.parent;
+            float nearest = float.NaN;
+            foreach (var v in card.GetComponent<MeshFilter>().sharedMesh.vertices)
+            {
+                var inPrefab = prefab.transform.InverseTransformPoint(card.TransformPoint(v));
+                var p = frame.InverseTransformPoint(rig.House.TransformPoint(inPrefab));
+                bool inWindow = Mathf.Abs(p.x - centre) < width * 0.5f - 0.01f && p.y > bottom + 0.01f && p.y < top - 0.01f &&
+                                Mathf.Abs(p.z - wall) < 0.05f;
+                if (inWindow && !(p.z >= nearest))
+                {
+                    nearest = p.z;
+                }
+            }
+
+            return nearest;
+        }
+
         private static IEnumerator AtFreeDoor(NeighbourDoor door)
         {
             PlacePip(new Vector3(door.StandX, 0.1f, door.StandZ - 0.3f), new Vector3(door.DoorX, 1f, door.DoorZ));
@@ -289,14 +332,26 @@ namespace SpookyStreet.Tests.PlayMode
             Director.Targets.Interact();
             Assert.AreEqual(2, Stage.PipBellPresses);
             bool shadow = false;
+            float shadowZ = float.NaN;
             float until = Time.realtimeSinceStartup + NeighbourDoors.SilhouetteDelay + NeighbourDoors.SilhouetteSeconds;
             while (Time.realtimeSinceStartup < until)
             {
+                if (rig.Silhouette.enabled && !shadow)
+                {
+                    shadowZ = NearestShadowZ(rig);
+                }
+
                 shadow |= rig.Silhouette.enabled;
                 yield return null;
             }
 
             Assert.IsTrue(shadow, "the shadow crosses the window between rings");
+            // Runs 223 to 227: the shadow was enabled and in the window, but behind the room card's front layers (its lamp,
+            // picture and curtains), so it never showed. Every card layer in the window must be behind it.
+            float card = NearestRoomCardZ(rig);
+            Debug.Log($"[LivingStreetPlayTests] Mr. Fogg's window: shadow at z {shadowZ:F4}, nearest room card layer {card:F4} (house frame)");
+            Assert.IsFalse(float.IsNaN(card), "the lit window beside the door has its room card");
+            Assert.Less(shadowZ, card - 0.002f, "the shadow stands in front of every layer of the room card");
             Assert.AreEqual(0f, Stage.Doors.SwingDegrees(fogg.Id), "still shut after two rings");
             yield return Wait(0.2f);
 
@@ -551,6 +606,48 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(DoorPhase.Closed, Stage.Doors.Phase(pearl.Id));
             Assert.AreSame(pearlRig.LampRest, pearlRig.Lamp.sharedMaterial);
             Assert.AreEqual(LivingStreetLayout.PorchLight(pearl, false), pearlRig.PorchLight.intensity, 1e-4f);
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator TheLittleQueenTakesHerSweetInHerFreeHandNotBesideHerLantern()
+        {
+            // The owner saw the queen's sweet drop beside her lantern: she has no pail, so it goes into her free hand.
+            yield return StartGame();
+            yield return Wait(0.5f);
+            CrowdBody queen = null;
+            int pails = 0;
+            foreach (var body in Stage.Crowd.Bodies)
+            {
+                if (body.KitId == null)
+                {
+                    continue; // a placeholder (the kit's models missing): the queen check below fails then
+                }
+
+                var recipe = SpookyStreet.Core.Crowd.CrowdKit.Find(body.KitId);
+                Assert.IsNotNull(recipe, body.KitId);
+                if (body.TakesTreatInHand)
+                {
+                    Assert.IsNull(queen, "one lantern carrier among the children");
+                    queen = body;
+                    continue;
+                }
+
+                if (!recipe.IsGrownUp)
+                {
+                    pails++;
+                    Assert.AreEqual(body.PailMouth(), body.TreatCatch(), body.KitId + ": its sweet goes into its pail or bag");
+                }
+            }
+
+            Assert.IsNotNull(queen, "the little queen walks the lane");
+            Assert.AreEqual("QueenKid", queen.KitId);
+            Assert.Greater(pails, 2, "the other children hold out pails and bags");
+            var fingers = queen.Bone(SpookyStreet.Core.Crowd.CrowdKit.FreeHandBone);
+            Assert.IsNotNull(fingers, "the child body has the free hand's fingers");
+            Vector3 catchAt = queen.TreatCatch();
+            Assert.AreEqual(CrowdBody.InHandLift, Vector3.Distance(catchAt, fingers.position), 1e-4f, "on her fingers");
+            Assert.AreNotEqual(queen.PailMouth(), catchAt, "not where a pail would be (beside the lantern)");
         }
 
         [UnityTest]

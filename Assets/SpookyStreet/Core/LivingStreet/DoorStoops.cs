@@ -213,6 +213,23 @@ namespace SpookyStreet.Core.LivingStreet
 
         public const int SilhouetteBands = 14;
 
+        /// <summary>
+        /// How far toward the street (negative: house -Z from the front wall's face) the nearest layer of a lit window's
+        /// room card stands: the card starts 1.02 cm out and is nine self-lit paper layers, each 1.2 mm nearer
+        /// (tools/blender/env/lane_houses.py window, owl_house._card and room_card: wall, low, a dark band, the halo, the
+        /// lamp, a picture and its shade, two curtains), so its curtains and lamp reach 2.1 cm out.
+        /// </summary>
+        public const float RoomCardNearest = -0.0102f - 9 * 0.0012f;
+
+        /// <summary>The front face of the window's vertical sash bar (porch_kit.window: 3.5 cm deep at -1.2 cm).</summary>
+        public const float SashBarFront = -0.012f - 0.0175f;
+
+        /// <summary>
+        /// The neighbour's shadow stands between the two: in front of every room card layer (behind them, the curtains,
+        /// lamp and picture hid its head and most of its body in runs 223 to 227) and behind the sash bars and casing.
+        /// </summary>
+        public const float SilhouetteDepth = -0.0245f;
+
         private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
     }
 }

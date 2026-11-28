@@ -233,6 +233,30 @@ namespace SpookyStreet.Core.Crowd
         /// <summary>The walker or door neighbour with <paramref name="id"/>, or null.</summary>
         public static CrowdWalkerRecipe Find(string id) => Array.Find(Walkers, w => w.Id == id) ?? Array.Find(Neighbours, w => w.Id == id);
 
+        /// <summary>The props a sweet can drop into (the pails and the paper bag); a paper lantern is not one.</summary>
+        public static readonly string[] TreatContainers = { "Pail_Plum", "Pail_Indigo", "Bag_Paper" };
+
+        /// <summary>
+        /// True when the child carries no pail or bag (the little queen's lantern): she takes her sweet in her free hand
+        /// (the left; every prop hangs from the right hand's <c>Pail</c> bone), never beside the lantern.
+        /// </summary>
+        public static bool TakesTreatInHand(CrowdWalkerRecipe walker)
+        {
+            foreach (string part in walker.Parts)
+            {
+                if (Array.IndexOf(TreatContainers, part) >= 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>The free hand's bone a sweet lands on when the child <see cref="TakesTreatInHand"/> (Pip's skeleton:
+        /// the left fingers, the same bone the givers' sweets ride on).</summary>
+        public const string FreeHandBone = "Fingers_L";
+
         /// <summary>Mesh names to merge for a walker at a level of detail (0 or 1).</summary>
         public static string[] MeshNames(CrowdWalkerRecipe walker, int lod)
         {
