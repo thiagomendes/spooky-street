@@ -101,7 +101,29 @@ What the looks changed:
 
 ## In the game's light
 
-(CI run and frames: see the section added after the run.)
+**CI run 46182335891, commit `ca8552d`:** PlayMode 183/183 (`PipHouseTests` 3/3, and `CollisionTests`,
+`EnvironmentDressingTests`, `CutscenePlayTests`, `KeepsakePlayTests`, `LivingStreetPlayTests` unchanged and green),
+Visual 33/33, EditMode 1029/1030: `PipHouseArtImportTests.FitsBehindThePorchOnTheGround` expected the back eave within
+3.97 m of the model's centre and measured 3.99 m (the back slope's shingle skirt past the fascia; nothing stands
+behind the house). The expectation was wrong, not the model: it now allows the skirt (0.2 m past the overhang).
+Measured in that run: Pip walked from her porch to (-0.20, 0.63, -17.69), at her door on the deck; the play camera at
+the start stood at (0.00, 2.19, -17.19) with its full 3.80 m boom.
+
+Frames (copies in `docs/evidence/living-street/pip-house/`, all from that run):
+
+| Frame | What it shows |
+|---|---|
+| `ci_117_pip_house_opening.jpg` | play starts behind Pip on her porch: the same picture as before (moon, maple, the owl house's round window the brightest point), nothing of the house in it |
+| `ci_117b_pip_house_porch.jpg` | Pip on her porch facing her door: the kit porch with the crate, candy bowl, trunk and boxes, the deck and rails running on to the green door under the striped porch roof, both front windows lit with the moving boxes, the lantern, the jack-o'-lantern, the flattened boxes |
+| `ci_117c_pip_house_street.jpg` | the porch from the street: the clay-red cottage behind the porch, its warm windows and door, the hedges either side |
+| `ci_117d_pip_house_lawn.jpg` | from the lawn east of the path: the porch running to the door, the east side's lit window, the bed meeting the hedge |
+| `ci_117e_pip_house_door.jpg` | at her front door under the porch roof |
+| `ci_52_opening_town.jpg`, `ci_53_opening_boxes.jpg`, `ci_r_opening_porch.jpg` | the opening's crane shot, "new kid" shot and the settle into play: unchanged pictures, the house out of all three |
+| `ci_97_living_street_porch.jpg` | a trick-or-treat group at Pip's steps: the porch now has its house behind it |
+
+What the game's light shows: the house front is lit by the moon and reads a step darker than in Blender, its windows,
+door panes, lantern and valance carry it; nothing on it is brighter than the street lamps, and the round attic window
+stays the brightest point of the opening.
 
 ## Still weak
 

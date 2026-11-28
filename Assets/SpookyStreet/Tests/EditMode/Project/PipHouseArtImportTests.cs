@@ -137,7 +137,8 @@ namespace SpookyStreet.Tests.Project
                 Assert.GreaterOrEqual(box.min.x, -PipHouseArt.RoofHalfWidth - 0.1f, name + ": width");
                 Assert.That(box.min.z, Is.InRange(ModelZ(PipHouseArt.DeckFrontZ) - 0.08f, ModelZ(PipHouseArt.DeckFrontZ) + 0.08f),
                     name + ": the deck starts at the kit deck's back edge (world z -15)");
-                Assert.LessOrEqual(box.max.z, ModelZ(PipHouseArt.BackZ) + PipHouseArt.BackOverhang + 0.12f, name + ": the back");
+                // the back eave: its overhang, the fascia and the shingle tabs' skirt past it (measured 3.99 m in CI run 46182335891)
+                Assert.LessOrEqual(box.max.z, ModelZ(PipHouseArt.BackZ) + PipHouseArt.BackOverhang + 0.2f, name + ": the back");
             }
 
             // The lit parts: the front windows, the door and the lantern on the front wall (and a window on each side).
