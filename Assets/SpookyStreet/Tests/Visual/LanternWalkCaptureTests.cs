@@ -14,7 +14,8 @@ namespace SpookyStreet.Tests.Visual
 {
     /// <summary>
     /// The Lantern Walk (docs/living-street-lantern-walk.md): 125 Coach Amara leading the lantern children along the north
-    /// sidewalk, 125b Pip walking in the line, 125c the end cheer with Pip in the line (Amara's caption).
+    /// sidewalk, 125b Pip walking at the end of the line through the play camera (what the child sees), 125c the end
+    /// cheer with Pip in the line (Amara's caption).
     /// </summary>
     [Category("Visual")]
     public class LanternWalkCaptureTests : InputTestFixture
@@ -134,7 +135,13 @@ namespace SpookyStreet.Tests.Visual
                       $"{walk.ActiveChildren} lantern children");
             yield return Shot("125_lantern_walk_amara_leads");
 
-            // 125b: Pip joins beside her spot and walks in the line, the camera beside them.
+            // 125b: Pip joins beside her spot (the end of the line) and walks with it, seen through the play camera
+            // behind her, exactly as the child sees it on the phone: nobody walks between the camera and her.
+            if (brain != null)
+            {
+                brain.enabled = true;
+            }
+
             walk.PipSpot(out float sx, out float sz, out _, out _, out _);
             GameBootstrap.Instance.Pip.Teleport(new Vector3(sx + 0.8f, 0.1f, sz - 0.6f));
             yield return null;
@@ -142,15 +149,9 @@ namespace SpookyStreet.Tests.Visual
             yield return RunUntil(() => false, 2.5f, 3f); // about 7 game seconds: she has caught up with her spot
             Assert.IsTrue(Stage.InWalk);
             var pip = GameBootstrap.Instance.Pip.transform;
-            // From the lane's side of the line (toward its middle), level with Pip, the children ahead and behind her.
-            Vector3 side = Vector3.Cross(Vector3.up, pip.forward).normalized;
-            if (Mathf.Abs((pip.position + side).z) > Mathf.Abs((pip.position - side).z))
-            {
-                side = -side;
-            }
-
-            Frame(pip.position + side * 3.2f + pip.forward * 0.8f + Vector3.up * 1.35f, pip.position + Vector3.up * 0.6f);
-            Debug.Log($"[LanternWalkCaptureTests] 125b: Pip at {pip.position}, in the line {Stage.InWalk}");
+            yield return Wait(1.0f); // the play camera settles behind her
+            Debug.Log($"[LanternWalkCaptureTests] 125b: Pip at {pip.position}, in the line {Stage.InWalk}, " +
+                      $"camera at {GameBootstrap.Instance.CameraRig.OutputCamera.transform.position}");
             yield return Wait(0.2f);
             Director.Captions.Clear();
             yield return null;

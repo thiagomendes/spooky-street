@@ -234,12 +234,13 @@ namespace SpookyStreet.Core.LivingStreet
         // --- People ------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Coach Amara, placeholder look: the grown-up body in the purple jumper and bun, no cat ears or tail, a paper
-        /// lantern. Her scarecrow costume is a reserved look for her case (§3.4 rule 6) and comes with crowd kit v2; until
-        /// then she reads as the coach by leading the line and her lines, never by a costume clue.
+        /// Coach Amara, placeholder look until her scarecrow costume (a reserved look for her case, §3.4 rule 6) comes
+        /// with crowd kit v2: the grown-up body in house clothes from the neighbours' parts (no walker wears them), an
+        /// orange bobble beanie, an orange-and-plum striped jumper, glasses and auburn hair, hands free to lead. Nobody
+        /// else walking the street looks like her: she reads as "the coach" by the hat, the stripes and leading the line.
         /// </summary>
-        public static readonly CrowdWalkerRecipe AmaraRecipe = new CrowdWalkerRecipe("Amara_Placeholder", CrowdKit.AdultModel,
-            "Body_CatMum", "Hands_T6", "Shoes_Orange", "Head_CatMum", "Hair_Bun", "Lantern_Paper");
+        public static readonly CrowdWalkerRecipe AmaraRecipe = new CrowdWalkerRecipe("Amara_Placeholder", CrowdKit.NeighbourModel,
+            "Body_AbbottA", "Hands_T6", "Slippers_Green", "Head_AbbottB", "Hair_Auburn", "Beanie_Orange");
 
         /// <summary>
         /// The lantern children, in the order they join the line: the first <see cref="LanternWalkRules.BaseLanterns"/>
@@ -383,6 +384,41 @@ namespace SpookyStreet.Core.LivingStreet
         /// The stick (world x, z, magnitude at most 1 of <paramref name="maxSpeed"/>) that walks Pip at (px, pz) to her
         /// spot at (sx, sz), which moves at (svx, svz) m/s.
         /// </summary>
+        /// <summary>The play camera's boom behind Pip (the movement tuning's camera distance) plus a little margin.</summary>
+        public const float CameraBoom = 4.2f;
+
+        /// <summary>A walker within this of the camera's line to Pip (in plan) would come between them.</summary>
+        public const float CameraClearance = 0.45f;
+
+        /// <summary>
+        /// True when a walker of the line stands on the play camera's line to Pip at (px, pz): the ground from her back
+        /// along the line's heading to the camera's boom behind her (the camera follows behind her as she walks).
+        /// </summary>
+        public static bool CameraLineBlocked(LanternWalkClock clock, float px, float pz)
+        {
+            clock.PipSpot(out _, out _, out float yaw, out _, out _);
+            double r = yaw * Math.PI / 180.0;
+            float hx = (float)Math.Sin(r), hz = (float)Math.Cos(r);
+            // From just behind Pip's body to the camera.
+            float ax = px - hx * 0.35f, az = pz - hz * 0.35f;
+            float bx = px - hx * CameraBoom, bz = pz - hz * CameraBoom;
+            for (int i = 0; i < clock.WalkerCount; i++)
+            {
+                if (!clock.IsActive(i))
+                {
+                    continue;
+                }
+
+                var p = clock.Poses[i];
+                if (LivingStreetRules.SegmentDistance(p.X, p.Z, ax, az, bx, bz) < CameraClearance)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static void Steer(float px, float pz, float sx, float sz, float svx, float svz, float maxSpeed,
             out float moveX, out float moveZ)
         {

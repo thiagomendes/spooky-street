@@ -255,6 +255,7 @@ namespace SpookyStreet.Tests.Core
             var pip = new PipSim { X = 30f, Z = 0.2f };
             int joined = 0, left = 0;
             float worstCruise = 0f;
+            int blocked = 0, inPlace = 0;
             double time = 0;
             for (int i = 0; i < fps * 600; i++)
             {
@@ -282,6 +283,13 @@ namespace SpookyStreet.Tests.Core
                 }
 
                 clock.Advance(dt, At(pip.X, pip.Z), events);
+                // In her place (not while she trots in from afar beside the line), the camera behind her sees her clear.
+                if (clock.PipInLine && pip.Error(clock) < 0.5f)
+                {
+                    inPlace++;
+                    blocked += LanternWalkFollow.CameraLineBlocked(clock, pip.X, pip.Z) ? 1 : 0;
+                }
+
                 if (clock.PipInLine && clock.Phase == LanternWalkPhase.Walking && clock.LeaderSpeed >= LanternWalkClock.Speed - 1e-3f &&
                     SinceLastJoin(time, joinAt) > 8f)
                 {
@@ -289,7 +297,10 @@ namespace SpookyStreet.Tests.Core
                 }
             }
 
-            TestContext.WriteLine($"{fps} fps: joined {joined}, left {left}, worst gap to her spot while walking {worstCruise:F2} m");
+            TestContext.WriteLine($"{fps} fps: joined {joined}, left {left}, worst gap to her spot while walking {worstCruise:F2} m; " +
+                                  $"frames with a walker between the play camera and Pip: {blocked} of {inPlace} in her place");
+            Assert.Greater(inPlace, fps * 200, "she walked most of four laps in her place");
+            Assert.AreEqual(0, blocked, "nobody walks between the camera behind Pip and her");
             Assert.AreEqual(4, joined, "she can join on every lap, in every phase");
             Assert.AreEqual(4, left, "and step out");
             Assert.Less(worstCruise, 0.35f, "she keeps her place in the line with no steering at all");
@@ -388,7 +399,7 @@ namespace SpookyStreet.Tests.Core
             Assert.IsTrue(finished.FirstWalk);
             Assert.AreEqual(LanternWalkRules.LineForEvent(LanternWalkEventKind.PipFinishedWalk, true), LocalizationKeys.LanternWalk.YourSpot);
             Assert.IsTrue(clock.HasWalked);
-            Assert.AreEqual(LanternWalkClock.Spacing, clock.SpotBack, 1e-4f, "from now on her spot is right behind Amara");
+            Assert.AreEqual(4 * LanternWalkClock.Spacing, clock.SpotBack, 1e-4f, "her spot stays the end of the line");
             Assert.IsFalse(events.Any(e => e.Kind == LanternWalkEventKind.Wave), "nobody waves while she walks with them");
             clock.Leave(events);
 
@@ -404,7 +415,7 @@ namespace SpookyStreet.Tests.Core
             Assert.Greater(events.Count(e => e.Kind == LanternWalkEventKind.Wave), 0, "the children wave to Pip");
             Assert.IsFalse(events.Any(e => e.Kind == LanternWalkEventKind.Invite), "no plain invitation once she has walked");
 
-            // The gap behind Amara opens as the line next walks, and stays clear.
+            // As the line next walks, nobody takes her spot at the end of the line.
             while (clock.Phase != LanternWalkPhase.Walking)
             {
                 clock.Advance(1f / 60f, Away, events);
@@ -426,7 +437,8 @@ namespace SpookyStreet.Tests.Core
 
             var second = new LanternWalkClock();
             second.SetHasWalked(true);
-            Assert.AreEqual(LanternWalkClock.Spacing, second.SpotBack, 1e-4f, "the save keeps the spot");
+            Assert.IsTrue(second.HasWalked, "the save keeps it");
+            Assert.AreEqual(4 * LanternWalkClock.Spacing, second.SpotBack, 1e-4f, "the end of the line is hers");
             second.Join();
             second.Advance(second.WalkSeconds + 0.5f, Away, events);
             Assert.IsFalse(events.Skip(events.Count - 3).Any(e => e.Kind == LanternWalkEventKind.PipFinishedWalk && e.FirstWalk));
@@ -532,11 +544,26 @@ namespace SpookyStreet.Tests.Core
                     Assert.IsTrue(slots.Add(slot), id + ": one part per slot (" + slot + ")");
                 }
 
-                CollectionAssert.Contains(recipe.Parts, "Lantern_Paper", id + " carries a lantern");
+                if (recipe != LanternWalkLayout.AmaraRecipe)
+                {
+                    CollectionAssert.Contains(recipe.Parts, "Lantern_Paper", id + " carries a lantern");
+                }
             }
 
-            Assert.IsTrue(LanternWalkLayout.AmaraRecipe.IsGrownUp);
-            Assert.IsFalse(LanternWalkLayout.AmaraRecipe.Parts.Any(p => p.Contains("Cat_")), "no cat ears or tail on the coach");
+            // Amara looks like nobody else on the street: no walker or lantern child shares her body, head or hat.
+            var amara = LanternWalkLayout.AmaraRecipe;
+            Assert.IsTrue(amara.IsGrownUp);
+            var others = CrowdKit.Walkers.Concat(LanternWalkLayout.ChildRecipes).ToList();
+            foreach (var other in others)
+            {
+                foreach (string part in new[] { "Body_AbbottA", "Head_AbbottB", "Beanie_Orange" })
+                {
+                    CollectionAssert.DoesNotContain(other.Parts, part, other.Id + " would look like the coach");
+                }
+            }
+
+            CollectionAssert.IsSubsetOf(new[] { "Body_AbbottA", "Head_AbbottB", "Beanie_Orange" }, amara.Parts.ToList());
+            Assert.IsFalse(amara.Parts.Any(p => p.Contains("CatMum") || p.Contains("Cat_")), "not the cat mum");
         }
 
         // ------------------------------------------------------------------------------------------- save

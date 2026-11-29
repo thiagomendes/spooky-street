@@ -75,6 +75,35 @@ namespace SpookyStreet.Tests.PlayMode
             pip.Teleport(new Vector3(sx + 1.2f, 0.1f, sz + 0.4f));
         }
 
+        /// <summary>
+        /// True when the camera's sight line from <paramref name="eye"/> to <paramref name="target"/> passes through the
+        /// walker's body (a capsule from its feet to its height, a little wider than its collider).
+        /// </summary>
+        private static bool Blocks(Vector3 eye, Vector3 target, CrowdBody body)
+        {
+            // The collider is tall on purpose (Pip never lands on a head); the body itself is a child's or a grown-up's height.
+            bool grownUp = body.Capsule != null && body.Capsule.radius > 0.22f;
+            float height = grownUp ? 1.75f : 1.1f;
+            float radius = (body.Capsule != null ? body.Capsule.radius : 0.25f) + 0.05f;
+            Vector3 feet = body.Root.position;
+            for (int i = 1; i < 20; i++)
+            {
+                Vector3 p = Vector3.Lerp(eye, target, i / 20f);
+                if (p.y < feet.y || p.y > feet.y + height)
+                {
+                    continue;
+                }
+
+                var flat = new Vector2(p.x - feet.x, p.z - feet.z);
+                if (flat.magnitude < radius)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         [UnityTest]
         [Timeout(300000)]
         public IEnumerator PipJoinsAndWalksWithTheLineWithNoSteeringThenStepsOut()
@@ -105,7 +134,8 @@ namespace SpookyStreet.Tests.PlayMode
 
             // Walk with the line for 30 game seconds: she keeps her spot, never enters the case block.
             float worst = 0f, started = Time.time;
-            int frames = 0;
+            int frames = 0, blocked = 0;
+            var lens = GameBootstrap.Instance.CameraRig.OutputCamera.transform;
             var pip = GameBootstrap.Instance.Pip.transform;
             var crowdBodies = new HashSet<CrowdBody>(Stage.Crowd.WalkBodies);
             until = Time.realtimeSinceStartup + 60f;
@@ -116,6 +146,21 @@ namespace SpookyStreet.Tests.PlayMode
                 Assert.IsTrue(Stage.InWalk, "she stays in the line until she steps out");
                 Assert.IsFalse(LivingStreetLayout.InHeart(pip.position.x, pip.position.z), "the walk never enters the case block");
                 Assert.IsTrue(CollisionRules.InsideWalls(pip.position.x, pip.position.z, 0.1f));
+                if (Time.time - started > 6f)
+                {
+                    // The play camera's line to Pip's chest stays clear of every walker in the line.
+                    Vector3 eye = lens.position, chest = pip.position + Vector3.up * 0.8f;
+                    foreach (var body in crowdBodies)
+                    {
+                        if (body.Drawn && Blocks(eye, chest, body))
+                        {
+                            blocked++;
+                            Debug.Log($"[LanternWalkPlayTests] {body.KitId} at {body.Root.position} between the camera at {eye} and Pip at {pip.position}");
+                            break;
+                        }
+                    }
+                }
+
                 if (Time.time - started > 6f && walk.Phase == LanternWalkPhase.Walking)
                 {
                     walk.PipSpot(out sx, out sz, out _, out _, out _);
@@ -124,6 +169,7 @@ namespace SpookyStreet.Tests.PlayMode
                 }
             }
 
+            Assert.AreEqual(0, blocked, "no walker ever comes between the play camera and Pip in the line");
             Debug.Log($"[LanternWalkPlayTests] Pip in the line: worst gap to her spot {worst:F2} m over {frames} frames; " +
                       $"phase {walk.Phase}, lap time {walk.LapTime:F1} s");
             Assert.Greater(frames, 30);
@@ -166,7 +212,8 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(Stage.State.Walked, "the street remembers it");
             var reread = new NeighbourhoodStore(new DiskSaveFileSystem(), _directory);
             Assert.IsTrue(reread.Load().Walked, "in neighbourhood.json");
-            Assert.AreEqual(LanternWalkClock.Spacing, walk.SpotBack, 1e-4f, "Amara saved her the spot behind her");
+            Assert.AreEqual((walk.ActiveChildren + 1) * LanternWalkClock.Spacing, walk.SpotBack, 1e-4f,
+                "Amara keeps her the end of the line");
 
             // Amara's line follows the cheer.
             until = Time.realtimeSinceStartup + 6f;

@@ -93,7 +93,8 @@ namespace SpookyStreet.Core.LivingStreet
     /// line walks off ("Lanterns up!"), raises its lanterns at the heart's edge, goes round the Green and back, cheers,
     /// and waits for the next lap. Pip may join on any lap and at any moment, by walking up to her spot or with the Join
     /// prompt, and step out at any moment; her spot is a moving point the runtime walks her to
-    /// (<see cref="LanternWalkFollow"/>). After her first walk the line keeps a gap behind Amara for her (Amara saved her a
+    /// (<see cref="LanternWalkFollow"/>). Her spot is always the end of the line, so nobody walks between her and the play
+    /// camera behind her. After her first walk the end of the line is kept for her (Amara saved her a
     /// spot) and the children wave when she comes by. The line carries <see cref="LanternWalkRules.Lanterns"/> children:
     /// a new solved case adds one at the next lap. No timer, no count, no pressure: missing a lap means it comes round again.
     /// </summary>
@@ -112,7 +113,7 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>Metres between neighbours in the line.</summary>
         public const float Spacing = 1.15f;
 
-        /// <summary>The gap behind Amara opens (or closes) at most this fast, only while the line walks (children slow a little).</summary>
+        /// <summary>A place in the line moves at most this fast, only while the line walks (the walker slows a little).</summary>
         public const float AdjustSpeed = 0.25f;
 
         /// <summary>Pip's feet within this of her spot (outside the line) join her to it.</summary>
@@ -155,7 +156,6 @@ namespace SpookyStreet.Core.LivingStreet
         private bool _walkUpArmed = true;
         private bool _inviteArmed = true;
         private float _pipBack;
-        private bool _pipAtTail;
         private LanternWalkPhase _phase = LanternWalkPhase.Gathering;
         private float _leaderS;
         private float _leaderSpeed;
@@ -258,7 +258,7 @@ namespace SpookyStreet.Core.LivingStreet
             }
         }
 
-        /// <summary>From the save: Pip walked before. The gap behind Amara opens as the line next walks.</summary>
+        /// <summary>From the save: Pip walked before (Amara keeps her the end of the line, the children wave).</summary>
         public void SetHasWalked(bool walked)
         {
             HasWalked = walked;
@@ -280,17 +280,23 @@ namespace SpookyStreet.Core.LivingStreet
             Array.Copy(_poses, _out, _poses.Length);
         }
 
-        /// <summary>Metres behind Amara of walker <paramref name="walker"/>'s place (children after Pip's saved spot).</summary>
-        private float TargetBack(int walker) => walker == 0 ? 0f : (walker + (HasWalked ? 1 : 0)) * Spacing;
-
-        /// <summary>Where Pip's spot is behind Amara: the saved one once she has walked, otherwise the end of the line.</summary>
-        public float SpotBack => HasWalked ? Spacing : (_lanterns + 1) * Spacing;
+        /// <summary>Metres behind Amara of walker <paramref name="walker"/>'s place.</summary>
+        private static float TargetBack(int walker) => walker * Spacing;
 
         /// <summary>
-        /// Where Pip's own spot settles while she walks: the saved one behind Amara, or the end of the line when she
-        /// joined there (it moves back as the gap ahead opens or a new lantern child joins, so nobody ever overlaps).
+        /// Where Pip's spot is behind Amara: always the end of the line (the spot Amara saves her). Nobody ever walks
+        /// behind Pip, so no walker comes between the play camera (behind her) and her while she walks in the line.
         /// </summary>
-        private float PipTargetBack => _pipAtTail ? (_lanterns + 1 + (HasWalked ? 1 : 0)) * Spacing : Spacing;
+        public float SpotBack => (_lanterns + 1) * Spacing;
+
+        /// <summary>Where Pip's own spot settles while she walks: the end of the line (it moves back if a new lantern child joins).</summary>
+        private float PipTargetBack => SpotBack;
+
+        /// <summary>Metres behind Amara of every walker in the line (Pip's own while she walks; tests).</summary>
+        public float BackOf(int walker) => _back[walker];
+
+        /// <summary>Pip's own place behind Amara while she walks (her spot otherwise).</summary>
+        public float PipBack => PipInLine ? _pipBack : SpotBack;
 
         /// <summary>Pip's spot now (her own while she walks, the one she would take otherwise), its heading and velocity.</summary>
         public void PipSpot(out float x, out float z, out float yaw, out float vx, out float vz)
@@ -421,7 +427,6 @@ namespace SpookyStreet.Core.LivingStreet
                 return false;
             }
 
-            _pipAtTail = !HasWalked;
             _pipBack = SpotBack;
             PipInLine = true;
             events?.Add(new LanternWalkEvent(LanternWalkEventKind.PipJoined));
@@ -508,7 +513,7 @@ namespace SpookyStreet.Core.LivingStreet
                 }
             }
 
-            // The gap behind Amara opens while the line walks: the children behind it slow a little (never step back).
+            // A place that moved (a new lantern child joins at the end of the line) is reached while the line walks.
             float dt = StepSeconds;
             if (_leaderSpeed > 0.3f)
             {

@@ -16,8 +16,8 @@ próxima volta. Cada volta leva dois minutos.
 A partir daí a Pip anda sozinha com o grupo, no ritmo das lanternas, sem precisar segurar o direcional. Para sair,
 aperta "Sair" ou empurra o direcional para onde quiser ir. Pode entrar em qualquer volta, a qualquer momento.
 
-**O que fica:** depois da primeira volta completa, a Amara diz "Esse lugar agora é seu, Pip!" e a fila passa a guardar
-um espaço logo atrás dela. Quando a Pip volta, a Amara diz "Guardei um lugar pra você, Pip!" e as crianças da fila
+**O que fica:** a Pip anda sempre no fim da fila, assim ninguém passa entre a câmera e ela. Depois da primeira volta
+completa, a Amara diz "Esse lugar agora é seu, Pip!": o fim da fila fica guardado para ela. Quando a Pip volta, a Amara diz "Guardei um lugar pra você, Pip!" e as crianças da fila
 acenam para ela. A cada caso resolvido a fila ganha mais uma criança com lanterna (lido do carimbo do caso, nunca de
 texto da tela). Nada é contado na frente da criança.
 
@@ -26,8 +26,9 @@ forte quando há gente perto da Pip; os passinhos da fila na calçada (pedra) e 
 pequeno quando um doce cai no balde de uma criança. Tudo isso fica baixinho por baixo do mistério: quando as batidas
 tocam, ou quando o caderno, uma conversa ou uma cena está na tela, a rua quase some.
 
-**Provisório:** a Amara usa o corpo de adulto do kit com o suéter roxo e coque (sem orelhas de gato), porque a
-fantasia de espantalho dela é reservada e vem no kit v2. Os sons novos foram feitos como os outros, mas ainda esperam
+**Provisório:** a Amara usa o corpo de adulto do kit com roupas dos vizinhos que ninguém mais usa na rua: gorro
+laranja de pompom, suéter listrado laranja e ameixa, óculos e cabelo ruivo. A fantasia de espantalho dela é reservada
+e vem no kit v2. Os sons novos foram feitos como os outros, mas ainda esperam
 o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 
 ## 1. What was built
@@ -37,7 +38,7 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 | The loop: data-driven sections (lane start, heart edge with the "Lanterns high!" stop, north sidewalk, the Green's corner, lane south), joined and rounded into one closed path | `Core/LivingStreet/LanternWalk.cs` (`LanternWalkSection`, `LanternWalkRoute`, `LanternWalkLayout`) | Core `LanternWalkTests`: closes where it starts; areas green, east lane, heart edge; a new section joins with `Route.With(section, "heart_edge")` |
 | The clock: a lap of 120 s (walk about 70 s at 0.75 m/s with eased starts and stops, a 6 s stop, a 5 s cheer, the gathering), a pure function of the walk's own time, fixed 1/60 s steps | `Core/LivingStreet/LanternWalkClock.cs` | Core: the same poses and events at 30 and 60 fps; frozen and paused change nothing; no jump in speed; nobody overlaps in the line (closest 1.09 m) |
 | Pip joins (walking up to her spot or Join) and steps out (Step out or a clear push of the stick) on any lap; auto-follow (her stick is muted the moment she joins) | `LanternWalkClock.Join/Leave`, `LanternWalkFollow`, `StepOutGesture`, `Runtime/LivingStreet/LivingStreetStage.LanternWalk.cs`, `GameInput.PlayerMoveMuted` | Core: joins in every phase of four laps, steps out each time, worst gap to her spot 0.01 m (simulated motor at 30 and 60 fps); the stick only counts after it came back to rest; PlayMode `PipJoinsAndWalksWithTheLineWithNoSteeringThenStepsOut` |
-| The end cheer and the saved spot; waves after the first walk; Amara's invitation | `LanternWalkClock` events, `NeighbourhoodState.Walked` (`lanternWalkDone` in `neighbourhood.json`) | Core `TheEndCheerSavesHerASpotAndTheChildrenWaveAfterwards`, `BeforeHerFirstWalkAmaraInvitesHerAndNobodyWaves`, save round trip; PlayMode `TheEndCheerSavesHerASpot` |
+| The end cheer and the saved spot (the end of the line); waves after the first walk; Amara's invitation | `LanternWalkClock` events, `NeighbourhoodState.Walked` (`lanternWalkDone` in `neighbourhood.json`) | Core `TheEndCheerSavesHerASpotAndTheChildrenWaveAfterwards`, `BeforeHerFirstWalkAmaraInvitesHerAndNobodyWaves`, save round trip; PlayMode `TheEndCheerSavesHerASpot` |
 | A lantern per solved case | `LanternWalkRules.Lanterns(SolvedShown(StreetState.SolvedCases, StreetView.Remembers))`, wired in `CaseDirector.LivingStreet` | Core: 3, 4 after case 01's stamp, capped at 6; a replayed case's lantern rests until its stamp (D29); a new lantern joins at the next lap, never mid-walk |
 | Walkers in the crowd's budget (one tier cap, culling, LOD, 15 Hz band, one capsule each) | `CrowdView.AddWalk` | PlayMode: every walk body built; none ever in the case block |
 | Crowd audio: murmur bed, the walk's footsteps (path or grass), small cheers | `Core/Audio/CrowdAudio.cs` (`CrowdAudioMix`), `GameAudio` (crowd section), `AudioRig.SetEventTrimDb`, `tools/audio/spookyaudio/sounds.py` | Core `TheCrowdIsQuietUnderTheMystery`, `TheWalkSoundsOnThePathAndOnTheGrass`, `AudioWiringTests`; audio tests (every take passes its checks, catalog sync); PlayMode `TheCrowdMurmursUnderTheCaseAndCheersStayUnderIt` |
@@ -68,10 +69,14 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 
 ## 3. People and looks (placeholders)
 
-- **Coach Amara (placeholder):** the kit's grown-up body, `Body_CatMum` jumper, `Head_CatMum`, `Hair_Bun`, `Hands_T6`,
-  `Shoes_Orange` and the paper lantern, **without** the cat ears or tail. Her scarecrow costume is a reserved look
-  (§3.4 rule 6) and comes with crowd kit v2; the recipe is `LanternWalkLayout.AmaraRecipe`, the one place to swap.
-  It shares the cat mum's jumper and face paint, so a careful eye sees the same grown-up body twice on the lane.
+- **Coach Amara (placeholder):** the grown-up body in the neighbours' house-clothes parts (`CrowdNeighbours`), which no
+  walker wears: an orange bobble beanie (`Beanie_Orange`), the orange-and-plum striped jumper (`Body_AbbottA`), glasses
+  and freckles (`Head_AbbottB`), auburn hair, green slippers, hands free to lead (that set has no lantern). Her
+  scarecrow costume is a reserved look (§3.4 rule 6) and comes with crowd kit v2; the recipe is
+  `LanternWalkLayout.AmaraRecipe`, the one place to swap. A Core test proves no walker or lantern child shares her
+  body, head or hat. The first placeholder (the cat mum's jumper and face without the ears) read as the cat mum
+  (frame 125 of run 247), so it was replaced. The Abbotts at their door wear the same jumpers and head pieces, but
+  they never leave their doorway.
 - **Lantern children:** kit costumes with the kit's `Lantern_Paper` in place of the pail (the same hand bone): skeleton,
   candy corn and ghost walk from the start; cat, robot and the little queen join one per solved case.
 - Pip has no cheer clip yet: at the end cheer she plays her Interact gesture.
@@ -109,8 +114,12 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 - **The start is on the lane's south side by the heart's edge,** not at the Green: the Green's corner is the
   strollers' turn and look stop, and a line of seven standing for half a minute there walked through them (10 % of
   frames in the first try). The cheer happens there too.
-- **The saved spot opens while the line walks** (the children behind Amara slow a little), never by shuffling in place.
-  If Pip is at the end of the line when it is saved, she keeps her place at the end for that walk.
+- **Pip's spot is always the end of the line** (the spot Amara saves her). First the saved spot was right behind
+  Amara, and the child walking behind Pip came between the play camera and her (frame 125b of run 247). With nobody
+  behind her, the camera on its boom behind her always sees her: a Core check counts every frame of four laps with her
+  in her place (0 blocked of 16,757 at 60 fps; while she trots in from afar beside the line it is not counted), and
+  the PlayMode walk test checks the real play camera's sight line to her chest against every walker's body each frame.
+  The game has no near-camera fade or dither for bodies, so placing her last was the simplest robust choice.
 - **The walk's state is not saved** (it starts at every load), only whether Pip has finished a walk.
 - **The cheer is not dialogue:** on the Sfx bus, so it never ducks the music like a voice line.
 
