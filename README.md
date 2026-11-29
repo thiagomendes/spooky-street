@@ -30,7 +30,8 @@ merge → Actions → **Build for TestFlight** (Linux Unity export → macOS sig
 Test APK for the family tablets (Samsung Galaxy Tab S10 FE, Xiaomi Redmi Pad 2). Never published to a store.
 Full guide, signing and known gaps: [`docs/android.md`](docs/android.md).
 
-**Gerar uma versão:** Actions → **Android APK** → *Run workflow* (no `main`), ou um merge no `main` com `[android]`
+**Gerar uma versão:** no GitHub, aba **Actions** → **Android APK** (lista à esquerda) → botão **Run workflow** à direita
+→ deixar `main` → **Run workflow**. Ou um merge no `main` com `[android]`
 na mensagem. Leva de 30 a 45 minutos.
 
 **Instalar pelo PC com Windows:**
