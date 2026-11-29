@@ -200,7 +200,10 @@ namespace SpookyStreet.Tests.Visual
             Release(_keyboard.wKey);
             yield return Wait(0.2f);
             Debug.Log($"[BackyardsCaptureTests] the tyre: pushes {yards.Motion.Pushes - pushes}, swing {yards.Motion.Degrees:F1} deg");
+            // From the side, so Pip does not hide the tyre swinging away.
+            Frame(new Vector3(tyre.x - 1.2f, 1.6f, tyre.z - 3.6f), new Vector3(tyre.x + 0.2f, 1.0f, tyre.z));
             yield return Shot("127_tyre_swing");
+            Brain(true);
 
             // 127b: Pip's backyard from its south end: her back door, the fort, the moving day's washing.
             Face(new Vector3(-1.2f, 0.1f, -35.2f), new Vector3(-1.5f, 0f, -26f));
@@ -210,7 +213,7 @@ namespace SpookyStreet.Tests.Visual
             // 128: the culling check. From the east lane by the garden gate the west lane, the alley and the west yards go;
             // from the east garden behind the gate nothing does.
             var culling = Stage.Culling;
-            var eye = new Vector3(GateEye, 3.0f, -10.5f);
+            var eye = new Vector3(GateEye, 4.2f, -13.6f);
             Face(new Vector3(BackyardsLayout.GateX, 0.1f, -9f), new Vector3(BackyardsLayout.GateX, 0f, -14f));
             yield return Wait(1.0f);
             Frame(eye, new Vector3(-10f, 1.5f, -26f));
@@ -229,6 +232,6 @@ namespace SpookyStreet.Tests.Visual
             Brain(true);
         }
 
-        private const float GateEye = 39.0f;
+        private const float GateEye = 38.5f;
     }
 }

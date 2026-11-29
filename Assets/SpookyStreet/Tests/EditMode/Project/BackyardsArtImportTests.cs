@@ -202,7 +202,7 @@ namespace SpookyStreet.Tests.Project
             }
 
             Assert.IsNotNull(swing, "the Swing child");
-            var pivot = tree.transform.InverseTransformPoint(swing.position);
+            var pivot = swing.position; // the prefab sits at the origin; its root carries the Z-up turn (KeepsakeArtImportTests)
             Assert.AreEqual(BackyardsLayout.SwingPivotOffsetX, pivot.x, 0.02f, "the pivot on the limb");
             Assert.AreEqual(BackyardsLayout.SwingPivotY, pivot.y, 0.02f);
             Assert.AreEqual(0f, pivot.z, 0.02f);
