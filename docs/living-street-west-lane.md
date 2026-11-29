@@ -145,7 +145,33 @@ Halloran's bottle-green jumper read as a dark shape at night and is now witch gr
 
 ## 5. Evidence
 
-CI run: see §6 (filled after the run).
+**CI run 46224430488 (run 248), commit `f0e2ed1`: green**: static checks; EditMode 1077/1077 (new fixtures
+`WestLaneTests` 12, `WestLaneArtImportTests` 7), PlayMode 189/189 (new `WestLanePlayTests` 4), Visual 35/35 (new
+`WestLaneCaptureTests`). Unity job 1 h 9 min 36 s (cap 90). Earlier runs: 244 (`a3a80dc`) stopped at a compile error
+(the environment is not a component: culling now registers its `Root` and `StreetRoot`); 245 (`eb52cbb`) failed four
+checks, all fixed: the Hallorans' porch-roof ends reached 3 cm past the 9.6 m footprint (now 9.8 m), the skyline's
+chimneys reach 11.8 m over its bank (the limit is now 12 m, still inside the sky dome), the culling count included
+parts the crowd factory had destroyed, and frame 120 asserted the camera's lane while the camera still stood in the
+heart behind Pip.
+
+Measured in run 248: Pip runs from the plaza through the gap to x -27.0; up the ramp and steps she stands on the
+landing at 1.53 m (landing 1.50); six seconds of running, chain jumps and glides at the table reach z 14.59 (the wall
+is at 14.90; she ends on the table top at 2.33 m) with no safe-ground return; the Hallorans' door swings to 105
+degrees and Mrs. Halloran hands Pip her treat while Mr. Halloran stays in the doorway; from the west lane 192 of 192
+east lane renderers are culled (191 in the west lane), from the heart none; the crowd, now 10 walkers, costs a mean
+0.087 ms (max 0.78 ms) a frame in the editor over 4,201 frames, closest to a clue 5.09 m, at most 2 in the heart.
+
+Frames (looked at in the game's light; copies in `docs/evidence/living-street/west-lane/`):
+
+| Frame | What it shows |
+|---|---|
+| `ci_119_west_gap_from_heart.jpg` | from the heart behind Pip: the opened west hedge, the saltbox's green side and the cedar house beyond on the left, the Hallorans' porch and lit party window on the right, the skeleton child and her uncle walking the lane, lamps, the end hedge |
+| `ci_120_west_lane_start.jpg` | just through the gap: the saltbox's yellow door with its paper cat, the cedar house, the bend's maple and the Hallorans' porch with its bunting and jack-o'-lanterns |
+| `ci_121_west_bend_steps.jpg` | at the ramp's foot: the flagstone ramp, the steps, the little lanterns, the cider table, Bramble Row's tall roofs with washing lines above, the party house's side |
+| `ci_121b_cider_table.jpg` | on the landing: the striped table, keg, apples and lantern, the two Bramble Row grown-ups behind it, the washing on the skyline |
+| `ci_122_hallorans_treat_handover.jpg` | the hand-over: the door open, Mrs. Halloran at the step with her basket, Mr. Halloran in the doorway, the party window, the caption "Hello, neighbour! It's party night, so here's a party treat!" |
+| `ci_123_culling_west_looks_east.jpg` | the culling check: from the west lane looking back over the heart, the east lane's houses are not drawn (the heart's owl house, treehouse, Pip's house and walkers are) |
+| `ci_123b_culling_heart_looks_east.jpg` | from the heart looking east: the east lane drawn again (Mr. Fogg's and the Abbotts' houses, the Green's string lights) |
 
 ## 6. Weak points and what is left
 
@@ -153,5 +179,8 @@ CI run: see §6 (filled after the run).
 - Bramble Row's skyline is far detail (17 px/m): fine from the lane, soft from the landing.
 - The bend's maple is the heart's model with a simple trunk box (its limbs are not standable as in the heart).
 - No real-time light on the cider table (its lantern glows only).
+- Looking back east from inside the west lane, the east lane is culled: its far houses are missing over the heart
+  (frame 123). They are 50 m and more away; if the owner notices it, the cull can wait until the bend (x < -34).
+- The saltbox's east side faces the heart's west hedge as a tall green wall with one lit window (frame 119).
 - Left for the rest of Scale A: the side alley and the backyards, crowd kit v2 (the older-child body), Pip's own door
   and the remaining doors of §9, the Green finished, crowd audio; Scale B: the party interior.
