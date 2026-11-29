@@ -1,0 +1,232 @@
+{
+ "LaneHouseHallorans": {
+  "triangles": 22653,
+  "children": {
+   "Face_Glow": {
+    "triangles": 97,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RoomCard_Glow": {
+    "triangles": 216,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "LaneHouseHallorans_LOD0": {
+    "triangles": 18732,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "LaneHouseHallorans_LOD1": {
+    "triangles": 3608,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "LaneHouseHallorans",
+  "px_per_m": 67,
+  "px_per_m_roof": 37,
+  "px_per_m_lod1": 11
+ },
+ "LaneHouseSaltbox": {
+  "triangles": 16438,
+  "children": {
+   "Face_Glow": {
+    "triangles": 58,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RoomCard_Glow": {
+    "triangles": 170,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "LaneHouseSaltbox_LOD0": {
+    "triangles": 13679,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "LaneHouseSaltbox_LOD1": {
+    "triangles": 2531,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "LaneHouseSaltbox",
+  "px_per_m": 89,
+  "px_per_m_roof": 49,
+  "px_per_m_lod1": 14
+ },
+ "LaneHouseCedar": {
+  "triangles": 21121,
+  "children": {
+   "Face_Glow": {
+    "triangles": 58,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RoomCard_Glow": {
+    "triangles": 132,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "LaneHouseCedar_LOD0": {
+    "triangles": 18297,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "LaneHouseCedar_LOD1": {
+    "triangles": 2634,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "LaneHouseCedar",
+  "px_per_m": 83,
+  "px_per_m_roof": 46,
+  "px_per_m_lod1": 13
+ },
+ "LaneDoorHallorans": {
+  "triangles": 750,
+  "children": {},
+  "atlas": "LaneHouseHallorans",
+  "px_per_m": 127
+ },
+ "LanePorchLampHallorans": {
+  "triangles": 458,
+  "children": {
+   "Lamp_Glow": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "LaneHouseHallorans",
+  "px_per_m": 134
+ },
+ "LaneDoorSaltbox": {
+  "triangles": 1052,
+  "children": {},
+  "atlas": "LaneHouseSaltbox",
+  "px_per_m": 170
+ },
+ "LanePorchLampSaltbox": {
+  "triangles": 494,
+  "children": {
+   "Lamp_Glow": {
+    "triangles": 96,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "LaneHouseSaltbox",
+  "px_per_m": 178
+ },
+ "LaneDoorCedar": {
+  "triangles": 1671,
+  "children": {},
+  "atlas": "LaneHouseCedar",
+  "px_per_m": 158
+ },
+ "LanePorchLampCedar": {
+  "triangles": 326,
+  "children": {
+   "Lamp_Glow": {
+    "triangles": 32,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "LaneHouseCedar",
+  "px_per_m": 166
+ },
+ "BendSteps": {
+  "triangles": 14123,
+  "children": {
+   "Face_Glow": {
+    "triangles": 97,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Lamp_Glow": {
+    "triangles": 48,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "WestBend",
+  "px_per_m": 61
+ },
+ "CiderTable": {
+  "triangles": 2901,
+  "children": {
+   "Lamp_Glow": {
+    "triangles": 48,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "WestBend",
+  "px_per_m": 109
+ },
+ "BrambleRowSkyline": {
+  "triangles": 9955,
+  "children": {},
+  "atlas": "WestBend",
+  "px_per_m": 17
+ }
+}

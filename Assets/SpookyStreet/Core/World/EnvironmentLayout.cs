@@ -319,6 +319,14 @@ namespace SpookyStreet.Core.World
         public const string NeighbourHouseB = "NeighbourHouseB";
         public const string NeighbourHouseC = "NeighbourHouseC";
 
+        /// <summary>
+        /// The west lane's three plots (docs/living-street-west-lane.md): their houses had no street-set placeholder, so the
+        /// lane's bounds checks size each plot by this name (never a model: the game spawns <see cref="LaneHouseArt.House"/>).
+        /// </summary>
+        public const string WestLotHallorans = "WestLot_Hallorans";
+        public const string WestLotSaltbox = "WestLot_Saltbox";
+        public const string WestLotCedar = "WestLot_Cedar";
+
         /// <summary>Shared texture atlas of every street-set model except <see cref="Lawn"/> (Street_BaseColor...).</summary>
         public const string StreetAtlas = "Street";
 
@@ -338,7 +346,7 @@ namespace SpookyStreet.Core.World
         public const float LawnYaw = 0f;
 
         /// <summary>Lawn grid extent (tile edges): the block plus a ring under the neighbours and the far edges.</summary>
-        public const float LawnMinX = -30f;
+        public const float LawnMinX = -50f; // living street, phase 2: the lawn runs on under the west lane and its bend
         public const float LawnMaxX = 46f; // living street (D34): the lawn runs on under the east lane to the Green's corner
         public const float LawnMinZ = -18f;
         public const float LawnMaxZ = 34f;
@@ -384,6 +392,17 @@ namespace SpookyStreet.Core.World
 
         /// <summary>Outward step of the two east modules that overlap their neighbours beside the gap.</summary>
         public const float EastGapNudge = 0.12f;
+
+        /// <summary>
+        /// The 6 m gap in the west hedge where the lane runs on to the west lane and its bend (living-street §2.2, phase 2
+        /// "Scale A"): z -3…+3 as the design draws it. No keepsake paper bat perches on the west hedge, so the 30 bats stay
+        /// as tested.
+        /// </summary>
+        public const float WestGapMinZ = -3f;
+        public const float WestGapMaxZ = 3f;
+
+        /// <summary>Outward step (toward -X) of the two west modules that overlap their neighbours beside the gap.</summary>
+        public const float WestGapNudge = 0.12f;
 
         /// <summary>
         /// The south row's middle module is left out (x -3..3): Pip's house stands there, its deck and porch running from
@@ -449,6 +468,9 @@ namespace SpookyStreet.Core.World
                 case NeighbourHouseA: width = 8f; depth = 7.7f; break;
                 case NeighbourHouseB: width = 10.5f; depth = 9f; break;
                 case NeighbourHouseC: width = 7.8f; depth = 7.7f; break;
+                case WestLotHallorans: width = 9.6f; depth = 8.6f; break;
+                case WestLotSaltbox: width = 6.6f; depth = 7.7f; break;
+                case WestLotCedar: width = 8.4f; depth = 7.7f; break;
                 case LeafScatterA: width = 1.3f; depth = 1.1f; break;
                 case LeafScatterB: width = 0.8f; depth = 0.7f; break;
                 case LeafScatterC: width = 2.3f; depth = 0.8f; break;
@@ -553,7 +575,12 @@ namespace SpookyStreet.Core.World
             for (int i = 0; i < 6; i++)
             {
                 float z = -15f + HedgeLength * i;
-                hedges.Add(Sized(BoundaryHedgeLong, -HedgeLineX, 0f, z, -90f));
+                // Living street, phase 2: the west column opens where Lantern Lane runs on into the west lane.
+                if (z + HedgeLength * 0.5f <= WestGapMinZ + 1e-3f || z - HedgeLength * 0.5f >= WestGapMaxZ - 1e-3f)
+                {
+                    hedges.Add(Sized(BoundaryHedgeLong, -HedgeLineX, 0f, z, -90f));
+                }
+
                 // Living street (D34, living-street §2.2): the east column opens where Lantern Lane runs through.
                 if (z + HedgeLength * 0.5f <= EastGapMinZ + 1e-3f || z - HedgeLength * 0.5f >= EastGapMaxZ - 1e-3f)
                 {
@@ -564,6 +591,8 @@ namespace SpookyStreet.Core.World
             // The modules beside the gap step out a little where they overlap their neighbours (no z-fighting).
             hedges.Add(Sized(BoundaryHedgeLong, HedgeLineX + EastGapNudge, 0f, EastGapMinZ - HedgeLength * 0.5f, 90f));
             hedges.Add(Sized(BoundaryHedgeLong, HedgeLineX + EastGapNudge, 0f, EastGapMaxZ + HedgeLength * 0.5f, 90f));
+            hedges.Add(Sized(BoundaryHedgeLong, -HedgeLineX - WestGapNudge, 0f, WestGapMinZ - HedgeLength * 0.5f, -90f));
+            hedges.Add(Sized(BoundaryHedgeLong, -HedgeLineX - WestGapNudge, 0f, WestGapMaxZ + HedgeLength * 0.5f, -90f));
             return hedges.ToArray();
         }
 

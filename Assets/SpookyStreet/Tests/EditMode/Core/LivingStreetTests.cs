@@ -26,8 +26,9 @@ namespace SpookyStreet.Tests.Core
         [Test]
         public void TheDoorsAndTheTableStandOnTheEastLaneClearOfTheCase()
         {
-            Assert.AreEqual(3, LivingStreetLayout.Doors.Count);
-            foreach (var door in LivingStreetLayout.Doors)
+            // The slice's three doors; the west lane's are proved in WestLaneTests.
+            Assert.AreEqual(3, LivingStreetLayout.EastDoors.Count);
+            foreach (var door in LivingStreetLayout.EastDoors)
             {
                 Assert.IsTrue(LivingStreetLayout.InEastLane(door.StandX, door.StandZ), door + ": stand on the east lane");
                 Assert.IsFalse(LivingStreetLayout.InHeart(door.DoorX, door.DoorZ), door + " is not in the case block");
@@ -44,7 +45,7 @@ namespace SpookyStreet.Tests.Core
 
             Assert.IsTrue(LivingStreetLayout.InEastLane(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ));
             Assert.Greater(LivingStreetRules.ClueDistance(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ, out _), 20f);
-            Assert.AreEqual(3, LivingStreetLayout.Doors.Select(d => d.Gag.OpenDegrees).Distinct().Count(),
+            Assert.AreEqual(3, LivingStreetLayout.EastDoors.Select(d => d.Gag.OpenDegrees).Distinct().Count(),
                 "each house answers its own way");
         }
 
@@ -194,10 +195,10 @@ namespace SpookyStreet.Tests.Core
                 }
             }
 
-            // Each group visits every door; the doors are rung, never knocked (§3.4 rule 5).
+            // Each group visits every door of the east lane; the doors are rung, never knocked (§3.4 rule 5).
             foreach (var route in CrowdRoutes.All.Where(r => r.PorchExcursion != null))
             {
-                CollectionAssert.AreEquivalent(LivingStreetLayout.Doors.Select(d => d.Id),
+                CollectionAssert.AreEquivalent(LivingStreetLayout.EastDoors.Select(d => d.Id),
                     route.Lap(false).Where(n => n.Kind == RouteNodeKind.Door).Select(n => n.DoorId));
                 Assert.AreEqual(1, route.Lap(true).Count(n => n.Kind == RouteNodeKind.PipPorch));
             }

@@ -88,21 +88,26 @@ namespace SpookyStreet.UI
                 AccessibleName.Set(StreetLantern.gameObject, LanternCraft.ShapeKey(lantern.Shape));
             }
 
-            // The neighbours Pip has met: a face disc in their door's colour, the name under it.
+            // The neighbours Pip has met: a face disc in their door's colour, the name under it. Two columns; with the west
+            // lane's doors there can be three rows, set a little closer so the last names stay on the page.
             var faces = StreetPageRules.Faces(state);
+            bool three = faces.Count > 4;
+            float top = three ? 120f : 70f;
+            float step = three ? 168f : 190f;
+            float disc0 = three ? 104f : 116f;
             for (int i = 0; i < faces.Count; i++)
             {
                 var door = faces[i];
-                var at = new Vector2(190f + (i % 2) * 170f - (faces.Count == 1 ? 85f : 0f), 70f - (i / 2) * 190f);
+                var at = new Vector2(190f + (i % 2) * 170f - (faces.Count == 1 ? 85f : 0f), top - (i / 2) * step);
                 var disc = UiFactory.Sprite(page, "Face_" + door.Id, UiFactory.Circle, Palette.Hex(StreetPageRules.FaceRgb(door)),
-                    new Vector2(0.5f, 0.5f), at, new Vector2(116f, 116f));
+                    new Vector2(0.5f, 0.5f), at, new Vector2(disc0, disc0));
                 UiFactory.InkShadow(disc, new Vector2(3f, -4f), 0.45f);
                 var face = UiFactory.Sprite(disc.transform, "Smile", PuppetAtlas.Get("pg.wave_hand"), Palette.WarmPaper,
                     new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(72f, 72f));
                 face.preserveAspect = true;
                 var name = UiFactory.Label(page, "Name_" + door.Id, door.SpeakerKey, 24, TextAnchor.UpperCenter, UiFactory.Ink,
                     UiFactory.BoldFont);
-                UiFactory.Place(name.rectTransform, new Vector2(0.5f, 0.5f), at + new Vector2(0f, -84f), new Vector2(170f, 44f));
+                UiFactory.Place(name.rectTransform, new Vector2(0.5f, 0.5f), at + new Vector2(0f, three ? -78f : -84f), new Vector2(170f, 44f));
                 _streetFaces.Add(disc);
             }
         }

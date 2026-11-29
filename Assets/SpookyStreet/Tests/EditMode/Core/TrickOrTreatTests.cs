@@ -380,7 +380,8 @@ namespace SpookyStreet.Tests.Core
             int queuedSeen = 0;
             int skipped = 0;
             var wasQueued = new bool[crowd.GroupCount];
-            var ringsPerDoor = LivingStreetLayout.Doors.ToDictionary(d => d.Id, d => 0);
+            // The east lane's door circuit (four of its families): its three doors.
+            var ringsPerDoor = LivingStreetLayout.EastDoors.ToDictionary(d => d.Id, d => 0);
             var events = new List<CrowdEvent>();
             int mostAtADoor = 0;
             for (int frame = 0; frame < 60 * 60 * 15; frame++)
@@ -392,7 +393,7 @@ namespace SpookyStreet.Tests.Core
                     ringsPerDoor[e.DoorId]++;
                 }
 
-                foreach (var door in LivingStreetLayout.Doors)
+                foreach (var door in LivingStreetLayout.EastDoors)
                 {
                     int visiting = 0, waiting = 0;
                     for (int g = 0; g < crowd.GroupCount; g++)
@@ -430,7 +431,7 @@ namespace SpookyStreet.Tests.Core
             }
 
             int laps = Enumerable.Range(0, crowd.GroupCount).Sum(crowd.Laps);
-            int possible = laps * LivingStreetLayout.Doors.Count;
+            int possible = laps * LivingStreetLayout.EastDoors.Count;
             skipped = possible - ringsPerDoor.Values.Sum();
             TestContext.WriteLine($"queued {queuedSeen} times; visits {string.Join(", ", ringsPerDoor)}; laps {laps}; " +
                                   $"most walkers by a door {mostAtADoor}");

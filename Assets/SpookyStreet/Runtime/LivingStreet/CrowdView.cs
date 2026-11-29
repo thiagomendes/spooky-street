@@ -43,6 +43,9 @@ namespace SpookyStreet.LivingStreet
         /// <summary>Hidden walkers inside the heart while a cutscene plays (they hold out of shot, §3.4 rule 7).</summary>
         public bool HideHeart { get; set; }
 
+        /// <summary>The camera's sector: walkers in a lane end that is culled count as out of view (§8).</summary>
+        public StreetSector Viewer { get; set; } = StreetSector.Heart;
+
         public static CrowdView Create(Transform parent, MaterialLibrary materials, params ICrowdBodyFactory[] factories)
         {
             var go = new GameObject("Crowd");
@@ -59,7 +62,7 @@ namespace SpookyStreet.LivingStreet
         {
             Clock = new CrowdClock();
             var fallback = new PlaceholderCrowdBodies();
-            foreach (var route in CrowdRoutes.All)
+            foreach (var route in CrowdRoutes.Street)
             {
                 foreach (var member in route.Members)
                 {
@@ -120,6 +123,11 @@ namespace SpookyStreet.LivingStreet
                 _distances[i] = View != null ? Vector3.Distance(eye, centre) : 0f;
                 bool visible = View == null || GeometryUtility.TestPlanesAABB(_planes, new Bounds(centre, new Vector3(1.2f, 1.9f, 1.2f)));
                 if (HideHeart && LivingStreetLayout.InHeart(pose.X, pose.Z))
+                {
+                    visible = false;
+                }
+
+                if (!StreetSectors.Renders(StreetSectors.SectorOf(pose.X), Viewer))
                 {
                     visible = false;
                 }

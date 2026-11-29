@@ -166,14 +166,22 @@ namespace SpookyStreet.Core.LivingStreet
         public static bool InEastLane(float x, float z) =>
             x >= EnvironmentLayout.BlockHalfX && x < EastEndX && z > EastSouthZ && z < EnvironmentLayout.BlockHalfZ;
 
-        /// <summary>True anywhere Pip can walk outdoors: the heart or the east lane.</summary>
-        public static bool Walkable(float x, float z) => InHeart(x, z) || InEastLane(x, z);
+        /// <summary>True on the west lane and its bend (phase 2, <see cref="WestLaneLayout"/>).</summary>
+        public static bool InWestLane(float x, float z) => WestLaneLayout.InWestLane(x, z);
+
+        /// <summary>True anywhere Pip can walk outdoors: the heart, the east lane or the west lane.</summary>
+        public static bool Walkable(float x, float z) => InHeart(x, z) || InEastLane(x, z) || InWestLane(x, z);
 
         // --- The doors ---------------------------------------------------------------------------------------
 
         public const string Fogg = "fogg";
         public const string Pearl = "pearl";
         public const string Abbotts = "abbotts";
+
+        /// <summary>The west lane's doors (phase 2 "Scale A"; docs/living-street-west-lane.md).</summary>
+        public const string Hallorans = "hallorans";
+        public const string Saltbox = "saltbox";
+        public const string Cedar = "cedar";
 
         /// <summary>The door leaf (1.1 m door plus its trim) and the sill it stands on, in every house model.</summary>
         public const float DoorWidth = 1.14f;
@@ -184,10 +192,10 @@ namespace SpookyStreet.Core.LivingStreet
         public const float BellReach = 1.5f;
 
         /// <summary>
-        /// The three doors (house models measured from tools/blender/env/street.py: each house is exported centred, its
-        /// front wall 3 m in front of the centre; the gambrel house's long porch puts its door 1.9 m back from the porch).
+        /// The east lane's three doors (house models measured from tools/blender/env/street.py: each house is exported
+        /// centred, its front wall 3 m in front of the centre; the gambrel house's long porch puts its door 1.9 m back).
         /// </summary>
-        public static readonly IReadOnlyList<NeighbourDoor> Doors = new[]
+        public static readonly IReadOnlyList<NeighbourDoor> EastDoors = new[]
         {
             // Mr. Fogg: the tower house, north side. Booming and silly: he swings the door wide with a springy bounce
             // (0.8 s on a smooth hinge curve; never a snap).
@@ -207,6 +215,48 @@ namespace SpookyStreet.Core.LivingStreet
                 Localization.LocalizationKeys.LivingStreet.AbbottsFirst, Localization.LocalizationKeys.LivingStreet.AbbottsAgain,
                 Localization.LocalizationKeys.LivingStreet.AbbottsThird),
         };
+
+        /// <summary>
+        /// The west lane's three doors (tools/blender/env/west_lane.py: the Hallorans' long porch puts their door 1.9 m back
+        /// from the porch's front, as Nana Pearl's; the two south houses face the lane with a 0.5 m landing, as the Abbotts').
+        /// The Hallorans are the design's named party family (§5.1); the two south doors are unnamed neighbours on the door
+        /// neighbour rig with their own looks (§4.1 names no one for them; the owner may name them later, decision 5).
+        /// </summary>
+        public static readonly IReadOnlyList<NeighbourDoor> WestDoors = new[]
+        {
+            // The Hallorans: the party house, north side. Two of them come to the door together, quick and cheerful (the
+            // party is on), the door swung wide with a little spring.
+            new NeighbourDoor(Hallorans, EnvironmentLayout.WestLotHallorans, -28.4f, 10.6f, 0f, -1.2f, -1.9f, -5.3f,
+                Localization.LocalizationKeys.LivingStreet.SpeakerHallorans, new DoorGag(105f, 0.85f, 0.12f, 2, false, 0f),
+                Localization.LocalizationKeys.LivingStreet.HalloransFirst, Localization.LocalizationKeys.LivingStreet.HalloransAgain,
+                Localization.LocalizationKeys.LivingStreet.HalloransThird),
+            // The saltbox, south side, facing the lane: a gentle neighbour with a cat; the door opens slowly and not far.
+            new NeighbourDoor(Saltbox, EnvironmentLayout.WestLotSaltbox, -26.3f, -8.6f, 180f, 0.9f, -3.0f, -4.6f,
+                Localization.LocalizationKeys.LivingStreet.SpeakerSaltbox, new DoorGag(85f, 1.3f, 0f, 1, false, 0f),
+                Localization.LocalizationKeys.LivingStreet.SaltboxFirst, Localization.LocalizationKeys.LivingStreet.SaltboxAgain,
+                Localization.LocalizationKeys.LivingStreet.SaltboxThird),
+            // The cedar house on the bend's south corner, facing the lane: a grandpa who takes his time, then a steady swing.
+            new NeighbourDoor(Cedar, EnvironmentLayout.WestLotCedar, -37.2f, -8.6f, 180f, 0f, -3.0f, -4.6f,
+                Localization.LocalizationKeys.LivingStreet.SpeakerCedar, new DoorGag(100f, 0.95f, 0.06f, 1, false, 0f),
+                Localization.LocalizationKeys.LivingStreet.CedarFirst, Localization.LocalizationKeys.LivingStreet.CedarAgain,
+                Localization.LocalizationKeys.LivingStreet.CedarThird),
+        };
+
+        /// <summary>
+        /// Every trick-or-treat door of the living street: the east lane's three (<see cref="EastDoors"/>) then the west
+        /// lane's three (<see cref="WestDoors"/>). Door systems, the crowd and the save treat them all alike.
+        /// </summary>
+        public static readonly IReadOnlyList<NeighbourDoor> Doors = BuildDoors(); // after EastDoors and WestDoors: initialisers run in order
+
+        private static IReadOnlyList<NeighbourDoor> BuildDoors()
+        {
+            var all = new List<NeighbourDoor>(EastDoors);
+            all.AddRange(WestDoors);
+            return all.ToArray();
+        }
+
+        /// <summary>True for a west lane door.</summary>
+        public static bool IsWest(NeighbourDoor door) => door != null && LaneHouseArt.IsWest(door.Id);
 
         public static NeighbourDoor Door(string id)
         {
@@ -229,6 +279,9 @@ namespace SpookyStreet.Core.LivingStreet
                 case Fogg: return Localization.LocalizationKeys.LivingStreet.FoggComing;
                 case Pearl: return Localization.LocalizationKeys.LivingStreet.PearlComing;
                 case Abbotts: return Localization.LocalizationKeys.LivingStreet.AbbottsComing;
+                case Hallorans: return Localization.LocalizationKeys.LivingStreet.HalloransComing;
+                case Saltbox: return Localization.LocalizationKeys.LivingStreet.SaltboxComing;
+                case Cedar: return Localization.LocalizationKeys.LivingStreet.CedarComing;
                 default: return null;
             }
         }
@@ -266,10 +319,21 @@ namespace SpookyStreet.Core.LivingStreet
             new CrowdWalkerRecipe("Neighbour_AbbottB", CrowdKit.AdultModel, "Body_King", "Hands_T2", "Shoes_Bone", "Head_King", "Hair_Crop"),
         };
 
-        /// <summary>The neighbour recipe with <paramref name="id"/>, or null.</summary>
+        /// <summary>
+        /// The neighbour recipe with <paramref name="id"/>, or null: the east lane's placeholders, then the west lane's
+        /// neighbours (<see cref="CrowdKit.NeighboursWest"/>, which never had placeholders).
+        /// </summary>
         public static CrowdWalkerRecipe NeighbourRecipe(string id)
         {
             foreach (var recipe in NeighbourRecipes)
+            {
+                if (recipe.Id == id)
+                {
+                    return recipe;
+                }
+            }
+
+            foreach (var recipe in CrowdKit.NeighboursWest)
             {
                 if (recipe.Id == id)
                 {
@@ -292,6 +356,9 @@ namespace SpookyStreet.Core.LivingStreet
             {
                 case Fogg: return new[] { "Neighbour_Fogg" };
                 case Pearl: return new[] { "Neighbour_Pearl" };
+                case Hallorans: return new[] { "Neighbour_HalloranA", "Neighbour_HalloranB" };
+                case Saltbox: return new[] { "Neighbour_Saltbox" };
+                case Cedar: return new[] { "Neighbour_Cedar" };
                 default: return new[] { "Neighbour_AbbottA", "Neighbour_AbbottB" };
             }
         }
@@ -318,11 +385,13 @@ namespace SpookyStreet.Core.LivingStreet
         public const float PorchLampGlow = 0.9f;
 
         /// <summary>
-        /// A small warm point light in front of the doors that face away from the moon (Mr. Fogg's and Nana Pearl's), so
-        /// their fronts read as they do in the art sheets. No shadows; far under the owl house's door lamp
-        /// (<see cref="OwlDoorLight"/>), so the owl house stays the best-lit front on the street.
+        /// A small warm point light in front of the doors that face away from the moon (Mr. Fogg's, Nana Pearl's and the
+        /// Hallorans', the north side's fronts, which face south), so their fronts read as they do in the art sheets. No
+        /// shadows; far under the owl house's door lamp (<see cref="OwlDoorLight"/>), so the owl house stays the best-lit
+        /// front on the street. The south side's fronts (the Abbotts', the saltbox's, the cedar house's) face the moon.
         /// </summary>
-        public static bool HasPorchLight(NeighbourDoor door) => door != null && door.Id != Abbotts;
+        public static bool HasPorchLight(NeighbourDoor door) =>
+            door != null && (door.Id == Fogg || door.Id == Pearl || door.Id == Hallorans);
 
         public const float PorchLightIntensity = 0.55f;
         public const float PorchLightRange = 4.5f;
@@ -363,8 +432,11 @@ namespace SpookyStreet.Core.LivingStreet
             EnvironmentLayout.LocalToWorld(door.X, door.Z, door.Yaw, lx, lz, out x, out z);
         }
 
-        /// <summary>The house models as placements (for the bounds checks; the runtime fits boxes to the meshes).</summary>
-        public static readonly Placement[] Houses = BuildHouses();
+        /// <summary>The east lane's house models as placements (for the bounds checks; the runtime fits boxes to the meshes).</summary>
+        public static readonly Placement[] Houses = BuildHouses(EastDoors);
+
+        /// <summary>The west lane's house models as placements.</summary>
+        public static readonly Placement[] WestHouses = BuildHouses(WestDoors);
 
         // --- The paper lantern table (the Green's first corner) -------------------------------------------------
 
@@ -443,10 +515,10 @@ namespace SpookyStreet.Core.LivingStreet
 
         public const float StringLightHeight = 2.9f;
 
-        private static Placement[] BuildHouses()
+        private static Placement[] BuildHouses(IReadOnlyList<NeighbourDoor> doors)
         {
             var list = new List<Placement>();
-            foreach (var door in Doors)
+            foreach (var door in doors)
             {
                 EnvironmentLayout.Size(door.House, out float w, out float d);
                 EnvironmentLayout.Footprint(w, d, door.Yaw, out float hx, out float hz);

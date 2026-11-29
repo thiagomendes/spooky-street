@@ -14,6 +14,11 @@ namespace SpookyStreet.Core.Localization
             public const string SpeakerPearl = "ui.speaker.pearl";
             public const string SpeakerAbbotts = "ui.speaker.abbotts";
 
+            // The west lane's doors (phase 2 "Scale A"): the Hallorans' party house and two unnamed neighbours.
+            public const string SpeakerHallorans = "ui.speaker.hallorans";
+            public const string SpeakerSaltbox = "ui.speaker.saltbox";
+            public const string SpeakerCedar = "ui.speaker.cedar";
+
             public const string FoggFirst = "line.fogg.first";
             public const string FoggAgain = "line.fogg.again";
             public const string FoggThird = "line.fogg.third";
@@ -23,11 +28,23 @@ namespace SpookyStreet.Core.Localization
             public const string AbbottsFirst = "line.abbotts.first";
             public const string AbbottsAgain = "line.abbotts.again";
             public const string AbbottsThird = "line.abbotts.third";
+            public const string HalloransFirst = "line.hallorans.first";
+            public const string HalloransAgain = "line.hallorans.again";
+            public const string HalloransThird = "line.hallorans.third";
+            public const string SaltboxFirst = "line.saltbox.first";
+            public const string SaltboxAgain = "line.saltbox.again";
+            public const string SaltboxThird = "line.saltbox.third";
+            public const string CedarFirst = "line.cedar.first";
+            public const string CedarAgain = "line.cedar.again";
+            public const string CedarThird = "line.cedar.third";
 
             /// <summary>Called through the shut door after the second ring: someone is coming (ring once more).</summary>
             public const string FoggComing = "line.fogg.coming";
             public const string PearlComing = "line.pearl.coming";
             public const string AbbottsComing = "line.abbotts.coming";
+            public const string HalloransComing = "line.hallorans.coming";
+            public const string SaltboxComing = "line.saltbox.coming";
+            public const string CedarComing = "line.cedar.coming";
 
             /// <summary>Pip at a neighbour's door, before the neighbour answers.</summary>
             public const string PipTrickOrTreat = "line.pip.trick_or_treat";
@@ -76,6 +93,8 @@ namespace SpookyStreet.Core.Localization
                 CrowdThanks, VerbRing, VerbMake, VerbTreat, ShapeBat, ShapeCat, ShapeGhost, ShapeLeaf, ColourOrange,
                 ColourPlum, ColourGreen, ColourYellow, Fold, Close, StreetPage, FrameHeading, FrameLine, FrameCrowd,
                 FrameWaiting, NeighboursMet,
+                SpeakerHallorans, SpeakerSaltbox, SpeakerCedar, HalloransFirst, HalloransAgain, HalloransThird, SaltboxFirst,
+                SaltboxAgain, SaltboxThird, CedarFirst, CedarAgain, CedarThird, HalloransComing, SaltboxComing, CedarComing,
             };
         }
     }

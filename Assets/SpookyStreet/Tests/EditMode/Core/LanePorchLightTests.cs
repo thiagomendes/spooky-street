@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.World;
@@ -66,8 +67,8 @@ namespace SpookyStreet.Tests.Core
 
                 LivingStreetLayout.PorchLightWorld(door, out float x, out float z);
                 float range = LivingStreetLayout.PorchLightRange;
-                Assert.IsTrue(LivingStreetLayout.InEastLane(x, z), door.Id + ": the light is in the lane");
-                Assert.Greater(x - EnvironmentLayout.BlockHalfX, range, door.Id + ": its reach ends before the case block");
+                Assert.IsTrue(LivingStreetLayout.InEastLane(x, z) || LivingStreetLayout.InWestLane(x, z), door.Id + ": the light is in a lane");
+                Assert.Greater(Math.Abs(x) - EnvironmentLayout.BlockHalfX, range, door.Id + ": its reach ends before the case block");
                 float clue = LivingStreetRules.ClueDistance(x, z, out string nearest);
                 Assert.Greater(clue, range + 1.5f, door.Id + ": far from " + nearest);
             }

@@ -46,7 +46,7 @@ namespace SpookyStreet.Core.LivingStreet
             public override string ToString() => Name + " at (" + X.ToString("F1") + ", " + Z.ToString("F1") + ")";
         }
 
-        /// <summary>The obstacles walkers could reach (the heart's south half and the east lane).</summary>
+        /// <summary>The obstacles walkers could reach (the heart's south half, the east lane and the west lane).</summary>
         public static readonly IReadOnlyList<Box> All = Build();
 
         /// <summary>
@@ -122,6 +122,21 @@ namespace SpookyStreet.Core.LivingStreet
             {
                 Add(p);
             }
+
+            // The west lane (phase 2): its hedges and props, and the bend's raised ramp, steps and landing as one block.
+            foreach (var p in WestLaneLayout.Hedges)
+            {
+                Add(p);
+            }
+
+            foreach (var p in WestLaneLayout.Props)
+            {
+                Add(p);
+            }
+
+            list.Add(new Box("the bend's ramp and steps", WestLaneLayout.StepsX,
+                (WestLaneLayout.RampStartZ + WestLaneLayout.TableWallZ) * 0.5f, WestLaneLayout.LandingHalfWidth,
+                (WestLaneLayout.TableWallZ - WestLaneLayout.RampStartZ) * 0.5f));
 
             foreach (var door in LivingStreetLayout.Doors)
             {

@@ -38,7 +38,7 @@ namespace SpookyStreet.Core.LivingStreet
         public const float GrownUpAcross = 0.55f;
 
         /// <summary>The landing or porch deck's depth in front of the door.</summary>
-        public static float DeckDepth(NeighbourDoor door) => door != null && door.Id == LivingStreetLayout.Pearl ? 1.95f : 0.5f;
+        public static float DeckDepth(NeighbourDoor door) => door != null ? World.LaneHouseArt.DeckDepth(door.Id) : 0.5f;
 
         /// <summary>The neighbour's treat spot on the ground, just past the step.</summary>
         public static float TreatOut(NeighbourDoor door) => DeckDepth(door) + Tread + 0.25f;
@@ -150,6 +150,28 @@ namespace SpookyStreet.Core.LivingStreet
                     top = bottom + 1.3f;
                     width = 1.0f;
                     wall = -1.9f;
+                    break;
+                // The west lane (tools/blender/env/west_lane.py HALL_WINDOW): the window left of each door, seen from the street.
+                case LivingStreetLayout.Hallorans:
+                    centre = -2.75f;
+                    bottom = Sill + 0.7f;
+                    top = bottom + 1.35f;
+                    width = 0.85f;
+                    wall = -1.9f;
+                    break;
+                case LivingStreetLayout.Saltbox:
+                    centre = -1.35f;
+                    bottom = Sill + 0.7f;
+                    top = bottom + 1.3f;
+                    width = 0.9f;
+                    wall = -3.0f;
+                    break;
+                case LivingStreetLayout.Cedar:
+                    centre = -2.2f;
+                    bottom = Sill + 0.7f;
+                    top = bottom + 1.3f;
+                    width = 1.0f;
+                    wall = -3.0f;
                     break;
                 default:
                     centre = -2.98f;

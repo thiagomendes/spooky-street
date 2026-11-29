@@ -22,8 +22,23 @@ namespace SpookyStreet.Core.World
         public const string Pearl = "pearl";
         public const string Abbotts = "abbotts";
 
-        /// <summary>The three houses in the slice's order.</summary>
+        /// <summary>The west lane's houses (docs/living-street-west-lane.md; tools/blender/env/west_lane.py).</summary>
+        public const string Hallorans = "hallorans";
+        public const string Saltbox = "saltbox";
+        public const string Cedar = "cedar";
+
+        /// <summary>The three houses in the slice's order (the east lane).</summary>
         public static readonly IReadOnlyList<string> Houses = new[] { Fogg, Pearl, Abbotts };
+
+        /// <summary>
+        /// The west lane's three houses (phase 2 "Scale A"): the Hallorans' party house on the north side, the sage saltbox
+        /// and the cedar Dutch colonial on the south side. Same contract as the east lane's: a LOD pair, the lit rooms and hall,
+        /// one atlas each, a hinged leaf and a porch lamp.
+        /// </summary>
+        public static readonly IReadOnlyList<string> WestHouses = new[] { Hallorans, Saltbox, Cedar };
+
+        /// <summary>Every lane house, east then west.</summary>
+        public static readonly IReadOnlyList<string> AllHouses = new[] { Fogg, Pearl, Abbotts, Hallorans, Saltbox, Cedar };
 
         /// <summary>
         /// The house model (<c>fogg</c> → <c>LaneHouseFogg</c>): an empty root at the ground under the placement point with
@@ -96,6 +111,9 @@ namespace SpookyStreet.Core.World
             {
                 case Fogg: across = 0.5f; wall = -3.0f; break;
                 case Pearl: across = 0f; wall = -1.9f; break;
+                case Hallorans: across = -1.2f; wall = -1.9f; break;
+                case Saltbox: across = 0.9f; wall = -3.0f; break;
+                case Cedar: across = 0f; wall = -3.0f; break;
                 default: across = -1.85f; wall = -3.0f; break;
             }
         }
@@ -107,12 +125,43 @@ namespace SpookyStreet.Core.World
             {
                 case Fogg: width = 8f; depth = 7.7f; break;
                 case Pearl: width = 10.5f; depth = 9f; break;
+                case Hallorans: width = 9.6f; depth = 8.6f; break;
+                case Saltbox: width = 6.6f; depth = 7.7f; break;
+                case Cedar: width = 8.4f; depth = 7.7f; break;
                 default: width = 7.8f; depth = 7.7f; break;
             }
         }
 
         /// <summary>The visitor's stand at the foot of the steps (the slice's standLocalZ): every piece stays behind it.</summary>
-        public static float Stand(string id) => Check(id) == Pearl ? -5.3f : -4.6f;
+        public static float Stand(string id)
+        {
+            string h = Check(id);
+            return h == Pearl || h == Hallorans ? -5.3f : -4.6f;
+        }
+
+        /// <summary>
+        /// Depth of the landing or porch deck in front of the door (one 0.34 m tread then leads down to the ground): Nana
+        /// Pearl's and the Hallorans' long porches, everyone else's 0.5 m landing.
+        /// </summary>
+        public static float DeckDepth(string id)
+        {
+            string h = Check(id);
+            return h == Pearl || h == Hallorans ? 1.95f : 0.5f;
+        }
+
+        /// <summary>True for a west lane house.</summary>
+        public static bool IsWest(string id)
+        {
+            foreach (string h in WestHouses)
+            {
+                if (string.Equals(h, id, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>Triangle budget of a house (the heart's houses: the skyline houses about 5k, the owl house about 26k).</summary>
         public const int MaxLod0Triangles = 20000;
@@ -126,7 +175,7 @@ namespace SpookyStreet.Core.World
 
         private static string Check(string id)
         {
-            foreach (string h in Houses)
+            foreach (string h in AllHouses)
             {
                 if (string.Equals(h, id, StringComparison.Ordinal))
                 {

@@ -108,7 +108,7 @@ namespace SpookyStreet.Core.Crowd
         /// <summary>The Walk cycle's normalised time WalkStart ends on: carry on with Walk from here. A whole Walk frame
         /// (the child's frame 20 of 24, the grown-up's 35 of 41), so the two meet exactly.</summary>
         public static float WalkStartEndPhase(string model) =>
-            model == CrowdKit.AdultModel || model == CrowdKit.NeighbourModel ? AdultWalkStartEndPhase : ChildWalkStartEndPhase;
+            CrowdKit.IsGrownUpModel(model) ? AdultWalkStartEndPhase : ChildWalkStartEndPhase;
 
         public const float ChildWalkStartEndPhase = 20f / 24f;
         public const float AdultWalkStartEndPhase = 35f / 41f;
@@ -191,7 +191,7 @@ namespace SpookyStreet.Core.Crowd
                 return Child;
             }
 
-            if (model == CrowdKit.AdultModel || model == CrowdKit.NeighbourModel)
+            if (CrowdKit.IsGrownUpModel(model))
             {
                 return GrownUp;
             }
@@ -220,7 +220,7 @@ namespace SpookyStreet.Core.Crowd
         /// stays put. Child and grown-up differ because their legs and walk cadence do.</summary>
         public static float WalkTransitionDistance(string clip, string model)
         {
-            bool grownUp = model == CrowdKit.AdultModel || model == CrowdKit.NeighbourModel;
+            bool grownUp = CrowdKit.IsGrownUpModel(model);
             if (clip == WalkStart)
             {
                 return grownUp ? AdultWalkStartDistance : ChildWalkStartDistance;

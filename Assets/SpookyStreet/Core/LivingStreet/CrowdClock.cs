@@ -269,7 +269,7 @@ namespace SpookyStreet.Core.LivingStreet
         private long _steps;
         private List<DoorEvent> _doorEvents;
 
-        public CrowdClock() : this(CrowdRoutes.All)
+        public CrowdClock() : this(CrowdRoutes.Street)
         {
         }
 
