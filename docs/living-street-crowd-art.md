@@ -546,7 +546,7 @@ What the iterations changed, by looking:
 - The adult lineup at the gameplay camera is wider than the phone frame in the review sheet (13 grown-ups); the close
   rows show all of them.
 
-### In the game's light (CI run 258, commit `3ac0cc2`; validation run 260 on `7be0697`)
+### In the game's light (CI run 46270330371, green, commit `2ad3b9d`: EditMode 1155/1155, PlayMode 199/199, Visual 39/39)
 
 `CrowdKitV2CaptureTests` poses every v2 walker and resident on the north sidewalk with Pip among them (its recipe's
 parts only, its own atlas through `ModelKit`, the glow material for lantern carriers), front and back, then posed
@@ -565,3 +565,9 @@ In every frame the attic window is still the brightest thing; the lanterns glow 
 one the eye finds in the lineups; nothing is magenta and no part is missing. The first run (258) failed one of the new
 import tests on its own guard (it expected 30 shared bones; the skeletons share exactly 28 besides the tail, and all
 28 matched); every other test passed, and the frames above are from that run.
+
+**Coach Amara in the Lantern Walk** (same run, after merging `main`): `crowd-v2/ci_125_lantern_walk_amara_leads.jpg`
+shows her straw hat and plaid at the head of the line on the north sidewalk while the Penn family passes in front;
+`ci_125b_lantern_walk_pip_in_line.jpg` the play camera behind Pip at the end of the line with the hat at its head;
+`ci_125c_lantern_walk_cheer.jpg` the end cheer, Amara (hat, braids, plaid shirt, green vest with straw at the hem)
+facing Pip and the lantern children. She reads as the coach and as nobody else on the street.
