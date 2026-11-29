@@ -491,7 +491,8 @@ def main():
     bodies = opt("--bodies", ",".join(kit.BODIES)).split(",")
     atlas = kit.ATLAS[bodies[0]]
     assert all(kit.ATLAS[b] == atlas for b in bodies), "one atlas per export"
-    recipes = {w: r for w, r in {**kit.WALKERS, **kit.NEIGHBOURS}.items() if r[0] in bodies}
+    recipes = {w: r for w, r in {**kit.WALKERS, **kit.NEIGHBOURS, **kit.V2_WALKERS, **kit.RESIDENTS}.items()
+               if r[0] in bodies}
     builders, parts = build_all(craft, bodies)
     counts = {p.key: sum(tri_count(o) for o, _r in p.pieces) for p in parts}
     log("triangles per part", json.dumps(counts, indent=0))

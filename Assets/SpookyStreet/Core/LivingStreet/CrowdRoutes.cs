@@ -59,6 +59,8 @@ namespace SpookyStreet.Core.LivingStreet
     /// <summary>Body of a crowd walker: the crowd kit's base bodies (living-street §7).</summary>
     public enum CrowdBodyKind
     {
+        /// <summary>A child: the small child's body or (kit v2) the older child's, which the crowd's behaviour treats
+        /// alike (both hold out a pail and cheer); <see cref="WalkerLook.Model"/> tells the two apart.</summary>
         SmallChild,
         GrownUp,
     }
@@ -259,13 +261,18 @@ namespace SpookyStreet.Core.LivingStreet
     /// <summary>The looks the crowd may wear: the kit's recipes, none of them reserved (living-street §3.4 rule 6).</summary>
     public static class CrowdLooks
     {
-        /// <summary>The kit's recipe ids.</summary>
+        /// <summary>The kit's generic recipe ids (the slice's walkers and kit v2's).</summary>
         public static IReadOnlyList<string> Costumes
         {
             get
             {
                 var ids = new List<string>();
                 foreach (var walker in CrowdKit.Walkers)
+                {
+                    ids.Add(walker.Id);
+                }
+
+                foreach (var walker in CrowdKit.WalkersV2)
                 {
                     ids.Add(walker.Id);
                 }
@@ -284,7 +291,11 @@ namespace SpookyStreet.Core.LivingStreet
             "dragon", "pirate", "gingerbread_witch", "wizard", "ghost_in_overalls", "owl", "fox", "moth", "moon", "bell",
         };
 
-        /// <summary>True for a kit recipe none of whose parts carries a reserved word.</summary>
+        /// <summary>
+        /// True for a kit recipe none of whose parts carries a reserved word. A named resident's own recipe
+        /// (<see cref="CrowdKit.Residents"/>) may carry its own theme and nothing else reserved: the scarecrow is Coach
+        /// Amara's, the dragon Theo's (§3.1, §3.2: a future resident shows their costume, never their mystery).
+        /// </summary>
         public static bool IsAllowed(string recipe)
         {
             if (string.IsNullOrEmpty(recipe))
@@ -306,11 +317,12 @@ namespace SpookyStreet.Core.LivingStreet
                 }
             }
 
+            string own = CrowdKit.ResidentTheme(recipe);
             foreach (string part in walker.Parts)
             {
                 foreach (string word in CrowdKit.ReservedWords)
                 {
-                    if (part.IndexOf(word, StringComparison.Ordinal) >= 0)
+                    if (word != own && part.IndexOf(word, StringComparison.Ordinal) >= 0)
                     {
                         return false;
                     }
@@ -454,16 +466,19 @@ namespace SpookyStreet.Core.LivingStreet
         private static WalkerLook Look(string recipe) => new WalkerLook(recipe);
 
         /// <summary>
-        /// The slice's three groups, eight walkers, all from the crowd kit: a cat mum with a ghost and a cat child, a
-        /// skeleton dad with a robot and a little queen, and a paper-crown grandpa strolling with a candy-corn grandchild.
+        /// The slice's three groups, eight walkers, all from the crowd kit, as they start (each lap after the first brings
+        /// the route's next family, <see cref="CrowdCasting"/>): the Penn twins (older children, a skeleton and a sheet
+        /// ghost in matching striped scarves) with their mum, a skeleton dad with a robot and a little queen, and a
+        /// paper-crown grandpa strolling with a candy-corn grandchild.
         /// </summary>
         public static readonly IReadOnlyList<CrowdRoute> All = new[]
         {
             new CrowdRoute("group_a", GroupSpeed, DoorCircuit(), DoorTrips(), new[]
             {
-                new MemberSlot(0f, -0.35f, Look("GhostKid")),
-                new MemberSlot(0.45f, 0.35f, Look("CatKid")),
-                new MemberSlot(1.3f, 0f, Look("CatGrownUp")),
+                // older children: a longer stride, so they walk a little further apart, front to back
+                new MemberSlot(0f, -0.35f, Look("PennTwinSkeleton")),
+                new MemberSlot(0.58f, 0.35f, Look("PennTwinGhost")),
+                new MemberSlot(1.45f, 0f, Look("PennMum")),
             }, 3f),
             new CrowdRoute("group_b", GroupSpeed, DoorCircuit(), DoorTrips(), new[]
             {

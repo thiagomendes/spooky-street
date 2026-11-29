@@ -174,8 +174,8 @@ namespace SpookyStreet.Core.LivingStreet
     /// leads a short line of children with paper lanterns round the parts of the street that exist today: from the lane's
     /// south side up the heart's east edge by the hedge gap (outside the case block: the walk never enters it, so case
     /// 01's cap of three walkers in the heart is untouched), east along the north sidewalk, round the Green's first
-    /// corner and back along the south side. Every walker is from the crowd kit with a lantern in hand; Amara's scarecrow costume waits for crowd kit
-    /// v2, so she wears the closest existing grown-up look (<see cref="AmaraRecipe"/>, a placeholder).
+    /// corner and back along the south side. Every walker is from the crowd kit; the children carry lanterns and Coach
+    /// Amara leads in her scarecrow costume from crowd kit v2 (<see cref="AmaraRecipe"/>).
     /// </summary>
     public static class LanternWalkLayout
     {
@@ -234,13 +234,13 @@ namespace SpookyStreet.Core.LivingStreet
         // --- People ------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Coach Amara, placeholder look until her scarecrow costume (a reserved look for her case, §3.4 rule 6) comes
-        /// with crowd kit v2: the grown-up body in house clothes from the neighbours' parts (no walker wears them), an
-        /// orange bobble beanie, an orange-and-plum striped jumper, glasses and auburn hair, hands free to lead. Nobody
-        /// else walking the street looks like her: she reads as "the coach" by the hat, the stripes and leading the line.
+        /// Coach Amara in her scarecrow costume (crowd kit v2, <see cref="CrowdKit.Residents"/>; living-street §3.1, §3.2:
+        /// a future resident shows her costume, never her mystery): a wide straw hat with straw under the brim, two
+        /// braids, a berry plaid shirt, a patched green vest with a rope belt and straw at the cuffs, patched denim, rosy
+        /// painted cheeks and a coach's whistle, hands free to lead. The scarecrow is reserved for her (§3.4 rule 6): no
+        /// walker, lantern child or family wears her body, head, hat or vest, so she reads as "the coach" at a glance.
         /// </summary>
-        public static readonly CrowdWalkerRecipe AmaraRecipe = new CrowdWalkerRecipe("Amara_Placeholder", CrowdKit.NeighbourModel,
-            "Body_AbbottA", "Hands_T6", "Slippers_Green", "Head_AbbottB", "Hair_Auburn", "Beanie_Orange");
+        public static readonly CrowdWalkerRecipe AmaraRecipe = CrowdKit.Find("CoachAmara");
 
         /// <summary>
         /// The lantern children, in the order they join the line: the first <see cref="LanternWalkRules.BaseLanterns"/>

@@ -128,7 +128,11 @@ BAIL = Vector((0.052, 0.004, -0.004))
 # WalkStart ends in the Walk cycle at this phase (the right foot planted and behind, the left in its swing); WalkStop
 # starts at Walk phase 0 (the left heel just struck). Root travel over each is crowd_anims.step_distance().
 # (on a whole Walk frame, so the game can start Walk there exactly: child frame 20 of 24, grown-up 35 of 41)
-START_PHASE = {"CrowdChild": 20 / 24, "CrowdAdult": 35 / 41}
+# (the older child, kit v2: frame 26 of its 31, the same point of the stride)
+START_PHASE = {"CrowdChild": 20 / 24, "CrowdAdult": 35 / 41, "CrowdOlder": 26 / 31}
+# Walk frames per cycle by body kind: the grown-up's slower cadence and the older child's in between keep every body at
+# about the small child's ground speed (crowd_build.OLDER_H is chosen for that)
+WALK_FRAMES = {"CrowdChild": 24, "CrowdOlder": 31, "CrowdAdult": 41}
 BODY = "CrowdChild"
 WALK = {"speed": 1.167, "frames": 24}
 
@@ -441,7 +445,9 @@ def P_H():
 
 
 def _kind(body):
-    return "CrowdChild" if body == "CrowdChild" else "CrowdAdult"
+    """The reference body of a body kind (kit v2: the v2 files share their base body's clips)."""
+    import crowd_kit
+    return {"child": "CrowdChild", "older": "CrowdOlder"}.get(crowd_kit.kind(body), "CrowdAdult")
 
 
 def root_travel(clip, u, body=None):
@@ -567,7 +573,7 @@ def clips(body):
     BODY = body
     hip = RIG["UpperLeg_L"][1].z
     pip_speed = 1.6 * hip / 0.588
-    frames = 24 if body == "CrowdChild" else 41
+    frames = WALK_FRAMES[_kind(body)]
     speed = round(pip_speed * 20 / frames, 3)
     WALK.update(speed=speed, frames=frames)
     out = [
@@ -577,7 +583,7 @@ def clips(body):
         ("Talk", talk, TALK_FRAMES, True, 0.0, "chat loop: left hand turns in front of the chest, two nods; "
                                                "points at nothing; one blink at frame 30"),
     ]
-    if body == "CrowdChild":
+    if _kind(body) != "CrowdAdult":
         out += [("HoldPail", hold_pail, HOLD_FRAMES, False, 0.0,
                  f"pail held out by the bail in both hands, mouth at {tuple(MOUTH)}; bob at {HOLD_DROP}"),
                 ("Cheer", cheer, CHEER_FRAMES, False, 0.0, f"a hop with both arms up; top at {CHEER_HOP}")]

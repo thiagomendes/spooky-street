@@ -26,9 +26,8 @@ forte quando há gente perto da Pip; os passinhos da fila na calçada (pedra) e 
 pequeno quando um doce cai no balde de uma criança. Tudo isso fica baixinho por baixo do mistério: quando as batidas
 tocam, ou quando o caderno, uma conversa ou uma cena está na tela, a rua quase some.
 
-**Provisório:** a Amara usa o corpo de adulto do kit com roupas dos vizinhos que ninguém mais usa na rua: gorro
-laranja de pompom, suéter listrado laranja e ameixa, óculos e cabelo ruivo. A fantasia de espantalho dela é reservada
-e vem no kit v2. Os sons novos foram feitos como os outros, mas ainda esperam
+**A Amara agora vem de espantalho** (kit v2 da multidão): chapéu de palha largo, duas tranças, camisa xadrez, colete
+remendado com palha saindo dos punhos e um apito de treinadora. Ninguém mais na rua usa essa roupa. Os sons novos foram feitos como os outros, mas ainda esperam
 o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 
 ## 1. What was built
@@ -67,16 +66,15 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 - A cutscene, the notebook or a conversation steps Pip out of the line (a case question always wins the screen); the
   walk freezes with the crowd during cutscenes.
 
-## 3. People and looks (placeholders)
+## 3. People and looks
 
-- **Coach Amara (placeholder):** the grown-up body in the neighbours' house-clothes parts (`CrowdNeighbours`), which no
-  walker wears: an orange bobble beanie (`Beanie_Orange`), the orange-and-plum striped jumper (`Body_AbbottA`), glasses
-  and freckles (`Head_AbbottB`), auburn hair, green slippers, hands free to lead (that set has no lantern). Her
-  scarecrow costume is a reserved look (§3.4 rule 6) and comes with crowd kit v2; the recipe is
-  `LanternWalkLayout.AmaraRecipe`, the one place to swap. A Core test proves no walker or lantern child shares her
-  body, head or hat. The first placeholder (the cat mum's jumper and face without the ears) read as the cat mum
-  (frame 125 of run 247), so it was replaced. The Abbotts at their door wear the same jumpers and head pieces, but
-  they never leave their doorway.
+- **Coach Amara (scarecrow, crowd kit v2):** `LanternWalkLayout.AmaraRecipe = CrowdKit.Find("CoachAmara")` on the
+  `CrowdAdultV2` body: a wide straw hat with straw under the brim, two braids, a berry plaid shirt, a patched green vest
+  with a rope belt and straw at the cuffs, patched denim, rosy painted cheeks and a coach's whistle, hands free to lead
+  (a lantern would take her past the walker budget; see `docs/living-street-crowd-art.md` "Kit v2"). The scarecrow is
+  reserved for her (§3.4 rule 6). A Core test proves she is the scarecrow and that no walker, lantern child, crowd
+  family, other resident or door neighbour wears her body, head, hat or vest. Her earlier placeholders (the cat mum's
+  jumper, then the Abbotts' striped jumper and orange beanie) are gone.
 - **Lantern children:** kit costumes with the kit's `Lantern_Paper` in place of the pail (the same hand bone): skeleton,
   candy corn and ghost walk from the start; cat, robot and the little queen join one per solved case.
 - Pip has no cheer clip yet: at the end cheer she plays her Interact gesture.
@@ -138,7 +136,7 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 
 ## 6. Weak points and what is left
 
-- Amara's look is a placeholder (see §3); Pip has no cheer clip and does not carry her own lantern in the line.
+- Amara leads with her hands free (no lantern, see §3); Pip has no cheer clip and does not carry her own lantern in the line.
 - The walk cannot wait for the crowd: where paths cross (the Green's turn, the door trips across the north sidewalk)
   walkers brush past each other for a moment (3.3 % of frames in Core's 12 minutes).
 - The Abbotts' door sees fewer families (the line passes its garden on the south side). A first version also kept

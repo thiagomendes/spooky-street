@@ -13,7 +13,7 @@ import bpy
 import numpy as np
 
 import char_export as ce
-from crowd_build import FACE, GHOST_HEM, HOOD
+from crowd_build import GHOST_HEM, HOOD, face_of
 from crowd_kit import PAL, SKIN, HAIR, IRIS
 
 INK = np.array(PAL["ink"])
@@ -63,7 +63,7 @@ def paint_face(cv, P, opts, lid=False):
     L = (cv.p - hc) / r
     u, v = L[:, 0], L[:, 2]
     front = sstep((-L[:, 1] - 0.2) / 0.2)
-    F = FACE[P.child]
+    F = face_of(P)
     tone = opts.get("tone", "t2")
     paint = opts.get("paint", "plain")
     hair = np.array(HAIR[opts.get("hair", "dark")])
@@ -102,10 +102,21 @@ def paint_face(cv, P, opts, lid=False):
             edge = sstep((0.03 - np.abs(np.hypot(u / 0.78, (v + 0.62) / 0.42) - 1.0)) / 0.015 + 0.5)
             cv.lay(edge * front * (v < -0.42) * 0.5, hair * 0.6)
     blush = np.array(SKIN[tone][1])
+    if paint == "panda":  # soft ink patches round the eyes (the eyes are painted over them), an ink nose
+        for s in (1, -1):
+            pa_, _ = ellipse(u, v, s * (F["eye_x"] + 0.02), F["eye_z"] - 0.04, F["eye_rx"] * 1.9, F["eye_rz"] * 1.65, 0.25)
+            cv.lay(pa_ * front, PAL["ink_soft"])
+    if paint == "bear":  # a bone muzzle round the nose and mouth
+        muz, _ = ellipse(u, v, 0.0, -0.44, 0.34, 0.24, 0.2)
+        cv.lay(muz * front * 0.9, PAL["bone"])
     if paint not in ("skull",):
         for s in (1, -1):
             b, _ = ellipse(u, v, s * (F["eye_x"] + 0.16), F["eye_z"] - 0.34, 0.17, 0.12, 0.9)
             cv.lay(b * front * 0.45, blush)
+    if paint == "rosy":  # the scarecrow's painted cheeks: two round berry circles
+        for s in (1, -1):
+            b, _ = ellipse(u, v, s * (F["eye_x"] + 0.12), F["eye_z"] - 0.36, 0.13, 0.11, 0.2)
+            cv.lay(b * front * 0.85, PAL["berry"])
     if opts.get("freckles"):
         rng = np.random.default_rng(3)
         for _ in range(7):
@@ -151,7 +162,7 @@ def paint_face(cv, P, opts, lid=False):
                INK)
     # mouth
     my = -0.5 if P.child else -0.55
-    w = 0.2 if opts.get("mouth") == "grin" else 0.14
+    w = 0.2 if opts.get("mouth") == "grin" else 0.1 if opts.get("mouth") == "small" else 0.14
     top = my + 0.05 * (u / w) ** 2
     inside, _ = ellipse(u, v, 0.0, my, w, 0.11, 0.1)
     m = inside * (v < top)
@@ -164,6 +175,15 @@ def paint_face(cv, P, opts, lid=False):
         for k in (-0.6, -0.2, 0.2, 0.6):
             cv.lay(line(u, v, (k * w, my + 0.05 * k * k + 0.05), (k * w, my - 0.06), 0.012) * front,
                    INK)
+    if paint in ("bear", "panda"):
+        nose, _ = ellipse(u, v, 0.0, -0.3, 0.1, 0.07, 0.15)
+        cv.lay(nose * front, INK)
+    if paint == "stitch":  # the friendly giant's painted forehead stitch: one line and five little cross ticks
+        cv.lay(line(u, v, (-0.42, 0.4), (0.36, 0.45), 0.016) * front, INK)
+        for k in range(5):
+            x = -0.34 + 0.16 * k
+            yy = 0.4 + 0.05 * (x + 0.42) / 0.78
+            cv.lay(line(u, v, (x, yy - 0.07), (x + 0.02, yy + 0.07), 0.012) * front, INK)
     if paint == "cat":
         nose, _ = ellipse(u, v, 0.0, -0.31, 0.095, 0.07, 0.15)
         cv.lay(nose * front, (0.25, 0.14, 0.22))
@@ -297,6 +317,135 @@ def paint_cat_belly(cv, P):
     patch, _ = ellipse(p[:, 0], p[:, 2], 0.0, z["waist"] + 0.2 * (z["chest"] - z["waist"]), 0.55 * T,
                        0.55 * (z["chest"] - z["hip"]), 0.08)
     cv.lay(patch * front, PAL["bone"])
+
+
+def paint_belly(cv, P, colour):
+    """Kit v2: a soft belly patch in `colour` (the frog's, the bear's, Theo's dragon's), the cat's shape."""
+    p = cv.p
+    z = P.z
+    T = P.torso
+    front = sstep((-p[:, 1] - 0.3 * T) / (0.2 * T)) * (np.abs(p[:, 0]) < P.shoulder_x * 0.9)
+    patch, _ = ellipse(p[:, 0], p[:, 2], 0.0, z["waist"] + 0.2 * (z["chest"] - z["waist"]), 0.6 * T,
+                       0.58 * (z["chest"] - z["hip"]), 0.08)
+    cv.lay(patch * front, PAL[colour])
+    if colour in ("candy", "honey"):  # a dragon's or frog's belly: soft ribbed bands across it
+        bands = np.mod((p[:, 2] - z["hip"]) / (0.035 * P.h), 1.0) < 0.12
+        cv.shade(patch * front * bands, 0.82)
+
+
+def paint_web(cv, P):
+    """Kit v2: the friendly spider's suit: a bone spider web on the back (big, so it reads from behind at night) and
+    a smaller one on the front, eight spokes and three rings of sagging threads."""
+    p = cv.p
+    z = P.z
+    T = P.torso
+    torso = (np.abs(p[:, 0]) < P.shoulder_x * 1.05) & (p[:, 2] > z["hip"] - 0.02 * P.h) & (p[:, 2] < z["neck"])
+    for side, cz, R in ((1, z["chest"] - 0.02 * P.h, 1.0), (-1, z["waist"] + 0.02 * P.h, 0.7)):
+        facing = sstep((side * p[:, 1] - 0.25 * T) / (0.2 * T)) * torso
+        x, zz = p[:, 0], p[:, 2] - cz
+        rad = np.hypot(x, zz) / (T * 1.25 * R)
+        ang = np.arctan2(zz, x)
+        width = 0.006 * P.h / (T * 1.25 * R)
+        spokes = np.abs(np.mod(ang / (2 * np.pi) * 8 + 0.5, 1.0) - 0.5) * 2 * np.pi / 8 * rad
+        on = sstep((width - spokes) / (width * 0.4) + 0.5) * (rad < 1.05)
+        cell = np.mod(ang / (2 * np.pi) * 8, 1.0)
+        for ring in (0.32, 0.62, 0.95):
+            sag = ring * (1.0 - 0.12 * np.sin(np.pi * cell))
+            on = np.maximum(on, sstep((width - np.abs(rad - sag)) / (width * 0.4) + 0.5))
+        cv.lay(on * facing, PAL["bone"])
+
+
+def paint_panda(cv, P):
+    """Kit v2: the panda's ink sleeves and an ink band over the shoulders on the bone onesie."""
+    p = cv.p
+    z = P.z
+    arms = sstep((np.abs(p[:, 0]) - P.shoulder_x * 0.92) / (0.02 * P.h)) * (p[:, 2] > z["hip"])
+    cv.lay(arms, PAL["ink_soft"])
+    band = sstep((p[:, 2] - (z["shoulder"] - 0.035 * P.h)) / (0.01 * P.h)) * (p[:, 2] < z["neck"] + 0.01 * P.h)
+    cv.lay(band, PAL["ink_soft"])
+
+
+def paint_plaid(cv, P):
+    """Kit v2: Coach Amara's berry plaid shirt (candy and ink checks) and her denim's knee patches."""
+    p = cv.p
+    z = P.z
+    top = p[:, 2] > z["hip"] + 0.02 * P.h
+    cell = 0.045
+    gx = np.abs(np.mod(p[:, 0] / cell + 0.5, 1.0) - 0.5)
+    gz = np.abs(np.mod(p[:, 2] / cell + 0.5, 1.0) - 0.5)
+    gy = np.abs(np.mod(p[:, 1] / cell + 0.5, 1.0) - 0.5)
+    wide = np.maximum(sstep((0.12 - gx) / 0.04), sstep((0.12 - gz) / 0.04))
+    wide = np.maximum(wide, sstep((0.12 - gy) / 0.04) * (np.abs(p[:, 0]) > P.shoulder_x * 0.9))
+    cv.lay(wide * top * 0.75, PAL["candy"])
+    thin = np.maximum(sstep((0.03 - np.abs(gx - 0.33)) / 0.02), sstep((0.03 - np.abs(gz - 0.33)) / 0.02))
+    cv.lay(thin * top * 0.8, PAL["ink"])
+    legs = p[:, 2] < z["hip"] - 0.02 * P.h
+    for s, col in ((1, "orange"), (-1, "green")):
+        pt, _ = ellipse(p[:, 0] - s * P.hip_x, p[:, 2], 0.0, z["knee"] + 0.03 * P.h, P.limb * 1.2, 0.035 * P.h, 0.05)
+        front = sstep((-p[:, 1] - 0.0) / 0.01)
+        cv.lay(pt * legs * front, PAL[col])
+        rim = (pt > 0.3) & (pt < 0.7)
+        cv.lay(rim * legs * front * (np.mod((p[:, 0] + p[:, 2]) / 0.01, 1.0) < 0.5), PAL["bone"])
+
+
+def paint_patches(cv, P):
+    """Kit v2: the patchwork giant's coat: felt patches of four colours front and back, each with a bone running
+    stitch round it (squares and a round one: no stars, no moons)."""
+    p = cv.p
+    z = P.z
+    T = P.torso
+    a = np.arctan2(p[:, 1], p[:, 0])
+    arc = a * T * 1.4
+    spots = [(-1.57, z["chest"] - 0.01 * P.h, "orange"), (-1.0, z["waist"] - 0.06 * P.h, "plum"),
+             (-2.3, z["hip"] - 0.02 * P.h, "candy"), (1.57, z["chest"] + 0.01 * P.h, "teal"),
+             (2.2, z["waist"] - 0.03 * P.h, "orange"), (0.9, z["hip"] - 0.05 * P.h, "candy"),
+             (0.0, z["chest"] - 0.04 * P.h, "plum"), (3.1, z["waist"] - 0.08 * P.h, "plum")]
+    for ang, zc, col in spots:
+        d = np.mod(a - ang + np.pi, 2 * np.pi) - np.pi
+        u = d * T * 1.4
+        v = p[:, 2] - zc
+        half = 0.045 * P.h / 1.7 * 1.7 * 0.5
+        sq = sstep((half - np.abs(u)) / 0.004) * sstep((half * 1.15 - np.abs(v)) / 0.004)
+        cv.lay(sq, PAL[col])
+        ring = sq * (1 - sstep((half * 0.82 - np.maximum(np.abs(u), np.abs(v) / 1.15)) / 0.003))
+        cv.lay(ring * (np.mod((u + v) / 0.012, 1.0) < 0.55), PAL["bone"])
+    _ = arc
+
+
+def paint_drawn_ghost(cv, P):
+    """Kit v2: the Penn twin's sheet: a friendly face drawn on with a marker (two round eyes with glints, a big
+    smile, rosy cheeks) instead of eye holes, and a plum running stitch on the hem, like the twins' scarves."""
+    r, hc = P.head_r, np.array(P.head_c)
+    L = (cv.p - hc) / r
+    u, v = L[:, 0], L[:, 2]
+    front = sstep((-L[:, 1] - 0.4) / 0.2)
+    for s in (1, -1):
+        e, _ = ellipse(u, v, s * 0.34, 0.0, 0.16, 0.2, 0.1)
+        cv.lay(e * front, INK)
+        g, _ = ellipse(u, v, s * 0.34 - 0.05, 0.07, 0.05, 0.06, 0.3)
+        cv.lay(g * front, PAL["white"])
+        c, _ = ellipse(u, v, s * 0.58, -0.32, 0.13, 0.1, 0.3)
+        cv.lay(c * front * 0.7, PAL["rose"])
+    smile_v = -0.38 - 0.22 * (1 - (u / 0.38) ** 2)
+    smile = sstep((0.045 - np.abs(v - smile_v)) / 0.02 + 0.5) * (np.abs(u) < 0.38)
+    cv.lay(smile * front, INK)
+    hem = GHOST_HEM(P)
+
+    def hem_z(a):
+        t = np.mod(a + np.pi / 2, 2 * np.pi) / (2 * np.pi)
+        return hem + 0.018 * np.cos(2 * np.pi * 8 * t) - 0.008
+    _hem_stitch(cv, hem_z, PAL["plum"], above=0.035, height=0.009)
+
+
+def paint_hat_patch(cv, P):
+    """Kit v2: an orange felt patch with a bone stitch on the side of the scarecrow's straw hat crown."""
+    r, hc = P.head_r, np.array(P.head_c)
+    L = (cv.p - hc) / r
+    pt, _ = ellipse(L[:, 1], L[:, 2], 0.1, 1.0, 0.32, 0.26, 0.05)
+    side = sstep((L[:, 0] - 0.6) / 0.1)
+    cv.lay(pt * side, PAL["orange"])
+    rim = (pt > 0.2) & (pt < 0.6) & (np.mod((L[:, 1] + L[:, 2]) * 8, 1.0) < 0.5)
+    cv.lay(rim * side, PAL["bone"])
 
 
 def paint_cardigan(cv, P):
@@ -480,6 +629,21 @@ def finish(images, pieces, parts, builders, out, tex, atlas="Crowd"):
             paint_cat_belly(cv, P)
         elif part.slot == "Body" and src.endswith(part.name) and part.opts.get("print") == "cardigan":
             paint_cardigan(cv, P)
+        elif part.slot == "Body" and src.endswith(part.name) and part.opts.get("print") == "belly":
+            paint_belly(cv, P, part.opts.get("belly", "bone"))
+        elif part.slot == "Body" and src.endswith(part.name) and part.opts.get("print") == "web":
+            paint_web(cv, P)
+        elif part.slot == "Body" and src.endswith(part.name) and part.opts.get("print") == "panda":
+            paint_panda(cv, P)
+        elif part.slot == "Body" and src.endswith(part.name) and part.opts.get("print") == "plaid":
+            paint_plaid(cv, P)
+        elif part.kind == "ghost_sheet" and part.opts.get("face") == "drawn":
+            paint_drawn_ghost(cv, P)
+        elif part.kind == "tunic" and part.opts.get("patches") and src.endswith(part.name):
+            paint_tunic(cv, P, part.opts)
+            paint_patches(cv, P)
+        elif part.kind == "straw_hat" and src.endswith(part.name):
+            paint_hat_patch(cv, P)
         elif part.kind == "apron" and src.endswith(part.name):
             paint_apron(cv, P, part.opts)
         elif part.kind in ("tin", "basket") and src.endswith("Sweets"):

@@ -629,7 +629,7 @@ namespace SpookyStreet.LivingStreet
                 : base(new GameObject("Walker_" + look.Recipe).transform)
             {
                 Root.SetParent(parent, false);
-                _height = look.Body == CrowdBodyKind.GrownUp ? CrowdKit.AdultHeight : CrowdKit.ChildHeight;
+                _height = CrowdKit.Height(look.Model);
                 float h = _height;
                 int hash = (look.Recipe ?? string.Empty).GetHashCode() & 0x7fffffff;
                 var colours = new[] { Palette.HauntedPurple, Palette.Plum, Palette.NightViolet, Palette.InkBlack };

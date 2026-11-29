@@ -374,3 +374,200 @@ The capture poses the clips where the contract places them (the visit's sequenci
 
 The first run (46153182938, also green) had the hopping children standing in front of Mr. Fogg in 94b
 (`ci_94b_treats_give_blocked.jpg`). The capture now puts them behind the two hand-overs.
+
+## Kit v2 (branch `feature/crowd-kit-v2`, phase 2 "Scale A")
+
+Design: `docs/living-street.md` §7 Targets ("3 bodies … at least 24 authored combinations"), §3.1–3.4 (the cast and
+the reserved looks), §8 (budget) and §9 phase 2 ("crowd kit v2 with the older-child body and 24 combinations").
+
+**What a child sees.** The families on the street change from lap to lap, so the crowd no longer looks like the same
+eight people going round. Big brothers and sisters walk with little ones; families sometimes dress alike, as real
+ones do (a bee mum with two little bees, a frog dad with a frog child, a paper-crown queen with a little prince, a
+spider mum with a spider child). The new costumes: a friendly spider with four stuffed legs on the back and six felt
+eyes on the hood, a round bumblebee with antennae, a frog prince with big eyes and a little paper crown, a teddy bear,
+a panda, a paper-crown prince and princess, an older cat, robot and candy corn, and for the grown-ups a patchwork
+giant, a dad in a sheet, a box-robot dad, bear ears, bee antennae and stripes. Seen from behind at night every one
+still reads: stripes and bands all round, a web on the spider's back, the stuffed legs and the tails in silhouette,
+bows, ears and scarf ends at the nape.
+
+The named future-case residents walk in the design's looks, each apart from the generic crowd:
+
+| Who | Look | Kept apart by |
+|---|---|---|
+| Coach Amara (`CoachAmara`) | a scarecrow: wide straw hat with a berry band and an orange patch, straw under the brim, two braids down her back, a berry-and-candy plaid shirt, a patched green felt vest with a rope belt, straw out of the cuffs, the hem and the collar, patched denim, painted rosy cheeks and freckles, a coach's whistle on a cord | the scarecrow is hers alone (§3.4 rule 6 reserves it from the crowd); no walker shares her body, head, hat or vest |
+| Theo (`Theo`) | a little dragon: a leafy green onesie with a candy ribbed belly, a hood with a crest of orange spikes and two small candy horns, a long thick tail with orange spikes; no wings (capes with wings are Pip's) | the dragon is his alone; the frog children are a lighter, yellower green with big eyes on top and no spikes |
+| Theo's dad (`TheoDad`) | a teal jumper, glasses and a beard, a paper lantern, and a green beanie with three orange felt spikes, like Theo's | the spiked beanie is his alone |
+| The Penn twins (`PennTwinSkeleton`, `PennTwinGhost`) | older children: a painted skeleton suit with auburn bunches and skull face paint, and a sheet ghost with a friendly face drawn on in marker (not eye holes), candy-and-plum striped tights and a plum hem stitch; matching candy-and-plum striped scarves with the ends down their backs, matching candy shoes and indigo pails | only the Penns are older skeletons or ghosts; the scarf is the Penn family's alone |
+| Their mum (`PennMum`) | a plum jumper, long auburn hair, freckles and the same striped scarf | the scarf |
+
+### Files (for the wiring)
+
+Three new files, one per base body, each on its own atlas named after it (`ModelKit` finds `<Model>_BaseColor` by
+the model's name, so the body factory needs no change); every shipped file and atlas is untouched.
+
+| File | What |
+|---|---|
+| `CrowdChildV2.fbx` + `CrowdChildV2_BaseColor/_Normal/_Emission.png` | the small child (the same proportions, skeleton and clips as `CrowdChild`, bone for bone; only the tail bones follow Theo's long tail), 44 parts |
+| `CrowdOlder.fbx` + `CrowdOlder_*` | the older child, 46 parts, every child clip |
+| `CrowdAdultV2.fbx` + `CrowdAdultV2_*` | the grown-up (the same skeleton and clips as `CrowdAdult`), 53 parts |
+
+The contract is `Assets/SpookyStreet/Core/Crowd/CrowdKit.cs`: `ChildV2Model`, `OlderModel`, `AdultV2Model`,
+`ChildV2Parts` / `OlderParts` / `AdultV2Parts`, `WalkersV2` (the 25 combinations), `Residents` (the six named looks),
+`ResidentTheme(id)`, `IsResident(id)`, `BaseBody(model)`, `Height(model)`, `IsOlderChildModel`, `IsSmallChildModel`;
+the same tables are `crowd_kit.V2_WALKERS` and `RESIDENTS`.
+
+**The older child.** About 10–12: 1.357 m, 5 heads, between Bea's (1.34 m, 4.75) and June's (1.5 m, 5.3)
+proportions, on Pip's skeleton conventions (same bone names and axes, the four costume bones). The face layout sits
+between the small child's and the grown-up's. The clips are made by the same pose maths fitted to its skeleton
+(`crowd_anims.clips`), which is the retargeting: Idle, Walk (31 frames a cycle), Wave, Talk, HoldPail, Cheer,
+WalkStart, WalkStop. Its height is chosen so its Walk keeps the small child's ground speed exactly
+(`CrowdKit.WalkSpeed` 1.167 m/s), so a big and a small sibling walk at the group's pace with no foot slide. It holds
+its pail out at the contract's point (`HoldPailMouth*`), so a grown-up's sweet drops into it as into a small child's.
+`CrowdClipTimings`: `OlderWalkStartEndPhase` 26/31, `OlderWalkStartDistance` 0.2290 m, `OlderWalkStopDistance`
+0.2052 m; `For(model)` gives every child body the child's clips. In behaviour code the older child is a child
+(`CrowdBodyKind.SmallChild`: it holds out a pail and cheers); `WalkerLook.Model` tells the two apart.
+
+### The crowd draws its families (`Core/LivingStreet/CrowdCasting.cs`)
+
+The gameplay code's routes, clock, places and timing are unchanged. Each route now has a list of families
+(`CrowdCasting.Families`), and each lap the group walks the next one; lap 0 is the route's own members:
+
+| Route | Its places | Families, in lap order |
+|---|---|---|
+| `group_a` (east door round) | two older children, a grown-up | the Penns · bee + robot with the patchwork giant · cat + princess with bear ears · spider + candy corn with the spider mum |
+| `group_b` (east door round) | two small children, a grown-up | robot + queen with the skeleton dad (the slice's) · two bees with the bee mum · ghost + cat with the cat mum (the slice's) · panda + bear with the grandma |
+| `strollers` | a grown-up, a small child | the king with the candy corn (the slice's) · Theo with his dad · stripes with a spider child · the sheet-ghost dad with a frog child |
+| `group_west` (west door round) | a small child, a grown-up | the skeleton child with the uncle (the slice's) · frog child with the frog dad · spider child with the box-robot dad · prince with the queen |
+
+- **No two families alike in view.** Every route draws only from its own list and no recipe is in two lists, so no
+  family and no walker can be on the street twice at once (`CrowdCastingTests`, `CrowdFamiliesPlayTests`).
+- **Bodies stay.** A small child's place takes a small child, an older child's an older child, a grown-up's a
+  grown-up, so `WalkSpeed`, the walk transitions and the Walk phase the clock was built with hold for every family.
+- **Out of view.** `CrowdView` makes the next family's bodies one a frame ahead of time (inactive), and swaps them in
+  only when every walker of the group is out of the camera's view and walking along its loop (never at a door, the
+  porch or a stop). `CrowdView.ShowFamily` shows a family at once, for captures and tests.
+- **Case 01's limits hold.** Walker count per group and route are unchanged (8 in the slice, 10 on the street), so the
+  heart's cap of three, the exclusion zones and the tier budgets are as before; the Core simulations of case 01 pass
+  unchanged.
+- **The first lap changed for one route:** `group_a` starts with the Penns (it was the cat family, which now walks
+  `group_b`'s third lap). Everything else starts as before.
+- **Coach Amara leads the Lantern Walk as the scarecrow:** `LanternWalkLayout.AmaraRecipe = CrowdKit.Find("CoachAmara")`
+  (merged with `main` once the Lantern Walk landed; her interim placeholder, the Abbotts' striped jumper, auburn hair,
+  glasses and orange bobble beanie, is gone). `LanternWalkTests` now proves she is the scarecrow and that no walker,
+  lantern child, crowd family, other resident or door neighbour wears her body, head, hat or vest, or any scarecrow or
+  Amara part; `CrowdCastingTests` proves no family wears her clothes or a door neighbour's (the Abbotts' included).
+  `CrowdLooks.IsAllowed("CoachAmara")` is true: a resident may wear her own reserved theme and nothing else reserved.
+  She leads with her hands free, as the placeholder did: a paper lantern on the grown-up body costs about 500
+  triangles and would take her past the 7k budget (6,928 now), so it would need her braids or vest simplified and a
+  re-export; left for a later pass. `CrowdOlder` also carries a `Lantern_Paper` for older lantern children.
+
+### Budget (living-street §8)
+
+| Walker | Body | LOD0 (≈ 7k) | LOD1 (≈ 2.5k) |
+|---|---|---|---|
+| SpiderKid | CrowdChildV2 | 6,373 | 2,079 |
+| BeeKid | CrowdChildV2 | 6,419 | 2,096 |
+| FrogKid | CrowdChildV2 | 5,561 | 1,788 |
+| BearKid | CrowdChildV2 | 5,429 | 1,741 |
+| PandaKid | CrowdChildV2 | 5,059 | 1,608 |
+| PrinceKid | CrowdChildV2 | 6,293 | 2,051 |
+| BeeKidB | CrowdChildV2 | 6,669 | 2,185 |
+| SpiderKidB | CrowdChildV2 | 6,003 | 1,946 |
+| FrogKidB | CrowdChildV2 | 5,191 | 1,654 |
+| Theo | CrowdChildV2 | 5,743 | 1,852 |
+| BeeOlder | CrowdOlder | 6,300 | 2,053 |
+| RobotOlder | CrowdOlder | 5,378 | 1,721 |
+| CatOlder | CrowdOlder | 5,989 | 1,941 |
+| SpiderOlder | CrowdOlder | 6,004 | 1,947 |
+| PrincessOlder | CrowdOlder | 6,469 | 2,113 |
+| CandyCornOlder | CrowdOlder | 6,030 | 1,957 |
+| PennTwinSkeleton | CrowdOlder | 5,750 | 1,855 |
+| PennTwinGhost | CrowdOlder | 5,666 | 1,863 |
+| GiantGrownUp | CrowdAdultV2 | 6,666 | 2,180 |
+| BeeGrownUp | CrowdAdultV2 | 5,438 | 1,738 |
+| BearGrownUp | CrowdAdultV2 | 5,852 | 1,887 |
+| RobotGrownUp | CrowdAdultV2 | 5,306 | 1,690 |
+| GhostGrownUp | CrowdAdultV2 | 5,442 | 1,778 |
+| FrogGrownUp | CrowdAdultV2 | 5,330 | 1,700 |
+| QueenGrownUp | CrowdAdultV2 | 5,672 | 1,821 |
+| SpiderGrownUp | CrowdAdultV2 | 6,670 | 2,180 |
+| GrandmaGrownUp | CrowdAdultV2 | 5,458 | 1,746 |
+| StripesGrownUp | CrowdAdultV2 | 5,650 | 1,814 |
+| CoachAmara | CrowdAdultV2 | 6,928 | 2,274 |
+| TheoDad | CrowdAdultV2 | 5,982 | 1,934 |
+| PennMum | CrowdAdultV2 | 5,558 | 1,780 |
+
+Every walker is one merged skinned mesh: one draw call. Textures: each v2 file has its own 2048 colour, 1024 normal
+and 512 emission atlas, about 2.2 MB each on the phone (ASTC 6x6 / 5x5 with mips), 6.7 MB for the three; the crowd's
+textures are now six atlases (the slice's, the two neighbours' and v2's), not the one §8 lists. One shared v2 atlas
+would have put about 140 parts on 2048 pixels, at about two thirds of the slice's texel density, which is already
+half the cast's; the owner may prefer the memory to the detail, and the export can do it (`crowd_kit.ATLAS`) with one
+line in the body factory (`FallbackAtlas` per model). Swapping a family instantiates one body a frame on the frames
+after a group's lap ends (the body's FBX prefab, then its parts are merged and the unused ones destroyed); the merged
+meshes are cached per recipe.
+
+### Review (rendered from the exported FBX files and their atlases)
+
+`blender -b -t 2 --python tools/blender/crowd/crowd_v2_review.py -- <out> [--bodies …] [--clips A,B] [--residents]`;
+shape previews before the bake: `crowd_v2_preview.py`.
+
+| Sheet | What it shows |
+|---|---|
+| `docs/evidence/living-street/crowd-v2/v2_lineup_CrowdChildV2.jpg`, `v2_lineup_CrowdOlder.jpg`, `v2_lineup_CrowdAdultV2.jpg` | every v2 walker and resident of the body with Pip: the gameplay camera from the front and behind in the review light, from behind and the front in the night light matched to the capture frames, the greyscale of the night back view, LOD1 at 12 m, the close lineup front and back at night |
+| `…/v2_clips_BeeOlder.jpg`, `v2_clips_PennTwinGhost.jpg`, `v2_clips_SpiderOlder.jpg` | every clip on the older body: Walk (front three-quarter, profile, behind), Wave, HoldPail, Cheer, Talk, WalkStart, WalkStop, the face and the blink, each one-shot's last frame beside Idle 0 |
+| `…/v2_residents.jpg` | the six residents at night: front, behind, profile |
+
+What the iterations changed, by looking:
+
+1. Shape previews before the bake (`crowd_v2_preview.py`) showed the scarf ring dropping down the chest at the
+   front (the ray that seats it on the shoulders found the chest under the chin); it is held to the neck's height.
+2. The bear's and panda's round ears and the bear-ears band were too small to read at the gameplay camera; they are
+   about 40 % larger and higher. The dragon's hood spikes and Theo's dad's beanie spikes were too small; both grew
+   (the dad's twice, after the first residents sheet).
+3. Coach Amara came out at 8,159 triangles; the braids, hat and vest were simplified to 6,928.
+4. Theo's dark green onesie went black from behind at night in the first sheets; it is a leafy mid green
+   (`dragon` 0x4E9A3C), with an orange tail tip and larger tail spikes.
+5. Amara's close face view showed straw tufts from under the front of the brim hanging over her eyes, and her waving
+   hand went through the wide brim: the straw now pokes out at the sides and the back only, and the brim is a
+   little narrower (1.82 instead of 2.05 crown radii).
+
+### Known limits
+
+- The sheet ghosts' free arm comes out through the sheet's side in Wave, Talk and Cheer (the Penn twin and the
+  sheet-ghost dad, as kit v1's ghost). Walk and the walk transitions keep the arms under it, except one frame of the
+  sheet-ghost dad's walk where the elbow touches the sheet's side from inside (profile, frame 20 of 41). At the top of
+  the Penn twin's Cheer hop the sheet lifts with the arms for a frame or two.
+- Amara's waving hand passes at the edge of her brim at the top of the wave.
+- The older bumblebee's pail touches the front of its round tunic while it is held out (about 2 cm): the contract's
+  pail point is the small child's, and the older bee is rounder.
+- The scarf over the Penn ghost's sheet reads as a thick knitted ring from the front; the striped ends down the back
+  are what reads from behind.
+- Texel density on the v2 atlases is about the slice's (half the cast's); stitches and felt are soft close up.
+- The adult lineup at the gameplay camera is wider than the phone frame in the review sheet (13 grown-ups); the close
+  rows show all of them.
+
+### In the game's light (CI run 46270330371, green, commit `2ad3b9d`: EditMode 1155/1155, PlayMode 199/199, Visual 39/39)
+
+`CrowdKitV2CaptureTests` poses every v2 walker and resident on the north sidewalk with Pip among them (its recipe's
+parts only, its own atlas through `ModelKit`, the glow material for lantern carriers), front and back, then posed
+families walking the sidewalk from the gameplay camera, then the live crowd with v2 families shown on its groups:
+
+| Frame | What it shows |
+|---|---|
+| `crowd-v2/ci_130_v2_small_front.jpg`, `ci_130b_v2_small_back.jpg` | the small children and Theo: from behind the bees' bands, the spiders' legs and webs, the panda, the frogs' eyes and Theo's spiked tail read against the hedge |
+| `crowd-v2/ci_131_v2_older_front.jpg`, `ci_131b_v2_older_back.jpg` | the older children, a head taller than Pip: the Penn twins' scarf ends and the skeleton's back bones, the cat's bow and tail, the robot box |
+| `crowd-v2/ci_132_v2_grownups_front.jpg`, `ci_132b_v2_grownups_back.jpg` | the grown-ups with Amara's hat and braids, the sheet-ghost dad, the patchwork coat, the spider legs, bear ears and antennae |
+| `crowd-v2/ci_133_v2_families_street.jpg` | the gameplay camera behind Pip: the Penns, a bee family, Theo with his dad and two older children with the patchwork giant walking the sidewalk |
+| `crowd-v2/ci_133b_v2_live_crowd.jpg` | the live crowd on the east lane: the Penns' mum and the ghost twin from behind in their scarves, Theo with his dad, the bee family further on |
+| `crowd-v2/ci_114_group_waits_turn.jpg` | (`LivingStreetPlayTests`' frame) later families already walking on their own after the crowd ran forward: Theo with his dad, the older robot and bee with the patchwork giant |
+
+In every frame the attic window is still the brightest thing; the lanterns glow under it; Pip in her bat cape is the
+one the eye finds in the lineups; nothing is magenta and no part is missing. The first run (258) failed one of the new
+import tests on its own guard (it expected 30 shared bones; the skeletons share exactly 28 besides the tail, and all
+28 matched); every other test passed, and the frames above are from that run.
+
+**Coach Amara in the Lantern Walk** (same run, after merging `main`): `crowd-v2/ci_125_lantern_walk_amara_leads.jpg`
+shows her straw hat and plaid at the head of the line on the north sidewalk while the Penn family passes in front;
+`ci_125b_lantern_walk_pip_in_line.jpg` the play camera behind Pip at the end of the line with the hat at its head;
+`ci_125c_lantern_walk_cheer.jpg` the end cheer, Amara (hat, braids, plaid shirt, green vest with straw at the hem)
+facing Pip and the lantern children. She reads as the coach and as nobody else on the street.

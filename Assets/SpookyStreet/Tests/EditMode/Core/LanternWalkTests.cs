@@ -562,7 +562,7 @@ namespace SpookyStreet.Tests.Core
             {
                 var recipe = LanternWalkLayout.Recipe(id);
                 Assert.IsNotNull(recipe, id);
-                Assert.IsTrue(CrowdLooks.IsAllowed(id), id + " is not a reserved look (no scarecrow before her case)");
+                Assert.IsTrue(CrowdLooks.IsAllowed(id), id + " wears no reserved look but its own (the scarecrow is Amara's)");
                 Assert.IsNotNull(new WalkerLook(id).KitRecipe, id + " resolves for the body factory");
                 var slots = new HashSet<string>();
                 foreach (string part in recipe.Parts)
@@ -578,20 +578,40 @@ namespace SpookyStreet.Tests.Core
                 }
             }
 
-            // Amara looks like nobody else on the street: no walker or lantern child shares her body, head or hat.
+            // Amara is the scarecrow, and she looks like nobody else on the street: no walker, lantern child, crowd family,
+            // other resident or door neighbour shares her body, head, hat or vest (on her body's file, where those parts
+            // live), and no part of anybody else is a scarecrow's.
             var amara = LanternWalkLayout.AmaraRecipe;
+            Assert.IsNotNull(amara, "the scarecrow is in the crowd kit");
+            Assert.AreEqual("CoachAmara", amara.Id);
             Assert.IsTrue(amara.IsGrownUp);
-            var others = CrowdKit.Walkers.Concat(LanternWalkLayout.ChildRecipes).ToList();
+            Assert.AreEqual(CrowdKit.AdultV2Model, amara.Model);
+            Assert.AreEqual("Scarecrow", CrowdKit.ResidentTheme(amara.Id));
+            string[] hers = { "Body_Amara", "Head_Amara", "Scarecrow_Hat", "Scarecrow_Vest" };
+            CollectionAssert.IsSubsetOf(hers, amara.Parts.ToList());
+            var others = CrowdKit.Walkers.Concat(CrowdKit.WalkersV2).Concat(CrowdKit.Residents.Where(r => r.Id != amara.Id))
+                .Concat(CrowdKit.Neighbours).Concat(CrowdKit.WestPeople).Concat(LanternWalkLayout.ChildRecipes)
+                .Concat(CrowdCasting.AllRecipes().Select(CrowdKit.Find)).ToList();
             foreach (var other in others)
             {
-                foreach (string part in new[] { "Body_AbbottA", "Head_AbbottB", "Beanie_Orange" })
+                Assert.IsNotNull(other);
+                foreach (string part in other.Parts)
                 {
-                    CollectionAssert.DoesNotContain(other.Parts, part, other.Id + " would look like the coach");
+                    StringAssert.DoesNotContain("Scarecrow", part, other.Id + " would look like the coach");
+                    StringAssert.DoesNotContain("Amara", part, other.Id + " would look like the coach");
+                }
+
+                if (other.Model == amara.Model)
+                {
+                    foreach (string part in hers)
+                    {
+                        CollectionAssert.DoesNotContain(other.Parts, part, other.Id + " would look like the coach");
+                    }
                 }
             }
 
-            CollectionAssert.IsSubsetOf(new[] { "Body_AbbottA", "Head_AbbottB", "Beanie_Orange" }, amara.Parts.ToList());
             Assert.IsFalse(amara.Parts.Any(p => p.Contains("CatMum") || p.Contains("Cat_")), "not the cat mum");
+            Assert.IsFalse(amara.Parts.Any(p => p.Contains("Abbott")), "not an Abbott any more");
         }
 
         // ------------------------------------------------------------------------------------------- save
