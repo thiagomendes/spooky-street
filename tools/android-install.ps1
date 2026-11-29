@@ -38,7 +38,7 @@ param(
 # toda execucao e avisa se o hash mudar (secao "Windows platform-tools" no resumo da execucao).
 $PlatformToolsVersion = '36.0.0'
 $PlatformToolsUrl = 'https://dl.google.com/android/repository/platform-tools_r36.0.0-win.zip'
-$PlatformToolsSha256 = ''
+$PlatformToolsSha256 = '12c2841f354e92a0eb2fd7bf6f0f9bf8538abce7bd6b060ac8349d6f6a61107c'
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0

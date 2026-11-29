@@ -146,6 +146,14 @@ para um APK já baixado, `-Adb C:\caminho\adb.exe` para usar um adb que você j�
   language-pack download). The run then failed in its own contract check: aapt2 36 prints `minSdkVersion`, not
   `sdkVersion`, so the parser read an empty value; fixed in `inspect-apk.sh`. The redaction step found and scrubbed
   the keystore password in 6 files of Unity's Gradle project, which confirms that step is needed.
+- Android run 2 (run 46204381193, commit 9811f5a, temporary keystore): green end to end. Unity build succeeded
+  with 0 errors and 0 warnings in 731 s (Library cache from run 1); `apksigner verify` passed (v2 scheme);
+  `com.tmdevlab.spookystreet`, versionCode 2, `minSdkVersion:'29'`, `targetSdkVersion:'36'`, `arm64-v8a` only.
+  APK 98,497,563 bytes (93 MiB), SHA-256 `7bdba3185f6d6d1ff3d4cb539a38b760319344f9a142d1536e8decc11852dc4f`,
+  uploaded as `spooky-street-android-apk` for 30 days. Windows platform-tools r36.0.0 measured
+  `12c2841f354e92a0eb2fd7bf6f0f9bf8538abce7bd6b060ac8349d6f6a61107c` (7,138,784 bytes), now pinned in
+  `tools/android-install.ps1`. The temporary branch trigger that ran 1 and 2 was then removed; the workflow now
+  runs only from Run workflow or a tagged push to main.
 - CI run 237 (`ci.yml`, same commit 5e3b820): static checks and Unity compile + EditMode/PlayMode/Visual tests
   green, including `ProjectChecksPass` with the new Android rules and `TabletAspectCaptureTests`. Frames 118 (16:10,
   1280 × 800) and 118b (5:3, 1280 × 768), both 0.00 % magenta, were looked at and kept in `docs/evidence/android/`:

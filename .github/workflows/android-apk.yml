@@ -7,8 +7,7 @@ name: Android APK
 # (or a temporary one, with a warning), verifies it with apksigner and uploads it for 30 days.
 on:
   push:
-    # TEMPORARY: feature/android-build proves the build once; removed before the branch is handed over.
-    branches: [main, feature/android-build]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -28,9 +27,7 @@ env:
 jobs:
   apk:
     name: Unity → signed APK (arm64, IL2CPP)
-    if: >-
-      github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android]') ||
-      github.ref == 'refs/heads/feature/android-build'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android]')
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     environment: android
