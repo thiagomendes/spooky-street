@@ -27,6 +27,9 @@ namespace SpookyStreet.Tests.Project
             yield return CrowdKit.ChildModel;
             yield return CrowdKit.AdultModel;
             yield return CrowdKit.NeighbourModel;
+            yield return CrowdKit.ChildV2Model;
+            yield return CrowdKit.OlderModel;
+            yield return CrowdKit.AdultV2Model;
         }
 
         private static string FbxPath(string model) =>
@@ -188,6 +191,10 @@ namespace SpookyStreet.Tests.Project
         [TestCase(CrowdKit.AdultModel, "WalkStop", "Toe_L")]
         [TestCase(CrowdKit.NeighbourModel, "WalkStart", "Toe_R")]
         [TestCase(CrowdKit.NeighbourModel, "WalkStop", "Toe_L")]
+        [TestCase(CrowdKit.OlderModel, "WalkStart", "Toe_R")]
+        [TestCase(CrowdKit.OlderModel, "WalkStop", "Toe_L")]
+        [TestCase(CrowdKit.ChildV2Model, "WalkStart", "Toe_R")]
+        [TestCase(CrowdKit.AdultV2Model, "WalkStop", "Toe_L")]
         public void WalkTransitionsKeepThePlantedFootStill(string model, string clipName, string ball)
         {
             using (var fig = new Figure(model))
@@ -260,14 +267,17 @@ namespace SpookyStreet.Tests.Project
             }
         }
 
-        [Test]
-        public void TheChildHoldsThePailMouthWhereTheGiverReleases()
+        [TestCase(CrowdKit.ChildModel)]
+        [TestCase(CrowdKit.OlderModel)]
+        [TestCase(CrowdKit.ChildV2Model)]
+        public void TheChildHoldsThePailMouthWhereTheGiverReleases(string model)
         {
-            using (var fig = new Figure(CrowdKit.ChildModel))
+            // the older child (kit v2) holds it out at the same place, so a grown-up's sweet drops in its pail too
+            using (var fig = new Figure(model))
             {
-                fig.Sample(Clip(CrowdKit.ChildModel, "Idle"), 0f);
+                fig.Sample(Clip(model, "Idle"), 0f);
                 Vector3 ahead = fig.Forward();
-                fig.Sample(Clip(CrowdKit.ChildModel, CrowdClipTimings.HoldPail), 0.5f);
+                fig.Sample(Clip(model, CrowdClipTimings.HoldPail), 0.5f);
                 // the Pail bone is the grip on the bail; the pail's mouth hangs 0.085 m under it (crowd_build.pail)
                 Vector3 grip = fig.Bones["Pail"].position;
                 Assert.AreEqual(CrowdClipTimings.HoldPailMouthForward, Vector3.Dot(grip, ahead), 0.02f, "pail ahead");

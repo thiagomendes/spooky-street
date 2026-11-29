@@ -108,10 +108,14 @@ namespace SpookyStreet.Core.Crowd
         /// <summary>The Walk cycle's normalised time WalkStart ends on: carry on with Walk from here. A whole Walk frame
         /// (the child's frame 20 of 24, the grown-up's 35 of 41), so the two meet exactly.</summary>
         public static float WalkStartEndPhase(string model) =>
-            CrowdKit.IsGrownUpModel(model) ? AdultWalkStartEndPhase : ChildWalkStartEndPhase;
+            CrowdKit.IsGrownUpModel(model) ? AdultWalkStartEndPhase
+            : CrowdKit.IsOlderChildModel(model) ? OlderWalkStartEndPhase : ChildWalkStartEndPhase;
 
         public const float ChildWalkStartEndPhase = 20f / 24f;
         public const float AdultWalkStartEndPhase = 35f / 41f;
+
+        /// <summary>The older child's (kit v2): frame 26 of its 31-frame Walk, the same point of the stride.</summary>
+        public const float OlderWalkStartEndPhase = 26f / 31f;
 
         /// <summary>Pip: she lifts her pail (her treat bowl) in front of her, reaches in with her free hand and places a
         /// sweet forward in a child's pail at child height; release at <see cref="HandTreatRelease"/>.
@@ -186,7 +190,7 @@ namespace SpookyStreet.Core.Crowd
         /// or <see cref="CrowdKit.NeighbourModel"/>); empty for anything else.</summary>
         public static IReadOnlyList<CrowdClipTiming> For(string model)
         {
-            if (model == CrowdKit.ChildModel)
+            if (CrowdKit.IsSmallChildModel(model) || CrowdKit.IsOlderChildModel(model))
             {
                 return Child;
             }
@@ -221,14 +225,15 @@ namespace SpookyStreet.Core.Crowd
         public static float WalkTransitionDistance(string clip, string model)
         {
             bool grownUp = CrowdKit.IsGrownUpModel(model);
+            bool older = CrowdKit.IsOlderChildModel(model);
             if (clip == WalkStart)
             {
-                return grownUp ? AdultWalkStartDistance : ChildWalkStartDistance;
+                return grownUp ? AdultWalkStartDistance : older ? OlderWalkStartDistance : ChildWalkStartDistance;
             }
 
             if (clip == WalkStop)
             {
-                return grownUp ? AdultWalkStopDistance : ChildWalkStopDistance;
+                return grownUp ? AdultWalkStopDistance : older ? OlderWalkStopDistance : ChildWalkStopDistance;
             }
 
             return 0f;
@@ -241,6 +246,8 @@ namespace SpookyStreet.Core.Crowd
         public const float ChildWalkStopDistance = 0.1592f;
         public const float AdultWalkStartDistance = 0.3386f;
         public const float AdultWalkStopDistance = 0.2723f;
+        public const float OlderWalkStartDistance = 0.2290f;
+        public const float OlderWalkStopDistance = 0.2052f;
 
         /// <summary>
         /// Metres the root has travelled forward at normalised time <paramref name="u"/> of WalkStart or WalkStop

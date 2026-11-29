@@ -25,7 +25,27 @@ namespace SpookyStreet.LivingStreet
         private double _time;
         private readonly Stopwatch _watch = new Stopwatch();
 
+        // Families (crowd kit v2, CrowdCasting): per group, its route, its first walker, the family shown, and the next
+        // family's bodies, made one per frame ahead of the swap and kept inactive until then.
+        private readonly List<CrowdRoute> _routes = new List<CrowdRoute>();
+        private readonly List<int> _first = new List<int>();
+        private readonly List<int> _shown = new List<int>();
+        private readonly List<int> _castLap = new List<int>();
+        private readonly List<CrowdBody[]> _next = new List<CrowdBody[]>();
+        private readonly List<int> _nextFamily = new List<int>();
+        private MaterialLibrary _materials;
+        private ICrowdBodyFactory[] _factories;
+
         public CrowdClock Clock { get; private set; }
+
+        /// <summary>Raised when a group's family changes (group index, family index).</summary>
+        public event System.Action<int, int> FamilyChanged;
+
+        /// <summary>The family group <paramref name="group"/> shows now (<see cref="CrowdCasting.FamilyIndex"/>).</summary>
+        public int ShownFamily(int group) => _shown[group];
+
+        /// <summary>Groups on the street.</summary>
+        public int GroupCount => _routes.Count;
 
         public CrowdBudget Budget { get; set; } = CrowdBudget.For(CrowdTier.High);
 
@@ -61,27 +81,23 @@ namespace SpookyStreet.LivingStreet
         private void Build(MaterialLibrary materials, ICrowdBodyFactory[] factories)
         {
             Clock = new CrowdClock();
-            var fallback = new PlaceholderCrowdBodies();
+            _materials = materials;
+            _factories = factories;
             foreach (var route in CrowdRoutes.Street)
             {
+                _routes.Add(route);
+                _first.Add(_bodies.Count);
                 foreach (var member in route.Members)
                 {
-                    CrowdBody body = null;
-                    foreach (var factory in factories)
-                    {
-                        body = factory?.Create(member.Look, transform, materials);
-                        if (body != null)
-                        {
-                            break;
-                        }
-                    }
-
-                    body ??= fallback.Create(member.Look, transform, materials);
-                    body.AddCapsule(member.Look.Body == CrowdBodyKind.GrownUp);
-                    _bodies.Add(body);
+                    _bodies.Add(Make(member.Look));
                     _distances.Add(0f);
                     _inView.Add(true);
                 }
+
+                _shown.Add(0);
+                _castLap.Add(0);
+                _next.Add(null);
+                _nextFamily.Add(-1);
             }
 
             _detail = new WalkerDetail[_bodies.Count];
@@ -135,6 +151,11 @@ namespace SpookyStreet.LivingStreet
                 _inView[i] = visible;
             }
 
+            if (!all)
+            {
+                Recast(poses);
+            }
+
             Budget.Decide(_distances, _inView, _detail, _order);
             double previous = _time;
             _time += dt;
@@ -168,6 +189,158 @@ namespace SpookyStreet.LivingStreet
             }
 
             Drawn = drawn;
+        }
+
+        /// <summary>A walker's body from the first factory that makes one (the placeholders last), with its capsule.</summary>
+        private CrowdBody Make(WalkerLook look)
+        {
+            CrowdBody body = null;
+            foreach (var factory in _factories)
+            {
+                body = factory?.Create(look, transform, _materials);
+                if (body != null)
+                {
+                    break;
+                }
+            }
+
+            body ??= new PlaceholderCrowdBodies().Create(look, transform, _materials);
+            body.AddCapsule(look.Body == CrowdBodyKind.GrownUp);
+            return body;
+        }
+
+        /// <summary>
+        /// Families lap by lap (<see cref="CrowdCasting"/>): when a group has finished a lap, its next family's bodies are
+        /// made ahead (one body a frame, inactive), and the family changes once every one of the group's walkers is out of
+        /// view and walking along the loop (never at a door, the porch or a stop, so no sweet or gesture is cut short). The
+        /// walkers' places, paths and timing are the clock's and do not change.
+        /// </summary>
+        private void Recast(IReadOnlyList<WalkerPose> poses)
+        {
+            bool madeOne = false;
+            for (int g = 0; g < _routes.Count; g++)
+            {
+                var route = _routes[g];
+                int laps = Clock.Laps(g);
+                if (laps == _castLap[g])
+                {
+                    continue;
+                }
+
+                int want = CrowdCasting.FamilyIndex(route, laps);
+                if (want == _shown[g])
+                {
+                    _castLap[g] = laps;
+                    continue;
+                }
+
+                if (_nextFamily[g] != want)
+                {
+                    Discard(g);
+                    _next[g] = new CrowdBody[route.Size];
+                    _nextFamily[g] = want;
+                }
+
+                var next = _next[g];
+                bool ready = true;
+                for (int m = 0; m < next.Length; m++)
+                {
+                    if (next[m] != null)
+                    {
+                        continue;
+                    }
+
+                    ready = false;
+                    if (!madeOne)
+                    {
+                        next[m] = Make(CrowdCasting.Look(route, want, m));
+                        next[m].Root.gameObject.SetActive(false);
+                        madeOne = true;
+                    }
+                }
+
+                if (!ready || !Unseen(g, poses))
+                {
+                    continue;
+                }
+
+                for (int m = 0; m < next.Length; m++)
+                {
+                    int i = _first[g] + m;
+                    var old = _bodies[i];
+                    var body = next[m];
+                    body.Root.SetPositionAndRotation(old.Root.position, old.Root.rotation);
+                    body.Root.gameObject.SetActive(true);
+                    _bodies[i] = body;
+                    Destroy(old.Root.gameObject);
+                }
+
+                _next[g] = null;
+                _nextFamily[g] = -1;
+                _shown[g] = want;
+                _castLap[g] = laps;
+                FamilyChanged?.Invoke(g, want);
+            }
+        }
+
+        /// <summary>No walker of the group is in view, and every one is walking along its loop.</summary>
+        private bool Unseen(int g, IReadOnlyList<WalkerPose> poses)
+        {
+            for (int m = 0; m < _routes[g].Size; m++)
+            {
+                int i = _first[g] + m;
+                if (_inView[i] || poses[i].Clip != WalkerClip.Locomotion || poses[i].Speed < 0.2f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void Discard(int g)
+        {
+            var next = _next[g];
+            if (next == null)
+            {
+                return;
+            }
+
+            foreach (var body in next)
+            {
+                if (body != null)
+                {
+                    Destroy(body.Root.gameObject);
+                }
+            }
+
+            _next[g] = null;
+            _nextFamily[g] = -1;
+        }
+
+        /// <summary>
+        /// Shows family <paramref name="family"/> on group <paramref name="group"/> now, wherever it is (for the review
+        /// captures and tests; the street itself changes families only out of view, <see cref="Recast"/>).
+        /// </summary>
+        public void ShowFamily(int group, int family)
+        {
+            var route = _routes[group];
+            Discard(group);
+            var poses = Clock.Poses;
+            for (int m = 0; m < route.Size; m++)
+            {
+                int i = _first[group] + m;
+                var old = _bodies[i];
+                var body = Make(CrowdCasting.Look(route, family, m));
+                body.Root.SetPositionAndRotation(old.Root.position, old.Root.rotation);
+                _bodies[i] = body;
+                Destroy(old.Root.gameObject);
+                body.Animate(_clock[i], poses[i], 0f);
+            }
+
+            _shown[group] = family;
+            _castLap[group] = Clock.Laps(group); // held until the group's next lap
+            FamilyChanged?.Invoke(group, family);
         }
     }
 }

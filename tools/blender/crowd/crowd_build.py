@@ -29,11 +29,22 @@ for sub in ("style", "pip", "chars", "export", "crowd"):
 import anatomy as an  # noqa: E402
 import costume as co  # noqa: E402
 import pip_model as pm  # noqa: E402
+import crowd_kit as kit  # noqa: E402
 from crowd_kit import PAL, SKIN, HAIR  # noqa: E402
 
-# per body: the face layout in head radii (eye centre x / z, eye half-size x / z)
+# per body: the face layout in head radii (eye centre x / z, eye half-size x / z); the older child's sits between
 FACE = {True: dict(eye_x=0.37, eye_z=-0.1, eye_rx=0.165, eye_rz=0.2),
-        False: dict(eye_x=0.34, eye_z=0.0, eye_rx=0.135, eye_rz=0.165)}
+        False: dict(eye_x=0.34, eye_z=0.0, eye_rx=0.135, eye_rz=0.165),
+        "older": dict(eye_x=0.355, eye_z=-0.06, eye_rx=0.152, eye_rz=0.186)}
+
+# The older child (kit v2): about 10-12, 5 heads, between Bea's (1.34 m, 4.75) and June's (1.5 m, 5.3) proportions.
+# The height is chosen so its Walk, at a whole 31 frames a cycle, keeps the small child's ground speed (1.167 m/s:
+# crowd_anims scales the walk's speed with hip height), so a big and a small sibling walk at the group's pace.
+OLDER_H = 1.357
+
+
+def face_of(P):
+    return FACE["older"] if getattr(P, "older", False) else FACE[P.child]
 LID_DEPTH = 0.1
 
 
@@ -46,13 +57,32 @@ def GHOST_HEM(P):
     return P.z["wrist"] + 0.012 * P.h  # lids hide this far (head radii) inside the skull; the Blink bone brings them out
 
 
+def ghost_profile(P):
+    """The sheet ghost's lathe profile (radius x, height, y scale), crown to hem."""
+    r, hc, z = P.head_r, P.head_c, P.z
+    top = hc.z + r * 1.1
+    hem = GHOST_HEM(P)
+    return [(0.03 * r, top, 1.0), (0.6 * r, top - 0.18 * r, 1.0), (1.0 * r, hc.z + 0.42 * r, 0.98),
+            (1.14 * r, hc.z - 0.1 * r, 0.96), (1.12 * r, hc.z - 0.72 * r, 0.92),
+            (P.shoulder_x * 1.45, z["shoulder"] + 0.004 * P.h, 0.84), (P.torso * 2.05, z["chest"], 0.84),
+            (P.torso * 2.45, z["waist"], 0.86), (P.torso * 2.75, z["hip"] + 0.02 * P.h, 0.88),
+            (P.torso * 2.95, hem, 0.9)]
+
+
 def proportions(body):
-    if body == "CrowdChild":
+    k = kit.kind(body)
+    if k == "child":
         return an.Proportions(h=1.05, child=True, heads=4.5)
+    if k == "older":
+        P = an.Proportions(h=OLDER_H, child=True, heads=5.0, build=0.96)
+        P.older = True
+        return P
     return an.Proportions(h=1.70, child=False, heads=6.0, build=0.98, neck=1.3)
 
 
 def hand_size(P):
+    if getattr(P, "older", False):
+        return 1.08
     return 1.15 if P.child else 1.0
 
 
@@ -82,7 +112,11 @@ class Builder:
             return co.striped(c.knit(PAL["plum"]), PAL["orange"], 0.16)
         # the west lane's people (crowd_kit.NEIGHBOUR_WEST_PARTS)
         if key == "candy_stripe":  # Mrs. Halloran's party jumper: candy with orange bands
+            if kit.kind(self.body) == "older":  # the Penn twin's tights: candy and plum, like the twins' scarves
+                return co.striped(c.knit(PAL["candy"]), PAL["plum"], 0.06)
             return co.striped(c.knit(PAL["candy"]), PAL["orange"], 0.16)
+        if key == "bee_stripe":  # a bumblebee jumper: candy with soft ink bands
+            return co.striped(c.knit(PAL["candy"]), PAL["ink_soft"], 0.11)
         if key.endswith("_knit") and key[:-5] in PAL:
             return c.knit(PAL[key[:-5]])
         return c.felt(PAL[key])
@@ -91,7 +125,7 @@ class Builder:
         return self.craft.smooth(SKIN[tone][0], 0.55, subsurface=0.2)
 
     # --- body -------------------------------------------------------------------------------------------
-    def body_part(self, name, top, legs, print=None, cuff=None):
+    def body_part(self, name, top, legs, print=None, cuff=None, belly=None):
         P = self.P
         z = P.z
         reach = P.hip_x * 2.5
@@ -176,7 +210,7 @@ class Builder:
         head = pm.new_mesh_object(name + "_Skull", bm, skin)
         out = [(head, "head", 520)]
         cast = an.probe(head)
-        F = FACE[P.child]
+        F = face_of(P)
         for s in (1, -1):
             ear = pm.ellipsoid(name + "_Ear", skin, hc + Vector((s * r * 0.97, 0.03 * r, -0.12 * r)),
                                (0.1 * r, 0.07 * r, 0.19 * r), segments=10, rings=8, subsurf=0)
@@ -226,6 +260,30 @@ class Builder:
                 out.append((pm.ellipsoid(name + "Puff", mat, on(s * 1.25, 0.75, 1.12), (0.42 * r, 0.4 * r, 0.42 * r),
                                          segments=14, rings=10, subsurf=0), "head", 160))
             return out
+        if style == "braids":  # two plaits from behind the ears, hanging down the back over the shoulder blades
+            obj, on = co.cap(name, mat, P, radii=(1.05, 1.09, 1.05), offset=(0, 0.04, 0.07), fringe_z=0.5,
+                             length_z=-0.5, face_half=62, thickness=0.09, segments=32)
+            out = [(obj, "head", 300)]
+            tie = self.felt("berry")
+            for s in (1, -1):
+                top = on(math.pi - s * 0.9, -0.35, 1.0)
+                for k in range(5):
+                    t = k / 4
+                    c = top + Vector((s * 0.15 * r * t, 0.42 * r * t, -1.55 * r * t))
+                    out.append((pm.ellipsoid(name + "Plait", mat, c, (0.2 * r, 0.18 * r, 0.27 * r), segments=10,
+                                             rings=6, subsurf=0), "hood", 30))
+                end = top + Vector((s * 0.16 * r, 0.47 * r, -1.75 * r))
+                out.append((pm.ellipsoid(name + "Tie", tie, end, (0.14 * r, 0.13 * r, 0.1 * r), segments=10, rings=6,
+                                         subsurf=0), "hood", 24))
+                out.append((pm.ellipsoid(name + "Tuft", mat, end + Vector((0, 0, -0.16 * r)),
+                                         (0.12 * r, 0.11 * r, 0.16 * r), segments=10, rings=6, subsurf=0), "hood", 24))
+            return out
+        if style == "flat":  # a felt flat-top: a short cap and a squared crown
+            obj, on = co.cap(name, mat, P, radii=(1.06, 1.09, 1.02), offset=(0, 0.04, 0.08), fringe_z=0.55,
+                             length_z=-0.25, face_half=62, thickness=0.09, segments=32)
+            top = pm.ellipsoid(name + "Top", mat, P.head_c + Vector((0, 0.04 * r, 0.92 * r)), (1.0 * r, 1.04 * r, 0.36 * r),
+                               segments=16, rings=8, subsurf=0)
+            return [(obj, "head", 320), (top, "head", 160)]
         if style == "bun":
             obj, on = co.cap(name, mat, P, radii=(1.06, 1.1, 1.06), offset=(0, 0.04, 0.07), fringe_z=0.5,
                              length_z=-0.45, face_half=60, thickness=0.1, segments=32)
@@ -239,9 +297,14 @@ class Builder:
         return [(obj, "head", 340)]
 
     # --- head pieces ------------------------------------------------------------------------------------
-    def hood(self, name, colour, ears=False, collar=None, skull=False):
+    def hood(self, name, colour, ears=False, collar=None, skull=False, eyes=None, crown=False, inner=None,
+             ear_colour=None, spikes=None, horns=None):
         """A felt hood. `skull`: the skeleton's (crowd_paint prints a bone skull dome on it); `collar`: a felt
-        ribbon round its lower edge (painted) tied in a bow at the nape (modelled), so the cat reads from behind."""
+        ribbon round its lower edge (painted) tied in a bow at the nape (modelled), so the cat reads from behind.
+        Kit v2: `ears` True (pointed cat ears) or "round" (a bear's or panda's, `ear_colour`, lined with `inner`);
+        `eyes` "spider" (six felt eyes over the brow) or "frog" (two big eyes on top) with a little paper `crown`
+        (the frog prince); `spikes` a crest of felt spikes from the brow over the top and down the back of the neck,
+        `horns` two small felt horns (Theo's dragon)."""
         P = self.P
         r = P.head_r
         mat = self.felt(colour)
@@ -249,9 +312,58 @@ class Builder:
                          length_z=HOOD["length_z"], face_half=HOOD["face_half"], thickness=0.08, fall=0.92,
                          segments=32)
         out = [(obj, "hood", 560)]
+        hc = P.head_c
         if collar:
             out += self.bow(name + "Bow", self.felt(collar), on)
-        if ears:
+        if ears == "round":
+            outer = self.felt(ear_colour or colour)
+            lining = self.felt(inner or "plum")
+            for s in (1, -1):
+                base = on(s * 0.82, 0.8, 1.02)
+                tilt = (-s * 0.55, 0.0, 0.0)
+                out.append((pm.ellipsoid(name + "Ear", outer, base, (0.5 * r, 0.19 * r, 0.47 * r),
+                                         rotation=(0.0, -s * 0.45, 0.0), segments=14, rings=8, subsurf=0), "head", 90))
+                out.append((pm.ellipsoid(name + "EarIn", lining, base + Vector((s * 0.02 * r, -0.12 * r, -0.03 * r)),
+                                         (0.31 * r, 0.08 * r, 0.29 * r), rotation=(0.0, -s * 0.45, 0.0), segments=12,
+                                         rings=6, subsurf=0), "head", 50))
+                _ = tilt
+        if eyes == "spider":  # six felt eyes over the brow, candy with ink pupils (two big, four small)
+            dot = self.felt("candy")
+            pupil = self.felt("ink")
+            for lon, el, k in ((0.2, 0.62, 1.0), (-0.2, 0.62, 1.0), (0.48, 0.78, 0.7), (-0.48, 0.78, 0.7),
+                               (0.15, 0.95, 0.62), (-0.15, 0.95, 0.62)):
+                c = on(lon, el, 1.0)
+                n = (c - hc).normalized()
+                out.append((pm.ellipsoid(name + "Eye", dot, c, (0.15 * r * k,) * 3, segments=10, rings=6, subsurf=0),
+                            "head", 40))
+                out.append((pm.ellipsoid(name + "Pupil", pupil, c + n * 0.11 * r * k, (0.075 * r * k,) * 3, segments=8,
+                                         rings=5, subsurf=0), "head", 24))
+        if eyes == "frog":  # two big felt eyes on the top front of the hood, ink pupils, a white glint
+            white = self.felt("white")
+            pupil = self.felt("ink")
+            for s in (1, -1):
+                c = on(s * 0.42, 0.98, 1.08)
+                out.append((pm.ellipsoid(name + "Eye", white, c, (0.32 * r, 0.3 * r, 0.3 * r), segments=14, rings=8,
+                                         subsurf=0), "head", 90))
+                out.append((pm.ellipsoid(name + "Pupil", pupil, c + Vector((0, -0.24 * r, 0.04 * r)),
+                                         (0.14 * r, 0.09 * r, 0.16 * r), segments=10, rings=6, subsurf=0), "head", 36))
+            if crown:  # a little paper crown between and behind the eyes
+                out += self.mini_crown(name + "Crown", on(math.pi, 1.35, 1.0), 0.42 * r)
+        if spikes:  # a crest of soft felt spikes along the hood's middle, brow to nape
+            fin = self.felt(spikes)
+            pts = [(0.0, el) for el in (1.05, 1.32)] + [(math.pi, el) for el in (1.3, 0.98, 0.62, 0.22, -0.18)]
+            sizes = (0.62, 0.86, 0.95, 0.9, 0.78, 0.66, 0.52)
+            for (lon, el), k in zip(pts, sizes):
+                base = on(lon, el, 0.97)
+                n = (base - (hc + Vector((0, 0.05 * r, 0.05 * r)))).normalized()
+                out.append((self.spike(name + "Spike", fin, base, n, 0.27 * r * k, 0.62 * r * k), "head", 40))
+        if horns:
+            horn = self.felt(horns)
+            for s in (1, -1):
+                base = on(s * 0.62, 0.92, 0.97)
+                n = (Vector((s * 0.45, 0.25, 1.0))).normalized()
+                out.append((self.spike(name + "Horn", horn, base, n, 0.1 * r, 0.34 * r, round_=True), "head", 40))
+        if ears is True:
             inner = self.felt("plum")
             for s in (1, -1):
                 base = on(s * 0.66, 0.72, 0.96)
@@ -284,8 +396,9 @@ class Builder:
                             segments=10, rings=6, subsurf=0)
         return out + [(knot, "hood", 40)]
 
-    def ears_band(self, name, colour):
-        """A headband with felt cat ears (grown-up): over the hair, ear to ear."""
+    def ears_band(self, name, colour, round=False, inner=None):
+        """A headband with felt cat ears (grown-up): over the hair, ear to ear. `round`: a teddy bear's round ears
+        lined with `inner` (kit v2)."""
         P = self.P
         r, hc = P.head_r, P.head_c
         mat = self.felt(colour)
@@ -296,6 +409,17 @@ class Builder:
         band = pm.curve_tube(name + "Band", mat, pts, 0.07 * r, taper=(1, 1), resolution=4)
         band.data.bevel_resolution = 1
         out = [(band, "head", 160)]
+        if round:
+            lining = self.felt(inner or "plum")
+            for s in (1, -1):
+                a = math.radians(s * 40)
+                base = hc + Vector((math.sin(a) * r * 1.16, 0.1 * r, math.cos(a) * r * 1.2 + 0.3 * r))
+                out.append((pm.ellipsoid(name + "Ear", mat, base, (0.48 * r, 0.17 * r, 0.45 * r),
+                                         rotation=(0.0, -s * 0.5, 0.0), segments=14, rings=8, subsurf=0), "head", 90))
+                out.append((pm.ellipsoid(name + "EarIn", lining, base + Vector((s * 0.01 * r, -0.1 * r, -0.03 * r)),
+                                         (0.3 * r, 0.08 * r, 0.28 * r), rotation=(0.0, -s * 0.5, 0.0), segments=12,
+                                         rings=6, subsurf=0), "head", 50))
+            return out
         inner = self.felt("plum")
         for s in (1, -1):
             a = math.radians(s * 38)
@@ -346,18 +470,11 @@ class Builder:
         return [(obj, "head", 260)]
 
     # --- costumes -------------------------------------------------------------------------------------------
-    def ghost_sheet(self, name):
+    def ghost_sheet(self, name, face=None):
         """A bone-white sheet over the whole child down to the wrists, eye holes painted on, a scalloped hem
-        with a running stitch; the arms stay under it and the hands peek out below."""
-        P = self.P
-        r, hc, z = P.head_r, P.head_c, P.z
-        top = hc.z + r * 1.1
-        hem = GHOST_HEM(P)
-        prof = [(0.03 * r, top, 1.0), (0.6 * r, top - 0.18 * r, 1.0), (1.0 * r, hc.z + 0.42 * r, 0.98),
-                (1.14 * r, hc.z - 0.1 * r, 0.96), (1.12 * r, hc.z - 0.72 * r, 0.92),
-                (P.shoulder_x * 1.45, z["shoulder"] + 0.004 * P.h, 0.84), (P.torso * 2.05, z["chest"], 0.84),
-                (P.torso * 2.45, z["waist"], 0.86), (P.torso * 2.75, z["hip"] + 0.02 * P.h, 0.88),
-                (P.torso * 2.95, hem, 0.9)]
+        with a running stitch; the arms stay under it and the hands peek out below. `face` "drawn": a friendly face
+        drawn on with a marker instead of eye holes (the Penn twin's, crowd_paint)."""
+        prof = ghost_profile(self.P)
         obj = co.ell_lathe(name, self.craft.felt(PAL["white"]), prof, segments=40, thickness=0.006,
                            hem=lambda t: 0.018 * math.cos(2 * math.pi * 8 * t) - 0.008, folds=8, fold_depth=0.06)
         obj.modifiers["Smooth"].levels = 1
@@ -437,7 +554,7 @@ class Builder:
             poly.material_index = 0 if c > b1 else 1 if c > b2 else 2
         return [(obj, "skirt", 1100)]
 
-    def tunic(self, name, colour, trim, length, flare, belt=None, ermine=False):
+    def tunic(self, name, colour, trim, length, flare, belt=None, ermine=False, patches=False):
         """A felt tunic from the shoulders: `length` of the hip-to-knee span below the hips, `flare` x hips."""
         P = self.P
         z = P.z
@@ -473,9 +590,41 @@ class Builder:
                 Vector((0.04 * k, y0 + 0.2 * k, z0 - 0.1 * k)), Vector((0.07 * k, y0 + 0.27 * k, z0 + 0.01 * k)),
                 Vector((0.08 * k, y0 + 0.28 * k, z0 + 0.1 * k))]
 
-    def tail(self, name, colour, tip, tip_scale=1.0):
+    def dragon_points(self):
+        """Theo's dragon tail (kit v2): thick at the lower back, sweeping down and back to a point a hand above the
+        ground (it swings in every clip on Tail_1 / Tail_2, which follow this curve on the CrowdChildV2 body)."""
+        P = self.P
+        z = P.z
+        y0 = P.torso * 0.78
+        z0 = z["pelvis"] - 0.03 * P.h
+        return [Vector((0, y0 - 0.012, z0)), Vector((0.0, y0 + 0.09, z0 - 0.1)), Vector((0.012, y0 + 0.2, z0 - 0.2)),
+                Vector((0.03, y0 + 0.31, z0 - 0.25)), Vector((0.045, y0 + 0.41, z0 - 0.26))]
+
+    def tail(self, name, colour, tip, tip_scale=1.0, curve=None, spikes=None):
         P = self.P
         k = P.h / 1.05 if P.child else 1.2
+        if curve == "dragon":
+            pts = self.dragon_points()
+            body = pm.curve_tube(name, self.felt(colour), pts, 0.052, taper=(1.0, 0.3), resolution=8)
+            body.data.bevel_resolution = 2
+            out = [(body, "tail", 420)]
+            end_dir = (pts[-1] - pts[-2]).normalized()
+            out.append((self.spike(name + "Tip", self.felt(tip), pts[-1] - end_dir * 0.01, end_dir, 0.02, 0.07,
+                                   round_=True), "tail", 40))
+            if spikes:
+                fin = self.felt(spikes)
+                for t, size in ((0.12, 0.9), (0.32, 1.0), (0.52, 0.85), (0.72, 0.65)):
+                    seg = min(3, int(t * 4))
+                    f = t * 4 - seg
+                    c = pts[seg].lerp(pts[seg + 1], f)
+                    d = (pts[seg + 1] - pts[seg]).normalized()
+                    up = Vector((0, 0, 1)) - d * d.z
+                    up.normalize()
+                    rad = 0.052 * (1.0 - 0.7 * t)
+                    out.append((self.spike(name + "Spike", fin, c + up * rad * 0.7, up, 0.034 * size, 0.07 * size),
+                                "tail", 36))
+            self.info["tail"] = [p.copy() for p in pts]
+            return out
         pts = self.tail_points()
         tube = pm.curve_tube(name, self.felt(colour), pts, 0.021 * k, taper=(1.0, 0.85), resolution=8)
         tube.data.bevel_resolution = 2
@@ -580,8 +729,9 @@ class Builder:
                     bpy.data.objects.remove(o, do_unlink=True)
         return out
 
-    def beanie(self, name, colour, band):
-        """A knitted bobble beanie with a turned-up band, over the hair."""
+    def beanie(self, name, colour, band, spikes=None):
+        """A knitted bobble beanie with a turned-up band, over the hair. `spikes`: three soft felt spikes over the
+        crown instead of the bobble (Theo's dad matches his little dragon, kit v2)."""
         P = self.P
         r, hc = P.head_r, P.head_c
         knit = self.craft.knit(PAL[colour])
@@ -591,6 +741,16 @@ class Builder:
         rim = math.sqrt(1 - edge * edge)
         brim = pm.torus(name + "Band", self.craft.knit(PAL[band]), hc + Vector((0, 0.04 * r, 0.36 * r)), 1.13 * rim * r,
                         0.14 * r, segments=32, sides=10, squash=1.25)
+        if spikes:
+            fin = self.felt(spikes)
+            out = [(obj, "head", 420), (brim, "head", 200)]
+            centre = hc + Vector((0, 0.04 * r, 0.08 * r))
+            for k, a in enumerate((-0.55, 0.05, 0.65)):  # front of the crown to the back, along the middle
+                d = Vector((0.0, math.sin(a), math.cos(a)))
+                base = centre + d * 1.28 * r
+                size = (0.8, 1.0, 0.85)[k]
+                out.append((self.spike(name + "Spike", fin, base, d, 0.38 * r * size, 0.9 * r * size), "head", 44))
+            return out
         bobble = pm.ellipsoid(name + "Bobble", self.craft.felt(PAL[band]), hc + Vector((0, 0.04 * r, 1.48 * r)),
                               (0.3 * r, 0.3 * r, 0.27 * r), segments=14, rings=10, subsurf=0)
         return [(obj, "head", 420), (brim, "head", 200), (bobble, "head", 120)]
@@ -702,6 +862,275 @@ class Builder:
         hoop.data.bevel_resolution = 1
         return [(body, ("bone", "Pail"), 300), (lip, ("bone", "Pail"), 96), (sweets, ("bone", "Pail"), 120),
                 (hoop, ("bone", "Pail"), 90)]
+
+    # --- kit v2 (crowd_kit.V2_BODIES): small shapes ------------------------------------------------------------
+    def spike(self, name, mat, base, normal, radius, height, round_=False):
+        """A soft felt spike (a cone with a bevelled tip) standing on `base` along `normal`; flattened side to side
+        into a fin unless `round_` (a horn)."""
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=radius, radius2=radius * 0.12, depth=height,
+                              matrix=Matrix.Translation((0, 0, height * 0.5)))
+        rot = Vector(normal).normalized().to_track_quat("Z", "Y").to_matrix()
+        for v in bm.verts:
+            local = Vector((v.co.x * (1.0 if round_ else 0.42), v.co.y, v.co.z - 0.12 * height))
+            v.co = rot @ local + Vector(base)
+        obj = pm.new_mesh_object(name, bm, mat)
+        obj.modifiers.new("Smooth", "SUBSURF").levels = 1
+        return obj
+
+    def mini_crown(self, name, centre, R):
+        """A little five-point paper crown (the frog prince's), standing on `centre`."""
+        mat = self.craft.paper(PAL["candy"])
+        bm = bmesh.new()
+        n = 40
+        low, high = [], []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            k = abs(math.sin(5 * a / 2))
+            peak = R * 0.55 + R * 0.6 * (1 - k) ** 1.6
+            p = Vector((math.cos(a) * R, math.sin(a) * R, 0))
+            low.append(bm.verts.new(Vector(centre) + p + Vector((0, 0, -0.1 * R))))
+            high.append(bm.verts.new(Vector(centre) + p * 1.08 + Vector((0, 0, peak))))
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((low[i], low[j], high[j], high[i]))
+        obj = pm.new_mesh_object(name, bm, mat)
+        obj.modifiers.new("Thick", "SOLIDIFY").thickness = 0.003
+        return [(obj, "head", 160)]
+
+    def antennae(self, name, colour, ball):
+        """A headband with two springy felt antennae ending in pompoms (the bumblebee's), over the hair."""
+        P = self.P
+        r, hc = P.head_r, P.head_c
+        mat = self.felt(colour)
+        pts = []
+        for i in range(9):
+            a = math.radians(-100 + 200 * i / 8)
+            pts.append(hc + Vector((math.sin(a) * r * 1.13, 0.06 * r, math.cos(a) * r * 1.16 + 0.06 * r)))
+        band = pm.curve_tube(name + "Band", mat, pts, 0.07 * r, taper=(1, 1), resolution=4)
+        band.data.bevel_resolution = 1
+        out = [(band, "head", 160)]
+        pom = self.felt(ball)
+        for s in (1, -1):
+            a = math.radians(s * 24)
+            base = hc + Vector((math.sin(a) * r * 1.14, 0.06 * r, math.cos(a) * r * 1.17 + 0.06 * r))
+            stalk = [base, base + Vector((s * 0.12 * r, -0.04 * r, 0.42 * r)), base + Vector((s * 0.34 * r, -0.12 * r, 0.8 * r)),
+                     base + Vector((s * 0.5 * r, -0.2 * r, 1.0 * r))]
+            tube = pm.curve_tube(name + "Stalk", self.felt("ink"), stalk, 0.035 * r, taper=(1, 0.8), resolution=4)
+            tube.data.bevel_resolution = 1
+            out.append((tube, "head", 60))
+            out.append((pm.ellipsoid(name + "Pom", pom, stalk[-1] + Vector((s * 0.04 * r, -0.03 * r, 0.06 * r)),
+                                     (0.17 * r,) * 3, segments=12, rings=8, subsurf=0), "head", 70))
+        return out
+
+    def _body_probe(self):
+        """A plain copy of this body's skin (an.body) to measure against; built once and hidden."""
+        if "probe" not in self.info:
+            obj = an.body("_Probe", self.P, [self.felt("ink")], lambda c: 0)
+            self.info["probe"] = an.probe(obj)
+            self.info["probe_obj"] = obj
+        return self.info["probe"]
+
+    def _ring_around(self, z, pad, over_sheet=False, n=24):
+        """Points round the neck (or the ghost sheet's neck) at height z, `pad` out from the surface."""
+        P = self.P
+        pts = []
+        if over_sheet:
+            prof = ghost_profile(P)
+            for (ra, za, ya), (rb, zb, yb) in zip(prof, prof[1:]):
+                if zb <= z <= za:
+                    t = (za - z) / (za - zb)
+                    rx, ys = ra + (rb - ra) * t, ya + (yb - ya) * t
+                    break
+            else:
+                raise RuntimeError("no sheet ring at that height")
+            for i in range(n):
+                a = 2 * math.pi * i / n
+                pts.append(Vector(((rx + pad) * math.cos(a), (rx * ys + pad) * math.sin(a), z)))
+            return pts
+        # round the neck just outside it, resting on the slope of the shoulders: drop onto the body from above
+        cast = self._body_probe()
+        rn = P.limb * 0.68 * P.neck + pad * 1.1
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            d = Vector((math.cos(a), math.sin(a) * 1.08, 0))
+            hit = cast(d * rn + Vector((0, 0.004, P.head_c.z)), (0, 0, -1))
+            zz = max(min(hit[0].z, z), z - 0.012 * P.h) if hit else z  # under the chin the drop finds the chest
+            pts.append(d * rn + Vector((0, 0.004, zz + pad * 0.85)))
+        return pts
+
+    def scarf(self, name, colour, stripe, over=None):
+        """A knitted striped scarf (the Penns'): wrapped round the neck, knotted at the back with two striped ends
+        hanging down the back, so the family reads together from behind. `over` "sheet": round the ghost sheet's
+        neck."""
+        P = self.P
+        z = P.z
+        r = P.head_r
+        k = P.h / 1.05 if P.child else P.h / 1.2
+        sheet = over == "sheet"
+        zr = (P.head_c.z - 0.86 * r) if sheet else (z["neck"] - 0.004 * P.h)
+        tube_r = 0.022 * k
+        ring = self._ring_around(zr, tube_r * 0.85, sheet)
+        plain = self.craft.knit(PAL[colour])
+        bands = co.striped(self.craft.knit(PAL[colour]), PAL[stripe], 0.05 * k)
+        wrap = pm.curve_tube(name, plain, ring, tube_r, taper=(1, 1), resolution=3, cyclic=True)
+        wrap.data.bevel_resolution = 2
+        out = [(wrap, ("bone", "Chest"), 260)]
+        back = max(ring, key=lambda p: p.y)
+        knot = pm.ellipsoid(name + "Knot", plain, back + Vector((0.01 * k, 0.012 * k, -0.004 * k)),
+                            (0.034 * k, 0.026 * k, 0.03 * k), segments=12, rings=8, subsurf=0)
+        out.append((knot, ("bone", "Chest"), 60))
+        # the two ends: flat knitted strips down the back, a little apart, each with a fringe of three tassels
+        drop = 0.3 * k if not sheet else 0.26 * k
+        for s, length in ((1, 1.0), (-1, 0.82)):
+            top = back + Vector((s * 0.018 * k, 0.02 * k, -0.01 * k))
+            bm = bmesh.new()
+            rows = 6
+            half = 0.024 * k
+            grid = []
+            for i in range(rows + 1):
+                t = i / rows
+                c = top + Vector((s * 0.03 * k * t, (0.02 + 0.03 * t) * k * (1.6 if sheet else 1.0), -drop * length * t))
+                grid.append((bm.verts.new(c + Vector((-half, 0, 0))), bm.verts.new(c + Vector((half, 0, 0)))))
+            for a_, b_ in zip(grid, grid[1:]):
+                bm.faces.new((a_[0], a_[1], b_[1], b_[0]))
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+            end = pm.new_mesh_object(name + "End", bm, bands)
+            end.modifiers.new("Thick", "SOLIDIFY").thickness = 0.008 * k
+            out.append((end, ("bone", "Chest"), 70))
+            foot = top + Vector((s * 0.03 * k, (0.05 * k) * (1.6 if sheet else 1.0), -drop * length))
+            for j in (-1, 0, 1):
+                out.append((pm.ellipsoid(name + "Tassel", self.craft.knit(PAL[stripe]),
+                                         foot + Vector((j * 0.016 * k, 0, -0.012 * k)), (0.007 * k, 0.007 * k, 0.016 * k),
+                                         segments=6, rings=4, subsurf=0), ("bone", "Chest"), 16))
+        return out
+
+    # --- kit v2: costumes ------------------------------------------------------------------------------------
+    def bee_tunic(self, name):
+        """A round felt bumblebee from the shoulders to the top of the legs, in candy and soft-ink bands all the way
+        round (the back reads as a bee at night), with a little felt stinger behind."""
+        P = self.P
+        z = P.z
+        bottom = z["hip"] - 0.2 * (z["hip"] - z["knee"])
+        top = z["neck"] + 0.006 * P.h
+        prof = [(P.limb * 0.9, top, 0.9), (P.shoulder_x * 1.02, z["shoulder"] - 0.004 * P.h, 0.8),
+                (P.torso * 1.6, z["chest"] - 0.02 * P.h, 0.86), (P.torso * 1.95, z["waist"] - 0.01 * P.h, 0.9),
+                (P.torso * 1.95, z["hip"] + 0.015 * P.h, 0.9), (P.torso * 1.7, bottom, 0.9)]
+        mats = [self.craft.felt(PAL["ink_soft"]), self.craft.felt(PAL["candy"])]
+        obj = co.ell_lathe(name, mats[0], prof, segments=40, thickness=0.006, hem=lambda t: -0.003)
+        obj.modifiers["Smooth"].levels = 1
+        obj.data.materials.append(mats[1])
+        span = top - bottom
+        for poly in obj.data.polygons:
+            band = int((top - poly.center.z) / span * 5.0)
+            poly.material_index = 1 if band in (1, 3) else 0
+        sting = self.spike(name + "Sting", self.felt("ink"), Vector((0, P.torso * 1.45, bottom + 0.03 * P.h)),
+                           Vector((0, 0.8, -0.6)), 0.018 * P.h, 0.06 * P.h, round_=True)
+        return [(obj, "skirt", 1100), (sting, ("bone", "Hips"), 40)]
+
+    def spider_legs(self, name, colour, tip):
+        """Four soft stuffed spider legs sewn to the upper back, two a side, rising up and out and bending down at
+        a felt knee, with pompom feet: a friendly spider from behind, held clear of the swinging arms."""
+        P = self.P
+        z = P.z
+        k = P.h / 1.05 if P.child else P.h / 1.25
+        sx = P.shoulder_x
+        yb = P.torso * 0.72
+        mat = self.felt(colour)
+        pom = self.felt(tip)
+        out = []
+        for s in (1, -1):
+            for lvl, (z0, rise, reach, drop) in enumerate(((z["shoulder"] - 0.01 * P.h, 0.16, 2.35, 0.08),
+                                                           (z["chest"] - 0.005 * P.h, 0.1, 2.1, 0.2))):
+                base = Vector((s * 0.35 * sx, yb, z0))
+                knee = Vector((s * sx * (reach - 0.55), yb + (0.16 + 0.05 * lvl) * k, z0 + rise * k))
+                foot = Vector((s * sx * reach, yb + (0.2 + 0.06 * lvl) * k, z0 + (rise - drop) * k))
+                pts = [base, base.lerp(knee, 0.5) + Vector((0, 0.02 * k, 0.03 * k)), knee, knee.lerp(foot, 0.5), foot]
+                tube = pm.curve_tube(name + "Leg", mat, pts, 0.017 * k, taper=(1, 0.75), resolution=5)
+                tube.data.bevel_resolution = 1
+                out.append((tube, ("bone", "Chest"), 140))
+                out.append((pm.ellipsoid(name + "Foot", pom, foot, (0.022 * k,) * 3, segments=10, rings=6, subsurf=0),
+                            ("bone", "Chest"), 40))
+                out.append((pm.ellipsoid(name + "Knee", pom, knee, (0.017 * k,) * 3, segments=8, rings=6, subsurf=0),
+                            ("bone", "Chest"), 30))
+        return out
+
+    def straw_hat(self, name):
+        """Coach Amara's scarecrow hat: a wide straw brim, a soft dented crown with a berry band and an orange felt
+        patch (painted), and straw tufts poking out under the brim at the sides and the back."""
+        P = self.P
+        r, hc = P.head_r, P.head_c
+        straw = self.craft.knit(PAL["straw"])
+        base = hc.z + 0.42 * r
+        R = 1.12 * r
+        prof = [(0.001, base + 1.08 * r, 1.0), (0.55 * R, base + 1.02 * r, 1.0), (0.9 * R, base + 0.7 * r, 1.0),
+                (R, base + 0.2 * r, 1.0), (R * 1.02, base, 1.0)]
+        crown = co.ell_lathe(name, straw, prof, segments=32, thickness=0.006, folds=6, fold_depth=0.03)
+        crown.modifiers["Smooth"].levels = 1
+        crown.location = (0, 0.05 * r, 0)
+        brim_p = [(R * 1.0, base + 0.01 * r, 1.0), (R * 1.45, base - 0.04 * r, 1.0), (R * 1.82, base - 0.14 * r, 1.0)]
+        brim = co.ell_lathe(name + "Brim", straw, brim_p, segments=40, thickness=0.006, folds=9, fold_depth=0.04)
+        brim.modifiers["Smooth"].levels = 1
+        brim.location = (0, 0.05 * r, 0)
+        band = pm.torus(name + "Band", self.felt("berry"), Vector((0, 0.05 * r, base + 0.12 * r)), R * 1.02, 0.1 * r,
+                        segments=32, sides=6, squash=2.2)
+        out = [(crown, "head", 260), (brim, "head", 260), (band, "head", 80)]
+        tufts = self.felt("straw")
+        for a in (math.radians(d) for d in (0, 35, 65, 90, 115, 145, 180)):  # the sides and the back, never over the eyes
+            d = Vector((math.cos(a), math.sin(a), 0))
+            at = Vector((0, 0.05 * r, base - 0.08 * r)) + d * R * 1.1
+            out.append((self.spike(name + "Straw", tufts, at, d * 0.55 + Vector((0, 0, -1.0)), 0.07 * r, 0.42 * r,
+                                   round_=True), "head", 20))
+        return out
+
+    def straw_vest(self, name):
+        """Coach Amara's scarecrow vest: an open-fronted green felt vest over her plaid shirt with patches (painted)
+        and a rope belt, straw tufts poking out at the hem, the collar and both cuffs, and a coach's whistle on a
+        cord (no bell, no crow)."""
+        P = self.P
+        z = P.z
+        T = P.torso
+        hem = z["hip"] - 0.22 * (z["hip"] - z["knee"])
+        prof = [(P.limb * 1.05, z["neck"] + 0.004 * P.h, 0.9, 30), (P.shoulder_x * 1.05, z["shoulder"] - 0.004 * P.h, 0.8, 34),
+                (T * 1.24, z["chest"], 0.8, 30), (T * 1.18, z["waist"], 0.82, 26), (T * 1.4, z["hip"], 0.84, 24),
+                (T * 1.55, hem, 0.86, 24)]
+        vest = co.ell_lathe(name, self.felt("green_dark"), prof, segments=40, thickness=0.006, folds=6, fold_depth=0.04)
+        vest.modifiers["Smooth"].levels = 1
+        out = [(vest, "skirt", 600)]
+        belt = pm.torus(name + "Belt", self.craft.cardboard(PAL["kraft"]), Vector((0, 0.0, z["waist"] - 0.012 * P.h)),
+                        T * 1.22, 0.012, segments=32, sides=6, squash=0.85)
+        belt.scale = (1.0, 0.84, 1.0)
+        out.append((belt, "skirt", 100))
+        straw = self.felt("straw")
+        for a in (math.radians(d) for d in range(-50, 231, 40)):  # round the hem, not at the open front
+            d = Vector((math.cos(a), math.sin(a), 0))
+            at = Vector((d.x * T * 1.5, d.y * T * 1.5 * 0.86, hem + 0.01 * P.h))
+            out.append((self.spike(name + "Straw", straw, at, d * 0.35 + Vector((0, 0, -1)), 0.012 * P.h, 0.05 * P.h,
+                                   round_=True), "skirt", 26))
+        for s in (1, -1):  # at the cuffs, out of the sleeves over the hands
+            w = P.wrist(s)
+            for j, (dx, dy) in enumerate(((0.0, -0.012), (0.012, 0.008), (-0.012, 0.008))):
+                at = w + Vector((dx + s * 0.004, dy, 0.012))
+                out.append((self.spike(name + "Cuff", straw, at, Vector((s * 0.25, dy * 10, -1.0)), 0.006 * P.h,
+                                       0.032 * P.h, round_=True), "cuff", 16))
+        for a in (math.radians(d) for d in (60, 90, 120)):  # out of the collar at the back of the neck
+            d = Vector((math.cos(a), math.sin(a), 0))
+            at = Vector((d.x * P.limb * 1.2, d.y * P.limb * 1.2, z["neck"] + 0.004 * P.h))
+            out.append((self.spike(name + "Collar", straw, at, d * 0.6 + Vector((0, 0, 0.8)), 0.008 * P.h, 0.035 * P.h,
+                                   round_=True), ("bone", "Chest"), 16))
+        # the whistle on its cord, on the chest
+        wz = z["chest"] + 0.01 * P.h
+        whistle = pm.ellipsoid(name + "Whistle", self.felt("orange"), Vector((0.01, -T * 0.86, wz)), (0.016, 0.012, 0.011),
+                               segments=10, rings=6, subsurf=0)
+        out.append((whistle, ("bone", "Chest"), 30))
+        for s in (1, -1):
+            cord = pm.curve_tube(name + "Cord", self.felt("ink"), [Vector((0.01, -T * 0.86, wz + 0.01)),
+                                                                   Vector((s * 0.03, -T * 0.7, z["chest"] + 0.06 * P.h)),
+                                                                   Vector((s * P.limb * 0.8, -0.01, z["neck"]))],
+                                 0.0025, taper=(1, 1), resolution=4)
+            cord.data.bevel_resolution = 1
+            out.append((cord, ("bone", "Chest"), 20))
+        return out
 
     # --- dispatch --------------------------------------------------------------------------------------------
     def build(self, name, kind, opts):
