@@ -164,7 +164,39 @@ stoop's rail was rebuilt as two side rails; the east yards got more pumpkins and
 
 ## 6. Evidence
 
-(CI run and frames: see below.)
+**CI run 46240866270 (run 254), commit `b16a471`: green**: static checks; EditMode 1094/1094 (new fixtures
+`BackyardsTests` 11, `BackyardsArtImportTests` 6), PlayMode 194/194 (new `BackyardsPlayTests` 5), Visual 36/36 (new
+`BackyardsCaptureTests`). Unity job about 1 h 23 min. Earlier run 252 (`510ee14`) failed two checks, both in the new
+tests, both fixed: the import test read the swing's pivot in the builder's axes (the FBX root carries the Z-up turn, as
+`KeepsakeArtImportTests` notes; the pivot is right: x -2.3, y 3.0), and the route test compared Pip on the shed's sloping
+roof (2.48 m) with its lowest edge (2.25 m); it now reads the roof's height where she lands.
+
+Measured in run 254: every one of the 21 hops lands where Core says (crate 0.64 m, fence caps 1.19–1.23 m, post tops
+2.23 m, the shed roof 2.48 m, the box fort 1.18 m, the bins 1.03 m) with no safe-ground return; Pip walks the ground path
+from the west lane through the alley and all four yard gates to the east lane at (37.99, -10.69) with no fall, the camera's
+boom 3.80 m all through the alley (its full length); the tyre takes one push and swings 20 degrees (the cap), then settles;
+from the east lane 272 of 272 west renderers (lane, alley and west yards) are culled, from the east garden none, from the
+west lane's bend 283 of 283 east renderers; the backyards spawn 351 instances (378 renderers, statically batched), 32 of
+them the backyards' own models; the 19 models weigh 43,217 triangles each once.
+
+Frames (looked at in the game's light; copies in `docs/evidence/living-street/backyards/`):
+
+| Frame | What it shows |
+|---|---|
+| `ci_124_alley_from_lane.jpg` | from the west lane behind Pip: the alley between the saltbox (yellow door, paper cat) and the cedar house, its planters, the festoons of paper lanterns, the garden arch at its end; the skeleton child and her uncle walking by |
+| `ci_124b_alley_inside.jpg` | half way down: flagstones, planters with pumpkins and felt flowers, the festoons and the arch's lantern overhead, the yards beyond (boom 3.80 m) |
+| `ci_125_backyards_overview.jpg` | over Pip's house: the yards behind it, the swing tree, the washing lines, the patch, the shed, the boundary fence and the garden lanterns |
+| `ci_125b_backyards_west.jpg` | over the west yards: the north fence's caps, the patch with its lit jacks, the shed, the first washing line, Pip's house beyond |
+| `ci_126_pip_on_fence.jpg` | Pip on the north fence's cap behind the heart's hedge, the shed ahead, the heart and the owl house's street to the left |
+| `ci_126b_pip_on_post.jpg` | Pip on a washing-line post's top board, the fort, the patch and the boundary fence |
+| `ci_127_tyre_swing.jpg` | the tyre swung away beside Pip after she ran into it; her back door, the moving day's washing, a yard gate |
+| `ci_127b_pip_backyard.jpg` | Pip's backyard from its south end: her lit back door and lamp, the box fort, the curtains, rug and quilt on the line, the tyre swing; the moon and the street's roofs beyond |
+| `ci_128_culling_east_looks_west.jpg` | the culling check from the east lane at the garden gate: the yards behind the heart drawn, the west lane, the alley and the west yards culled (60 m away, behind Pip's house) |
+| `ci_128b_culling_yards_look_west.jpg` | from the east garden: nothing culled, the yards along the strip to Pip's house |
+| `ci_123_culling_west_looks_east.jpg` | the west lane's frame 123, now from the bend: the east lane culled, the heart drawn |
+
+What the game's light shows: the yards are darker than in Blender away from the lanterns, but the caps, the stepping stones,
+the lanterns, the lit jacks and Pip's back door carry them; nothing is brighter than the street's lamps.
 
 ## 7. Weak points and what is left
 
