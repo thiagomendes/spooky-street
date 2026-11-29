@@ -126,8 +126,8 @@ namespace SpookyStreet.Tests.Visual
 
             // 134f: Pip on the path, turned to her porch, her pumpkin glowing on the top step.
             Director.Captions.Clear();
-            pip.Teleport(new Vector3(0.9f, 0.1f, -9.2f));
-            pip.transform.rotation = Quaternion.Euler(0f, 192f, 0f);
+            pip.Teleport(new Vector3(-0.9f, 0.1f, -9.4f));
+            pip.transform.rotation = Quaternion.Euler(0f, 170f, 0f);
             game.CameraRig.Orbit.RequestRecenter();
             yield return Until(() => false, 2.0f);
             Director.Captions.Clear();

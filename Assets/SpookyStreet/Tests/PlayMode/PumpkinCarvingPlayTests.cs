@@ -87,6 +87,27 @@ namespace SpookyStreet.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// Waits until Nana's door is free: a trick-or-treat group may hold it or queue for it (a visit takes a while),
+        /// so the street runs faster meanwhile. Nothing in the carving depends on the clock.
+        /// </summary>
+        private static IEnumerator DoorFree(string door)
+        {
+            Time.timeScale = 4f;
+            float until = Time.realtimeSinceStartup + 60f;
+            while (!Stage.Doors.CanInvite(door) && Time.realtimeSinceStartup < until)
+            {
+                if (Director.Dialogue.IsOpen)
+                {
+                    Director.Dialogue.Skip();
+                }
+
+                yield return null;
+            }
+
+            Time.timeScale = 1f;
+        }
+
         private static float FullSizeWidth(UnityEngine.UI.Text label, string value)
         {
             var settings = label.GetGenerationSettings(Vector2.zero);
@@ -117,9 +138,12 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(Stage.StepPumpkin.Root.gameObject.activeSelf, "no pumpkin on her steps before she carves one");
             Assert.IsNull(Stage.TablePumpkin.Face, "a fresh pumpkin waits on the table");
 
-            yield return Until(() => Stage.Doors.CanInvite(pearl), 30f);
             PlacePipNearTable();
             yield return Wait(0.4f);
+            yield return DoorFree(pearl);
+            Assert.IsTrue(Stage.Doors.CanInvite(pearl), "Nana's door is free (no visit, nobody queued)");
+            yield return null;
+            yield return null;
             Assert.IsTrue(Director.Targets.ExtraActive);
             Assert.AreEqual(Keys.VerbCarve, Director.Targets.VerbKey, "at the table, Carve (not Nana's doorbell)");
             Director.Targets.Interact();
@@ -231,9 +255,10 @@ namespace SpookyStreet.Tests.PlayMode
             StringAssert.Contains("\"pumpkinFace\": \"cheeky\"", File.ReadAllText(NeighbourhoodStore.PathsFor(_directory).Latest));
 
             // Back during a second carving skips to her lit pumpkin (the new face replaces the old one).
-            yield return Until(() => Stage.Doors.CanInvite(pearl), 30f);
             PlacePipNearTable();
             yield return Wait(0.3f);
+            yield return DoorFree(pearl);
+            Assert.IsTrue(Stage.Doors.CanInvite(pearl), "Nana's door is free (no visit, nobody queued)");
             Assert.IsTrue(Stage.OpenCarving());
             screen.FaceButton(PumpkinFace.Sleepy).onClick.Invoke();
             screen.CarveButton.onClick.Invoke();
@@ -246,7 +271,8 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(PumpkinFace.Sleepy, Stage.StepPumpkin.Face);
 
             // Closing the picker carves nothing.
-            yield return Until(() => Stage.Doors.CanInvite(pearl), 30f);
+            yield return DoorFree(pearl);
+            Assert.IsTrue(Stage.Doors.CanInvite(pearl), "Nana's door is free (no visit, nobody queued)");
             Assert.IsTrue(Stage.OpenCarving());
             screen.CloseButton.onClick.Invoke();
             yield return null;

@@ -28,8 +28,8 @@ namespace SpookyStreet.LivingStreet
     {
         /// <summary>The camera while carving: closer, a little higher, swung off Pip's shoulder so the pumpkin shows.</summary>
         public const float CarveDistance = 2.5f;
-        public const float CarvePitch = 24f;
-        public const float CarveYawOffset = -38f;
+        public const float CarvePitch = 28f;
+        public const float CarveYawOffset = -58f;
 
         /// <summary>A carved pumpkin left on the table goes back to a fresh one once Pip is this far away.</summary>
         public const float FreshPumpkinDistance = 9f;
