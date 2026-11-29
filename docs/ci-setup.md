@@ -105,3 +105,7 @@ The repository therefore does those itself:
   - `unsigned-xcode-check`: export + compile on macOS without Apple credentials.
   - `testflight`: export → sign → upload → poll processing. The run summary lists commit,
     version, build number (`<run number>.<attempt>`) and the App Store Connect processing state.
+- **Android APK** (family tablets, by USB): Actions → *Android APK* → *Run workflow*, or a push to `main` whose
+  head commit message contains `[android]`. Signing secrets (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`,
+  `ANDROID_KEY_ALIAS`) live only in the GitHub environment `android`; without them the run signs with a temporary
+  key and warns. Full steps, tablet setup and the Windows install script: `docs/android.md`.

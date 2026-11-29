@@ -61,7 +61,9 @@ namespace SpookyStreet.EditorTools
             NamedBuildTarget named = NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target));
             if (!string.IsNullOrEmpty(args.BundleId))
             {
-                PlayerSettings.SetApplicationIdentifier(named, args.BundleId);
+                // Android takes the iOS bundle id as its package name, with the characters Android forbids replaced.
+                PlayerSettings.SetApplicationIdentifier(named,
+                    target == BuildTarget.Android ? AndroidBuildRules.PackageName(args.BundleId) : args.BundleId);
             }
 
             if (target == BuildTarget.iOS)
@@ -75,6 +77,12 @@ namespace SpookyStreet.EditorTools
             {
                 PlayerSettings.SetScriptingBackend(named, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+                PlayerSettings.Android.bundleVersionCode = AndroidBuildRules.VersionCode(args.BuildNumber);
+                PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)AndroidBuildRules.MinSdk;
+                PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+                EditorUserBuildSettings.buildAppBundle = false; // an APK to sideload by USB, not a Play bundle
+                EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+                ConfigureAndroidSigning();
             }
 
             AppIconBuilder.EnsureIcon();
@@ -96,6 +104,38 @@ namespace SpookyStreet.EditorTools
             BuildReport report = BuildPipeline.BuildPlayer(options);
             WriteReport(report, target, args);
             return report;
+        }
+
+        /// <summary>
+        /// Signs with the keystore CI hands over through environment variables (never command-line arguments, which the
+        /// log prints): <c>SSS_ANDROID_KEYSTORE</c> (path), <c>SSS_ANDROID_KEYSTORE_PASS</c> (store and key password, the
+        /// same for a PKCS12 keystore) and <c>SSS_ANDROID_KEY_ALIAS</c>. Without them Unity signs with its debug key,
+        /// which is only for local builds.
+        /// </summary>
+        private static void ConfigureAndroidSigning()
+        {
+            string keystore = Environment.GetEnvironmentVariable("SSS_ANDROID_KEYSTORE");
+            string pass = Environment.GetEnvironmentVariable("SSS_ANDROID_KEYSTORE_PASS");
+            string alias = Environment.GetEnvironmentVariable("SSS_ANDROID_KEY_ALIAS");
+            if (string.IsNullOrEmpty(keystore))
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                Debug.LogWarning("[BuildCommand] No SSS_ANDROID_KEYSTORE: signing with Unity's debug key (local builds only).");
+                return;
+            }
+
+            if (!File.Exists(keystore) || string.IsNullOrEmpty(pass) || string.IsNullOrEmpty(alias))
+            {
+                throw new InvalidOperationException(
+                    "SSS_ANDROID_KEYSTORE is set, but the file is missing or SSS_ANDROID_KEYSTORE_PASS / SSS_ANDROID_KEY_ALIAS is empty.");
+            }
+
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = keystore;
+            PlayerSettings.Android.keystorePass = pass;
+            PlayerSettings.Android.keyaliasName = alias;
+            PlayerSettings.Android.keyaliasPass = pass;
+            Debug.Log("[BuildCommand] Signing with the keystore from SSS_ANDROID_KEYSTORE (password not logged).");
         }
 
         private static void WriteBuildInfo(BuildArguments args)

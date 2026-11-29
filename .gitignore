@@ -44,6 +44,9 @@ Thumbs.db
 *.p8
 *.ulf
 *.alf
+*.jks
+*.keystore
+/.android-signing/
 fastlane/report.xml
 fastlane/README.md
 /ios/fastlane/report.xml
