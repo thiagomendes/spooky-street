@@ -540,12 +540,15 @@ namespace SpookyStreet.Core.LivingStreet
         {
             var list = new List<Placement>();
             float l = EnvironmentLayout.HedgeLength;
-            // North row (behind the north houses) and south row, from the heart's edge to the east end.
+            // North row (behind the north houses), from the heart's edge to the east end.
             for (float x = EnvironmentLayout.BlockHalfX + l * 0.5f; x - l * 0.5f < EastEndX - 0.5f; x += l)
             {
                 list.Add(Hedge(x, EnvironmentLayout.HedgeLineZ, 0f));
-                list.Add(Hedge(x, EastSouthHedgeZ, 180f));
             }
+
+            // South row, either side of the backyards' garden gate by the Green's corner (BackyardsLayout).
+            WestLaneLayout.HedgeRun(list, EnvironmentLayout.BlockHalfX, BackyardsLayout.GateMinX, EastSouthHedgeZ);
+            WestLaneLayout.HedgeRun(list, BackyardsLayout.GateMaxX, EastEndX, EastSouthHedgeZ);
 
             // East end: 6 m modules from the south row up; the last one overlaps and steps out so it never z-fights.
             float z0 = EastSouthZ;

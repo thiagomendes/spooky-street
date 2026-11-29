@@ -71,13 +71,16 @@ namespace SpookyStreet.LivingStreet
         /// <summary>True when <paramref name="r"/> is one of the lane renderers this component culls.</summary>
         public bool Manages(Renderer r) => r != null && _known.Contains(r) && (_east.Contains(r) || _west.Contains(r));
 
-        /// <summary>Decides from <paramref name="cameraX"/> (tests drive it; the game calls it from LateUpdate).</summary>
-        public void Decide(float cameraX)
+        /// <summary>Decides from a camera on the lane's line at <paramref name="cameraX"/> (tests).</summary>
+        public void Decide(float cameraX) => Decide(cameraX, 0f);
+
+        /// <summary>Decides from the camera's plan position (tests drive it; the game calls it from LateUpdate).</summary>
+        public void Decide(float cameraX, float cameraZ)
         {
             // Parts the crowd kit's factory destroys after spawning (a body's unused parts) leave dead entries.
             _east.RemoveAll(r => r == null);
             _west.RemoveAll(r => r == null);
-            var viewer = StreetSectors.ViewerSector(cameraX, Viewer);
+            var viewer = StreetSectors.ViewerSector(cameraX, cameraZ, Viewer);
             if (viewer == Viewer && _applied)
             {
                 return;
@@ -111,7 +114,7 @@ namespace SpookyStreet.LivingStreet
             var cam = View != null ? View : Camera.main;
             if (cam != null)
             {
-                Decide(cam.transform.position.x);
+                Decide(cam.transform.position.x, cam.transform.position.z);
             }
         }
     }

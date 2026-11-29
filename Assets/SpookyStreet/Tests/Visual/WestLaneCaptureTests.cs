@@ -20,7 +20,7 @@ namespace SpookyStreet.Tests.Visual
     /// house, and the bend's corner). 121_west_bend_steps: at the ramp's foot, the steps climbing to the cider table and
     /// Bramble Row's roofs and washing lines beyond. 121b_cider_table: on the landing, the table and the two Bramble Row
     /// grown-ups chatting. 122_hallorans_treat_handover: Pip rang the party house's bell three times, Mrs. Halloran hands
-    /// her a treat, Mr. Halloran in the doorway. 123_culling_west_looks_east: from the west lane looking back east over
+    /// her a treat, Mr. Halloran in the doorway. 123_culling_west_looks_east: from the west lane's bend looking back east over
     /// the heart, the east lane culled as a whole (counts logged); 123b_culling_heart_looks_east: from the heart, the east
     /// lane drawn again.
     /// </summary>
@@ -246,11 +246,12 @@ namespace SpookyStreet.Tests.Visual
             // 123: the culling check. From the west lane looking back east over the heart, the east lane is culled as a
             // whole; from the heart, it is drawn again.
             var culling = Stage.Culling;
-            Face(new Vector3(-28f, 0.1f, -1.2f), new Vector3(0f, 0f, 0f));
+            // Backyards build: the east lane goes only once the camera is in the west lane's bend.
+            Face(new Vector3(-40f, 0.1f, 1.2f), new Vector3(0f, 0f, 0f));
             yield return Wait(1.0f);
-            var eye = new Vector3(-27f, 3.2f, -1.5f);
+            var eye = new Vector3(-39f, 3.2f, 1.5f);
             Frame(eye, new Vector3(10f, 2.2f, 0f));
-            culling.Decide(eye.x);
+            culling.Decide(eye.x, eye.z);
             Debug.Log($"[WestLaneCaptureTests] culling from the west lane: viewer {culling.Viewer}, east renderers {culling.EastCount}, " +
                       $"west {culling.WestCount}, culled {culling.Culled}");
             Assert.AreEqual(StreetSector.WestLane, culling.Viewer);
@@ -258,7 +259,7 @@ namespace SpookyStreet.Tests.Visual
             yield return Shot("123_culling_west_looks_east");
             eye = new Vector3(-6f, 3.2f, -1.5f);
             Frame(eye, new Vector3(30f, 2.2f, 1f));
-            culling.Decide(eye.x);
+            culling.Decide(eye.x, eye.z);
             Debug.Log($"[WestLaneCaptureTests] culling from the heart: viewer {culling.Viewer}, culled {culling.Culled}");
             Assert.AreEqual(StreetSector.Heart, culling.Viewer);
             Assert.AreEqual(0, culling.Culled, "from the heart both lanes may draw (the frustum leaves out the one behind)");
