@@ -151,7 +151,10 @@ and an `atan2`/`asin` per sky pixel. No device frame time was measured for the G
 
 ## 6. Evidence
 
-**CI run RUN2** (commit `728d667`): RESULT2.
+**CI run 46282480638, commit `728d667`: green**: static checks; EditMode 1117/1117 (new fixtures `GreenTests` 9,
+`SkyShellTests` 7, `GreenArtImportTests` 6, and `SkyDomeTests.TheGamesSkyIsTheShippedDomeWhereTheGreensBulgeDoesNotReach`),
+PlayMode 197/197 (new `GreenPlayTests` 3), Visual 37/37 (new `GreenCaptureTests`). Unity job 1 h 15 min. Frames 130, 131
+and 131b below are from this run, the others from run 46274202660 (the same scene; only those three framings changed).
 
 Earlier run **46274202660** (commit `5b3d59d`): everything compiled; PlayMode 197/197 and Visual 37/37 passed (new
 `GreenPlayTests` 3, `GreenCaptureTests`), EditMode 1115/1117: two of the new import tests measured the wrong part (the whole
@@ -180,7 +183,8 @@ Frames (looked at in the game's light; copies in `docs/evidence/living-street/gr
 |---|---|
 | `ci_129_green_from_lane.jpg` | behind Pip on the east lane: the lantern table's corner, the Green's lights, the board, the gate at the lane's end, the hill and the tree over it |
 | `ci_129b_green_from_heart.jpg` | from the heart's gap: the lane's vista ends on the Green and Hollow Park's tree between the lane's houses |
-| `ci_130_photo_board.jpg` | the painted lantern parade reading as lit paint at night; Pip's face in the cat's hole (dim: no light falls on it) |
+| `ci_130_photo_board.jpg` | close from the path's side: the painted lantern parade reading as lit paint at night; Pip's face in the cat's hole (dim: no light falls on it) |
+| `ci_131_apple_tub.jpg`, `ci_131b_apple_tub_close.jpg` | Pip at the tub's stand on the kneeling mat; close, six apples on the water and the crate of spare apples |
 | `ci_130b_photo_board_back.jpg` | the board's back, legs and sandbags, Pip standing behind the hole |
 | `ci_132_park_gate.jpg` | behind Pip at the shut gate: the lantern on the north pillar, the railings, the hill's curve and the bushes |
 | `ci_132b_hollow_park.jpg` | over the railings: the dark hill, the old tree with red paper leaves against the painted sky and its clouds; no kites, no wheel |
