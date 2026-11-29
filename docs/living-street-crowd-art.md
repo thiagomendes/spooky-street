@@ -542,3 +542,23 @@ What the iterations changed, by looking:
 - Texel density on the v2 atlases is about the slice's (half the cast's); stitches and felt are soft close up.
 - The adult lineup at the gameplay camera is wider than the phone frame in the review sheet (13 grown-ups); the close
   rows show all of them.
+
+### In the game's light (CI run 258, commit `3ac0cc2`; validation run 260 on `7be0697`)
+
+`CrowdKitV2CaptureTests` poses every v2 walker and resident on the north sidewalk with Pip among them (its recipe's
+parts only, its own atlas through `ModelKit`, the glow material for lantern carriers), front and back, then posed
+families walking the sidewalk from the gameplay camera, then the live crowd with v2 families shown on its groups:
+
+| Frame | What it shows |
+|---|---|
+| `crowd-v2/ci_130_v2_small_front.jpg`, `ci_130b_v2_small_back.jpg` | the small children and Theo: from behind the bees' bands, the spiders' legs and webs, the panda, the frogs' eyes and Theo's spiked tail read against the hedge |
+| `crowd-v2/ci_131_v2_older_front.jpg`, `ci_131b_v2_older_back.jpg` | the older children, a head taller than Pip: the Penn twins' scarf ends and the skeleton's back bones, the cat's bow and tail, the robot box |
+| `crowd-v2/ci_132_v2_grownups_front.jpg`, `ci_132b_v2_grownups_back.jpg` | the grown-ups with Amara's hat and braids, the sheet-ghost dad, the patchwork coat, the spider legs, bear ears and antennae |
+| `crowd-v2/ci_133_v2_families_street.jpg` | the gameplay camera behind Pip: the Penns, a bee family, Theo with his dad and two older children with the patchwork giant walking the sidewalk |
+| `crowd-v2/ci_133b_v2_live_crowd.jpg` | the live crowd on the east lane: the Penns' mum and the ghost twin from behind in their scarves, Theo with his dad, the bee family further on |
+| `crowd-v2/ci_114_group_waits_turn.jpg` | (`LivingStreetPlayTests`' frame) later families already walking on their own after the crowd ran forward: Theo with his dad, the older robot and bee with the patchwork giant |
+
+In every frame the attic window is still the brightest thing; the lanterns glow under it; Pip in her bat cape is the
+one the eye finds in the lineups; nothing is magenta and no part is missing. The first run (258) failed one of the new
+import tests on its own guard (it expected 30 shared bones; the skeletons share exactly 28 besides the tail, and all
+28 matched); every other test passed, and the frames above are from that run.
