@@ -120,12 +120,14 @@ namespace SpookyStreet.Tests.Visual
             Assert.IsNotNull(walk);
             GameBootstrap.Instance.Pip.Teleport(new Vector3(30f, 0.1f, -8.5f)); // out of the line's way for the first frame
 
-            // 125: Amara leads the lantern children east along the north sidewalk (seen from ahead of the line).
-            yield return RunUntil(() => walk.Phase == LanternWalkPhase.Walking && walk.LeaderS > 22f, 90f, 6f);
-            yield return Wait(0.3f);
+            // 125: Amara leads the lantern children east along the north sidewalk, between Mr. Fogg's and Nana Pearl's
+            // paths, seen from the lane ahead of her and a little to the side.
+            yield return RunUntil(() => walk.Phase == LanternWalkPhase.Walking && walk.Poses[0].Z > 2f && walk.Poses[0].X > 33f,
+                90f, 6f);
+            yield return Wait(0.2f);
             var amara = Stage.Crowd.WalkBodies[0].Root;
-            var brain = Frame(amara.position + amara.forward * 4.2f + amara.right * -1.6f + Vector3.up * 1.7f,
-                amara.position - amara.forward * 2.2f + Vector3.up * 0.8f);
+            Vector3 a = amara.position;
+            var brain = Frame(new Vector3(a.x + 3.4f, 1.45f, a.z - 2.4f), new Vector3(a.x - 2.2f, 0.75f, a.z + 0.2f));
             Director.Captions.Clear();
             yield return null;
             Debug.Log($"[LanternWalkCaptureTests] 125: Amara at {amara.position}, lap time {walk.LapTime:F1} s, " +
@@ -140,7 +142,15 @@ namespace SpookyStreet.Tests.Visual
             yield return RunUntil(() => false, 2.5f, 3f); // about 7 game seconds: she has caught up with her spot
             Assert.IsTrue(Stage.InWalk);
             var pip = GameBootstrap.Instance.Pip.transform;
-            Frame(pip.position + pip.right * -3.6f + pip.forward * 1.4f + Vector3.up * 1.6f, pip.position + pip.forward * 1.2f + Vector3.up * 0.7f);
+            // From the lane's side of the line (toward its middle), level with Pip, the children ahead and behind her.
+            Vector3 side = Vector3.Cross(Vector3.up, pip.forward).normalized;
+            if (Mathf.Abs((pip.position + side).z) > Mathf.Abs((pip.position - side).z))
+            {
+                side = -side;
+            }
+
+            Frame(pip.position + side * 3.2f + pip.forward * 0.8f + Vector3.up * 1.35f, pip.position + Vector3.up * 0.6f);
+            Debug.Log($"[LanternWalkCaptureTests] 125b: Pip at {pip.position}, in the line {Stage.InWalk}");
             yield return Wait(0.2f);
             Director.Captions.Clear();
             yield return null;
@@ -154,8 +164,9 @@ namespace SpookyStreet.Tests.Visual
             yield return RunUntil(() => walk.Phase == LanternWalkPhase.Cheering, 90f, 6f);
             Assert.AreEqual(LanternWalkPhase.Cheering, walk.Phase);
             Assert.IsTrue(Stage.InWalk, "Pip walked the whole way");
-            Frame(new Vector3(LanternWalkLayout.StartX - 1.8f, 2.1f, LanternWalkLayout.StartZ - 5.4f),
-                new Vector3(LanternWalkLayout.StartX + 3.4f, 0.8f, LanternWalkLayout.StartZ + 0.3f));
+            // From the lane's middle, north of the line: the whole line, the lamp behind it, not in front.
+            Frame(new Vector3(LanternWalkLayout.StartX + 2.4f, 2.0f, 1.0f),
+                new Vector3(LanternWalkLayout.StartX + 2.4f, 0.7f, LanternWalkLayout.StartZ - 0.4f));
             yield return Wait(0.8f);
             Debug.Log($"[LanternWalkCaptureTests] 125c: cheer, walks finished {Stage.WalksFinished}, line {Stage.LastWalkLine}");
             yield return Shot("125c_lantern_walk_cheer");
