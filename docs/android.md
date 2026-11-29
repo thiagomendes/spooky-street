@@ -138,7 +138,19 @@ para um APK já baixado, `-Adb C:\caminho\adb.exe` para usar um adb que você j�
 
 ## Evidence
 
-Filled from the branch's validation runs (see the end of this section).
+- Android run 1 (`feature/android-build`, temporary push trigger, run 46197649397): Unity activated, imported,
+  built with IL2CPP and Gradle in about 16 minutes (step exit 0). `apksigner verify`: verified, APK Signature
+  Scheme v2, one signer (the temporary key). `aapt2 dump badging`: package `com.tmdevlab.spookystreet` (from
+  `IOS_BUNDLE_ID`), versionCode 1, `targetSdkVersion:'36'` (the image holds platforms 34, 35, 36 and 37.0;
+  build-tools 36.0.0, OpenJDK 17.0.18, Gradle 9.3.1), `native-code: 'arm64-v8a'`, permission `INTERNET` (the
+  language-pack download). The run then failed in its own contract check: aapt2 36 prints `minSdkVersion`, not
+  `sdkVersion`, so the parser read an empty value; fixed in `inspect-apk.sh`. The redaction step found and scrubbed
+  the keystore password in 6 files of Unity's Gradle project, which confirms that step is needed.
+- CI run 237 (`ci.yml`, same commit 5e3b820): static checks and Unity compile + EditMode/PlayMode/Visual tests
+  green, including `ProjectChecksPass` with the new Android rules and `TabletAspectCaptureTests`. Frames 118 (16:10,
+  1280 × 800) and 118b (5:3, 1280 × 768), both 0.00 % magenta, were looked at and kept in `docs/evidence/android/`:
+  the floating stick and its "drag here to walk" tag bottom-left, Roll and Jump bottom-right, radio, notebook and
+  Pause top-right, all on screen and apart.
 
 ## Known gaps
 
