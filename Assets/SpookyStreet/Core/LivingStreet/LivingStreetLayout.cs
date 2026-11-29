@@ -169,8 +169,11 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>True on the west lane and its bend (phase 2, <see cref="WestLaneLayout"/>).</summary>
         public static bool InWestLane(float x, float z) => WestLaneLayout.InWestLane(x, z);
 
-        /// <summary>True anywhere Pip can walk outdoors: the heart, the east lane or the west lane.</summary>
-        public static bool Walkable(float x, float z) => InHeart(x, z) || InEastLane(x, z) || InWestLane(x, z);
+        /// <summary>True on the Green, the corner park at the east lane's end (phase 2, <see cref="GreenLayout"/>).</summary>
+        public static bool InGreen(float x, float z) => GreenLayout.OnGreen(x, z);
+
+        /// <summary>True anywhere Pip can walk outdoors: the heart, the east lane and the Green, or the west lane.</summary>
+        public static bool Walkable(float x, float z) => InHeart(x, z) || InEastLane(x, z) || InGreen(x, z) || InWestLane(x, z);
 
         // --- The doors ---------------------------------------------------------------------------------------
 
@@ -484,7 +487,7 @@ namespace SpookyStreet.Core.LivingStreet
 
         // --- The lane's dressing --------------------------------------------------------------------------------
 
-        /// <summary>The boundary hedges of the east lane (north row, south row and the east end).</summary>
+        /// <summary>The boundary hedges of the east lane (north row and south row; its east end opens into the Green).</summary>
         public static readonly Placement[] Hedges = BuildHedges();
 
         /// <summary>The sidewalk continues east along the north side of the lane.</summary>
@@ -507,13 +510,24 @@ namespace SpookyStreet.Core.LivingStreet
             new Placement(EnvironmentLayout.Crate, 43.0f, 0f, -6.9f, 25f, collider: PlacementCollider.Bounds, halfX: 0.4f, halfZ: 0.4f),
         };
 
-        /// <summary>String-light posts of the Green's corner (the lights hang between them over the table).</summary>
-        public static readonly StagePoint[] StringLightPosts =
-        {
-            new StagePoint(39.4f, 0f, -7.6f), new StagePoint(44.4f, 0f, -7.9f), new StagePoint(44.6f, 0f, -1.0f),
-        };
+        /// <summary>
+        /// String-light posts of the Green's first corner (the lights hang between them over the table) and of the Green
+        /// (<see cref="GreenLayout.LightPosts"/>, the GreenLights model; the first three are these).
+        /// </summary>
+        public static readonly StagePoint[] StringLightPosts = BuildLightPosts();
 
-        public const float StringLightHeight = 2.9f;
+        public const float StringLightHeight = GreenLayout.LightsY;
+
+        private static StagePoint[] BuildLightPosts()
+        {
+            var posts = new StagePoint[GreenLayout.LightPosts.Count];
+            for (int i = 0; i < posts.Length; i++)
+            {
+                posts[i] = new StagePoint(GreenLayout.LightPosts[i].X, 0f, GreenLayout.LightPosts[i].Z);
+            }
+
+            return posts;
+        }
 
         private static Placement[] BuildHouses(IReadOnlyList<NeighbourDoor> doors)
         {
@@ -550,24 +564,7 @@ namespace SpookyStreet.Core.LivingStreet
             WestLaneLayout.HedgeRun(list, EnvironmentLayout.BlockHalfX, BackyardsLayout.GateMinX, EastSouthHedgeZ);
             WestLaneLayout.HedgeRun(list, BackyardsLayout.GateMaxX, EastEndX, EastSouthHedgeZ);
 
-            // East end: 6 m modules from the south row up; the last one overlaps and steps out so it never z-fights.
-            float z0 = EastSouthZ;
-            float top = EnvironmentLayout.BlockHalfZ;
-            for (float z = z0 + l * 0.5f; ; z += l)
-            {
-                if (z + l * 0.5f > top + 1e-3f)
-                {
-                    list.Add(Hedge(EastHedgeX + OverlapNudge, top - l * 0.5f, 90f));
-                    break;
-                }
-
-                list.Add(Hedge(EastHedgeX, z, 90f));
-                if (z + l * 0.5f >= top - 1e-3f)
-                {
-                    break;
-                }
-            }
-
+            // The east end opens into the Green (phase 2): its two corner modules stand with the Green's hedges (GreenLayout.Hedges).
             return list.ToArray();
         }
 

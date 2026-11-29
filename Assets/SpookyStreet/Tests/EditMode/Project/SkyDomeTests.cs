@@ -58,6 +58,51 @@ namespace SpookyStreet.Tests.Project
         }
 
         [Test]
+        public void TheGamesSkyIsTheShippedDomeWhereTheGreensBulgeDoesNotReach()
+        {
+            // docs/living-street-green.md §1: the dome the game draws is SkyShell's merged sky. Its first vertices are the
+            // shipped dome's grid (BuildSkyDomeMesh) and its first triangles the shipped dome's, unchanged.
+            Mesh shipped = GreyboxBuilder.BuildSkyDomeMesh(GreyboxBuilder.SkyDomeRadius);
+            Mesh sky = GreyboxBuilder.BuildSkyMesh();
+            try
+            {
+                SkyShellMesh shell = SkyShell.Build();
+                Vector3[] a = shipped.vertices, b = sky.vertices;
+                Vector2[] ua = shipped.uv, ub = sky.uv;
+                Assert.AreEqual(shell.VertexCount, b.Length);
+                for (int i = 0; i < a.Length; i++)
+                {
+                    Assert.Less((a[i] - b[i]).magnitude, 1e-4f, $"dome vertex {i} where it was");
+                    Assert.Less((ua[i] - ub[i]).magnitude, 1e-5f, $"dome vertex {i} keeps its paint");
+                }
+
+                int[] ta = shipped.triangles, tb = sky.triangles;
+                var kept = new System.Collections.Generic.HashSet<(int, int, int)>();
+                for (int t = 0; t < shell.DomeKept * 3; t += 3)
+                {
+                    kept.Add((tb[t], tb[t + 1], tb[t + 2]));
+                }
+
+                int same = 0;
+                for (int t = 0; t < ta.Length; t += 3)
+                {
+                    same += kept.Contains((ta[t], ta[t + 1], ta[t + 2])) ? 1 : 0;
+                }
+
+                Assert.AreEqual(shell.DomeKept, same, "the kept dome triangles are the shipped dome's own");
+                Assert.Greater(same, ta.Length / 3 * 0.85f);
+                Assert.Less(tb.Length / 3, 4000, "one mesh, a few thousand triangles");
+                Assert.Greater(sky.bounds.max.x, SkyModel.BulgeCentreX + SkyModel.BulgeRadius - SkyModel.DomeCentreX - 1f,
+                    "the sky reaches east past Hollow Park's hill");
+            }
+            finally
+            {
+                Object.DestroyImmediate(shipped);
+                Object.DestroyImmediate(sky);
+            }
+        }
+
+        [Test]
         public void MoonAndHaloSitJustInsideTheDome()
         {
             Vector3 centre = GreyboxBuilder.SkyDomeCentre;

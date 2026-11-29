@@ -92,12 +92,16 @@ namespace SpookyStreet.Tests.Core
             Assert.IsTrue(CollisionRules.InsideWalls(30f, 0f, 0.3f), "the lane is open");
             Assert.IsTrue(CollisionRules.InsideWalls(21.9f, 0f, 0.3f), "the gap is open");
             Assert.IsFalse(CollisionRules.InsideWalls(30f, -15f, 0.3f), "past the lane's south edge");
-            Assert.IsFalse(CollisionRules.InsideWalls(46.5f, 0f, 0.3f), "past the lane's east end");
+            // Phase 2: the lane runs on east into the Green (GreenLayout); beside the Green its east end stays closed.
+            Assert.IsTrue(CollisionRules.InsideWalls(46.5f, 0f, 0.3f), "the lane runs on into the Green");
+            Assert.IsFalse(CollisionRules.InsideWalls(46.5f, 16.5f, 0.3f), "past the lane's east end, north of the Green");
+            Assert.IsFalse(CollisionRules.InsideWalls(46.5f, -12.5f, 0.3f), "past the lane's east end, south of the Green");
             Assert.IsTrue(CollisionRules.InsideWalls(0f, -16f, 0.3f), "the heart keeps its south");
             Assert.IsFalse(CollisionRules.InsideWalls(23f, -16f, 0.3f), "the heart's south-east corner stays closed");
 
             // A wall stands on every outer edge of the lane.
-            AssertInsideAnyWall(CollisionRules.WallInnerEastX + 0.5f, 0f);
+            AssertInsideAnyWall(CollisionRules.WallInnerEastX + 0.5f, 16.5f);
+            AssertInsideAnyWall(CollisionRules.WallInnerEastX + 0.5f, -12.5f);
             AssertInsideAnyWall(34f, CollisionRules.WallInnerEastLaneSouthZ - 0.5f);
             AssertInsideAnyWall(34f, CollisionRules.WallInnerHalfZ + 0.5f);
             AssertInsideAnyWall(CollisionRules.WallInnerHalfX + 0.5f, -16f);
@@ -105,7 +109,8 @@ namespace SpookyStreet.Tests.Core
             // Hedge modules butt along the lane's edges (north, south, east) with no hole.
             var north = LivingStreetLayout.Hedges.Where(h => Math.Abs(h.Z - EnvironmentLayout.HedgeLineZ) < 1e-3f).Select(h => h.X).OrderBy(x => x).ToList();
             var south = LivingStreetLayout.Hedges.Where(h => Math.Abs(h.Z - LivingStreetLayout.EastSouthHedgeZ) < 0.2f).Select(h => h.X).OrderBy(x => x).ToList();
-            var east = LivingStreetLayout.Hedges.Where(h => h.X >= LivingStreetLayout.EastHedgeX - 1e-3f).Select(h => h.Z).OrderBy(z => z).ToList();
+            // The east end's hedge: a module at each corner beside the Green's own rows (GreenLayout.Hedges), the Green between.
+            var east = GreenLayout.Hedges.Where(h => Math.Abs(h.X - LivingStreetLayout.EastHedgeX) < 0.2f).Select(h => h.Z).OrderBy(z => z).ToList();
             AssertRun(north, EnvironmentLayout.BlockHalfX, LivingStreetLayout.EastEndX - 0.5f, "north");
             // The south row opens only where the backyards' garden gate goes through (by the Green's corner).
             AssertRun(south.Where(x => x < BackyardsLayout.GateMinX).ToList(), EnvironmentLayout.BlockHalfX, BackyardsLayout.GateMinX, "south (west of the gate)");
@@ -116,7 +121,9 @@ namespace SpookyStreet.Tests.Core
                 Assert.IsTrue(x + EnvironmentLayout.HedgeLength * 0.5f <= BackyardsLayout.GateMinX + 1e-3f ||
                               x - EnvironmentLayout.HedgeLength * 0.5f >= BackyardsLayout.GateMaxX - 1e-3f, $"a hedge at x = {x} fills the gate");
             }
-            AssertRun(east, LivingStreetLayout.EastSouthZ, EnvironmentLayout.BlockHalfZ, "east");
+            Assert.AreEqual(0, LivingStreetLayout.Hedges.Count(h => h.X >= LivingStreetLayout.EastHedgeX - 1e-3f), "the lane's own east end is open");
+            AssertRun(east.Where(z => z < 0f).ToList(), LivingStreetLayout.EastSouthZ, GreenLayout.SouthHedgeZ - 0.4f, "east (south corner)");
+            AssertRun(east.Where(z => z > 0f).ToList(), GreenLayout.NorthHedgeZ + 0.4f, EnvironmentLayout.BlockHalfZ, "east (north corner)");
 
             // The gap stays the only way between the heart and the lane at ground level, and the heart's north stays closed.
             Assert.AreEqual(LivingStreetLayout.GapMinZ, EnvironmentLayout.EastGapMinZ);

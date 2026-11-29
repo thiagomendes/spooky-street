@@ -46,7 +46,7 @@ namespace SpookyStreet.Core.LivingStreet
             public override string ToString() => Name + " at (" + X.ToString("F1") + ", " + Z.ToString("F1") + ")";
         }
 
-        /// <summary>The obstacles walkers could reach (the heart's south half, the east lane and the west lane).</summary>
+        /// <summary>The obstacles walkers could reach (the heart's south half, the east lane and the Green, the west lane).</summary>
         public static readonly IReadOnlyList<Box> All = Build();
 
         /// <summary>
@@ -149,6 +149,30 @@ namespace SpookyStreet.Core.LivingStreet
             foreach (var post in LivingStreetLayout.StringLightPosts)
             {
                 list.Add(new Box("string-light post", post.X, post.Z, 0.1f, 0.1f));
+            }
+
+            // The Green (phase 2): its hedges and corner modules, its props and every solid piece (wall, board, tub, gate,
+            // railings, light posts) by its collider.
+            foreach (var p in GreenLayout.Hedges)
+            {
+                Add(p);
+            }
+
+            foreach (var p in GreenLayout.Placements)
+            {
+                if (p.Model != GreenLayout.GreenPath && p.Model != GreenLayout.GreenLights && p.Model != GreenLayout.HollowPark &&
+                    !p.Model.StartsWith("Leaf", StringComparison.Ordinal))
+                {
+                    Add(p);
+                }
+            }
+
+            foreach (var part in GreenLayout.Colliders)
+            {
+                if (part.Top > 0.1f)
+                {
+                    list.Add(new Box(part.Name, part.AX, part.AZ, part.BX * 0.5f, part.BZ * 0.5f));
+                }
             }
 
             return list;

@@ -290,7 +290,14 @@ namespace SpookyStreet.World
             float gateE = BackyardsLayout.GateMaxX;
             BoundaryBox("Hedge_LaneSouth", new Vector3((22f + gateW) * 0.5f, 0.7f, south + 0.5f), new Vector3(gateW - 22f, 1.4f, 1f));
             BoundaryBox("Hedge_LaneSouthEast", new Vector3((gateE + east) * 0.5f, 0.7f, south + 0.5f), new Vector3(east - gateE, 1.4f, 1f));
-            BoundaryBox("Hedge_LaneEast", new Vector3(east - 0.5f, 0.7f, (south + 18f) * 0.5f), new Vector3(1f, 1.4f, 18f - south));
+            // The east end opens into the Green (GreenLayout): a hedge at each corner, then the Green's north and south rows.
+            float greenNorth = GreenLayout.NorthHedgeZ + 0.4f;
+            float greenSouth = GreenLayout.SouthHedgeZ - 0.4f;
+            BoundaryBox("Hedge_LaneEastSouth", new Vector3(east - 0.5f, 0.7f, (south + greenSouth) * 0.5f), new Vector3(1f, 1.4f, greenSouth - south));
+            BoundaryBox("Hedge_LaneEastNorth", new Vector3(east - 0.5f, 0.7f, (greenNorth + 18f) * 0.5f), new Vector3(1f, 1.4f, 18f - greenNorth));
+            float greenEast = GreenLayout.RailingX;
+            BoundaryBox("Hedge_GreenNorth", new Vector3((east + greenEast) * 0.5f, 0.7f, GreenLayout.NorthHedgeZ), new Vector3(greenEast - east, 1.4f, 0.8f));
+            BoundaryBox("Hedge_GreenSouth", new Vector3((east + greenEast) * 0.5f, 0.7f, GreenLayout.SouthHedgeZ), new Vector3(greenEast - east, 1.4f, 0.8f));
             if (!UseEnvironmentModels)
             {
                 Box("Hedge_SideYard", new Vector3(-6f, 0.8f, 7f), new Vector3(6f, 1.6f, 1f), Palette.Hedge, safe: false);
@@ -351,7 +358,8 @@ namespace SpookyStreet.World
             var dome = new GameObject(SkyDomeName, typeof(MeshFilter), typeof(MeshRenderer));
             dome.transform.SetParent(_root, false);
             dome.transform.localPosition = SkyDomeCentre;
-            dome.GetComponent<MeshFilter>().sharedMesh = BuildSkyDomeMesh(SkyDomeRadius);
+            // The dome and the Green's east bulge as one closed sky (SkyShell, docs/living-street-green.md §1).
+            dome.GetComponent<MeshFilter>().sharedMesh = BuildSkyMesh();
             var renderer = dome.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = MagicSky.CreateDomeMaterial(_materials);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -366,6 +374,32 @@ namespace SpookyStreet.World
 
         /// <summary>Outside the block, the neighbours, the paper clouds and the moon; inside the camera's far plane.</summary>
         public const float SkyDomeRadius = SkyModel.DomeRadius;
+
+        /// <summary>
+        /// The closed sky the game draws (<see cref="SkyShell"/>): the dome's grid as <see cref="BuildSkyDomeMesh"/> builds it,
+        /// clipped where the Green's east bulge takes over, and the bulge's grid outside the dome, in dome-local metres with
+        /// the paint's coordinates on every vertex and, in UV2, how much the paint follows the view direction instead. One
+        /// mesh, one draw.
+        /// </summary>
+        public static Mesh BuildSkyMesh()
+        {
+            SkyShellMesh shell = SkyShell.Build();
+            var vertices = new Vector3[shell.VertexCount];
+            var uvs = new Vector2[shell.VertexCount];
+            var viewPaint = new Vector2[shell.VertexCount];
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                vertices[i] = new Vector3(shell.X[i], shell.Y[i], shell.Z[i]);
+                uvs[i] = new Vector2(shell.U[i], shell.V[i]);
+                viewPaint[i] = new Vector2(shell.W[i], 0f);
+            }
+
+            // UV2.x: how much the paint follows the view direction (SkyDome.shader; 0 keeps the dome's own paint).
+            var mesh = new Mesh { name = "SkyDome", vertices = vertices, uv = uvs, uv2 = viewPaint, triangles = shell.Triangles };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
 
         /// <summary>
         /// Inward-facing hemisphere (slightly below the horizon so the rim hides under the ground). U wraps around

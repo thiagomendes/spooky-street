@@ -242,7 +242,7 @@ namespace SpookyStreet.LivingStreet
                     new Vector3(1.3f, 1f, 0.6f), Palette.Timber, true);
             }
 
-            BuildGreenCorner();
+            // The Green's first corner's string lights are the Green's now (GreenSet: the GreenLights model, every festoon).
             BuildPorchPost();
             BuildWestLane(env, street, models, streetSet, correction);
 
@@ -398,32 +398,6 @@ namespace SpookyStreet.LivingStreet
                     Clip = WalkerClip.Talk, ClipTime = _chatClock + i * 1.7f,
                 };
                 body.Animate(_chatClock + i * 1.7f, pose, dt);
-            }
-        }
-
-        /// <summary>Paper lanterns on the table and string lights between three posts over it (the Green's first corner).</summary>
-        private void BuildGreenCorner()
-        {
-            var posts = LivingStreetLayout.StringLightPosts;
-            float top = LivingStreetLayout.StringLightHeight;
-            var glowWarm = _materials != null ? _materials.Glow(Palette.CandyCornYellow, 1.1f) : null;
-            var glowPlum = _materials != null ? _materials.Glow(Palette.Hex(0xC07AB8), 1.0f) : null;
-            for (int i = 0; i < posts.Length; i++)
-            {
-                var p = posts[i];
-                Primitive(PrimitiveType.Cylinder, StaticRoot, "LightPost" + i, new Vector3(p.X, top * 0.5f, p.Z),
-                    new Vector3(0.09f, top * 0.5f, 0.09f), Palette.Timber, null);
-                var next = posts[(i + 1) % posts.Length];
-                var a = new Vector3(p.X, top, p.Z);
-                var b = new Vector3(next.X, top, next.Z);
-                int bulbs = Mathf.Max(4, Mathf.RoundToInt(Vector3.Distance(a, b) / 0.6f));
-                for (int k = 1; k < bulbs; k++)
-                {
-                    float t = k / (float)bulbs;
-                    var at = Vector3.Lerp(a, b, t) + Vector3.down * (Mathf.Sin(t * Mathf.PI) * 0.45f);
-                    Primitive(PrimitiveType.Sphere, StaticRoot, "Bulb", at, Vector3.one * 0.11f, Palette.CandyCornYellow,
-                        k % 3 == 0 ? glowPlum : glowWarm);
-                }
             }
         }
 
