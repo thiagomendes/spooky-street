@@ -168,7 +168,8 @@ namespace SpookyStreet.Tests.Project
                 compared++;
             }
 
-            Assert.GreaterOrEqual(compared, 30, "the skeleton's bones were compared");
+            // every bone but the two tail bones: Pip's 26 and the Pail and Blink costume bones
+            Assert.AreEqual(28, compared, "the skeleton's bones were compared");
             foreach (string bone in new[] { "Hips", "Head", "Hand_R", "Pail", "Foot_L", "Tail_1", "Blink" })
             {
                 Assert.IsTrue(a.ContainsKey(bone) && b.ContainsKey(bone), bone);
