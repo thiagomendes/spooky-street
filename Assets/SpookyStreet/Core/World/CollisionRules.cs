@@ -197,8 +197,9 @@ namespace SpookyStreet.Core.World
 
         /// <summary>
         /// True when (x, z) lies inside the walls, at least <paramref name="margin"/> from every outer face: the heart
-        /// (44 × 36 m), the east lane beyond its hedge gap, or the west lane and its bend beyond the west gap (short of the
-        /// wall behind the cider table, which closes the steps' slot in the north hedge).
+        /// (44 × 36 m), the east lane beyond its hedge gap, the west lane and its bend beyond the west gap (short of the
+        /// wall behind the cider table, which closes the steps' slot in the north hedge), or the side alley and the backyards
+        /// behind the south row (<see cref="LivingStreet.BackyardsLayout.Inside"/>).
         /// </summary>
         public static bool InsideWalls(float x, float z, float margin)
         {
@@ -210,7 +211,7 @@ namespace SpookyStreet.Core.World
                         z < WallInnerHalfZ - margin &&
                         !(x > LivingStreet.WestLaneLayout.SlotWestX - margin && x < LivingStreet.WestLaneLayout.SlotEastX + margin &&
                           z > LivingStreet.WestLaneLayout.TableWallZ - margin);
-            return heart || lane || west;
+            return heart || lane || west || LivingStreet.BackyardsLayout.Inside(x, z, margin);
         }
 
         /// <summary>
@@ -495,20 +496,30 @@ namespace SpookyStreet.Core.World
             float slotW = LivingStreet.WestLaneLayout.SlotWestX;
             float slotE = LivingStreet.WestLaneLayout.SlotEastX;
             float table = LivingStreet.WestLaneLayout.TableWallZ;
-            return new[]
+            // Phase 2 "Scale A", the backyards: the lanes' south walls open where the side alley (west) and the garden gate
+            // (east) go through into the backyards, whose own walls follow their stepped back edge.
+            float alleyW = LivingStreet.BackyardsLayout.AlleyGapMinX;
+            float alleyE = LivingStreet.BackyardsLayout.AlleyGapMaxX;
+            float gateW = LivingStreet.BackyardsLayout.GateMinX;
+            float gateE = LivingStreet.BackyardsLayout.GateMaxX;
+            var walls = new List<ColliderPart>
             {
                 ColliderPart.Span("Wall_North", west - t, WallBottom, z, east + t, WallTop, z + t),
                 ColliderPart.Span("Wall_South", -x - t, WallBottom, -z - t, x + t, WallTop, -z),
                 ColliderPart.Span("Wall_WestCorner", -x - t, WallBottom, -z - t, -x, WallTop, westSouth),
-                ColliderPart.Span("Wall_WestLaneSouth", west - t, WallBottom, westSouth - t, -x, WallTop, westSouth),
+                ColliderPart.Span("Wall_WestLaneSouth", west - t, WallBottom, westSouth - t, alleyW, WallTop, westSouth),
+                ColliderPart.Span("Wall_WestLaneSouthEast", alleyE, WallBottom, westSouth - t, -x, WallTop, westSouth),
                 ColliderPart.Span("Wall_West", west - t, WallBottom, westSouth - t, west, WallTop, z + t),
                 ColliderPart.Span("Wall_StepsBack", slotW, WallBottom, table, slotE, WallTop, table + t),
                 ColliderPart.Span("Wall_StepsWest", slotW, WallBottom, table, slotW + t, WallTop, z),
                 ColliderPart.Span("Wall_StepsEast", slotE - t, WallBottom, table, slotE, WallTop, z),
                 ColliderPart.Span("Wall_EastCorner", x, WallBottom, -z - t, x + t, WallTop, laneSouth),
-                ColliderPart.Span("Wall_EastLaneSouth", x, WallBottom, laneSouth - t, east + t, WallTop, laneSouth),
+                ColliderPart.Span("Wall_EastLaneSouth", x, WallBottom, laneSouth - t, gateW, WallTop, laneSouth),
+                ColliderPart.Span("Wall_EastLaneSouthEast", gateE, WallBottom, laneSouth - t, east + t, WallTop, laneSouth),
                 ColliderPart.Span("Wall_East", east, WallBottom, laneSouth - t, east + t, WallTop, z + t),
             };
+            walls.AddRange(LivingStreet.BackyardsLayout.Walls(WallBottom, WallTop, t));
+            return walls.ToArray();
         }
 
         private static ColliderPart[] BuildGroundRing()
@@ -535,6 +546,8 @@ namespace SpookyStreet.Core.World
             float z1 = Math.Min(maxZ, bz);
             ring.Add(ColliderPart.Span("GroundRing_West", minX, y0, z0, -bx, 0f, z1));
             ring.Add(ColliderPart.Span("GroundRing_East", bx, y0, z0, maxX, 0f, z1));
+            // The backyards behind the south row, south of the lawn ring (LivingStreet.BackyardsLayout).
+            ring.Add(LivingStreet.BackyardsLayout.Ground);
             return ring.ToArray();
         }
     }

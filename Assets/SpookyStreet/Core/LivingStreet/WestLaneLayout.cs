@@ -245,9 +245,11 @@ namespace SpookyStreet.Core.LivingStreet
                 {
                     list.Add(Hedge(x, EnvironmentLayout.HedgeLineZ, 0f));
                 }
-
-                list.Add(Hedge(x, WestSouthHedgeZ, 180f));
             }
+
+            // South row, either side of the side alley's gap (BackyardsLayout: the garden arch stands in it).
+            HedgeRun(list, -EnvironmentLayout.BlockHalfX, BackyardsLayout.AlleyGapMaxX, WestSouthHedgeZ);
+            HedgeRun(list, BackyardsLayout.AlleyGapMinX, WestEndX, WestSouthHedgeZ);
 
             // West end: 6 m modules from the south row up; the last one overlaps and steps out so it never z-fights.
             float top = EnvironmentLayout.BlockHalfZ;
@@ -267,6 +269,31 @@ namespace SpookyStreet.Core.LivingStreet
             }
 
             return list.ToArray();
+        }
+
+        /// <summary>
+        /// A south-row run of 6 m modules (fronts toward the lane) butted from <paramref name="from"/> to <paramref name="to"/>
+        /// (either direction): the last one sits flush at <paramref name="to"/> and steps out (south) where it overlaps its
+        /// neighbour, so the two never z-fight.
+        /// </summary>
+        internal static void HedgeRun(List<Placement> list, float from, float to, float z)
+        {
+            float l = EnvironmentLayout.HedgeLength;
+            float dir = Math.Sign(to - from);
+            float at = from;
+            while (Math.Abs(to - at) > 1e-3f)
+            {
+                if (Math.Abs(to - at) >= l - 1e-3f)
+                {
+                    list.Add(Hedge(at + dir * l * 0.5f, z, 180f));
+                    at += dir * l;
+                }
+                else
+                {
+                    list.Add(Hedge(to - dir * l * 0.5f, z - LivingStreetLayout.OverlapNudge, 180f));
+                    at = to;
+                }
+            }
         }
 
         private static Placement[] BuildSidewalk()

@@ -155,9 +155,18 @@ namespace SpookyStreet.Tests.Core
 
             // Hedge modules butt along the lane's edges with no hole, except the steps' slot in the north row.
             var north = WestLaneLayout.Hedges.Where(h => Math.Abs(h.Z - EnvironmentLayout.HedgeLineZ) < 1e-3f).Select(h => h.X).OrderBy(x => x).ToList();
-            var south = WestLaneLayout.Hedges.Where(h => Math.Abs(h.Z - WestLaneLayout.WestSouthHedgeZ) < 1e-3f).Select(h => h.X).OrderBy(x => x).ToList();
+            var south = WestLaneLayout.Hedges.Where(h => Math.Abs(h.Z - WestLaneLayout.WestSouthHedgeZ) < 0.2f).Select(h => h.X).OrderBy(x => x).ToList();
             var west = WestLaneLayout.Hedges.Where(h => h.X <= WestLaneLayout.WestHedgeX + 1e-3f).Select(h => h.Z).OrderBy(z => z).ToList();
-            AssertRun(south.Select(x => -x).OrderBy(x => x).ToList(), EnvironmentLayout.BlockHalfX, -WestLaneLayout.WestEndX - 0.5f, "south");
+            // The south row opens only where the side alley goes through to the backyards (its garden arch stands there).
+            AssertRun(south.Where(x => x > BackyardsLayout.AlleyGapMaxX).Select(x => -x).OrderBy(x => x).ToList(), EnvironmentLayout.BlockHalfX,
+                -BackyardsLayout.AlleyGapMaxX, "south (east of the alley)");
+            AssertRun(south.Where(x => x < BackyardsLayout.AlleyGapMinX).Select(x => -x).OrderBy(x => x).ToList(), -BackyardsLayout.AlleyGapMinX,
+                -WestLaneLayout.WestEndX - 0.5f, "south (west of the alley)");
+            foreach (float x in south)
+            {
+                Assert.IsTrue(x + EnvironmentLayout.HedgeLength * 0.5f <= BackyardsLayout.AlleyGapMinX + 1e-3f ||
+                              x - EnvironmentLayout.HedgeLength * 0.5f >= BackyardsLayout.AlleyGapMaxX - 1e-3f, $"a hedge at x = {x} fills the alley");
+            }
             AssertRun(west, WestLaneLayout.WestSouthZ, EnvironmentLayout.BlockHalfZ, "west");
             AssertRun(north.Where(x => x > WestLaneLayout.SlotEastX - 1f).Select(x => -x).OrderBy(x => x).ToList(),
                 EnvironmentLayout.BlockHalfX, -(WestLaneLayout.SlotEastX - 1f), "north (east of the slot)");
@@ -444,11 +453,18 @@ namespace SpookyStreet.Tests.Core
         [Test]
         public void EachViewDrawsTheHeartAndAtMostOneEnd()
         {
+            // The west lane culls the east lane from its bend on (backyards build: just through the gap the camera looks back
+            // east over the heart, and the east lane's houses stay drawn there).
             var viewer = StreetSector.Heart;
             for (float x = 0f; x > -46f; x -= 0.1f)
             {
                 viewer = StreetSectors.ViewerSector(x, viewer);
-                if (x < -EnvironmentLayout.BlockHalfX - StreetSectors.Hysteresis - 1e-3f)
+                if (x > StreetSectors.WestCullX - StreetSectors.Hysteresis + 1e-3f)
+                {
+                    Assert.AreEqual(StreetSector.Heart, viewer, $"x {x:F1}: short of the bend both lanes may draw");
+                }
+
+                if (x < StreetSectors.WestCullX - StreetSectors.Hysteresis - 1e-3f)
                 {
                     Assert.AreEqual(StreetSector.WestLane, viewer, $"x {x:F1}");
                     Assert.AreEqual(1, StreetSectors.EndsDrawn(viewer), "the west lane and the heart only");
@@ -469,18 +485,28 @@ namespace SpookyStreet.Tests.Core
             Assert.IsTrue(StreetSectors.Renders(StreetSector.Heart, StreetSector.WestLane));
             Assert.IsTrue(StreetSectors.Renders(StreetSector.Heart, StreetSector.EastLane));
 
-            // No flicker on an edge: a camera swaying a few centimetres across it keeps its sector.
-            viewer = StreetSectors.ViewerSector(-24f, StreetSector.Heart);
+            // No flicker on an edge: a camera swaying a few centimetres across a line keeps its sector.
+            viewer = StreetSectors.ViewerSector(StreetSectors.WestCullX - 2f, StreetSector.Heart);
             Assert.AreEqual(StreetSector.WestLane, viewer);
             int changes = 0;
             for (int i = 0; i < 200; i++)
             {
-                var next = StreetSectors.ViewerSector(-22.1f + 0.3f * (float)Math.Sin(i * 0.7), viewer);
+                var next = StreetSectors.ViewerSector(StreetSectors.WestCullX - 0.1f + 0.3f * (float)Math.Sin(i * 0.7), viewer);
                 changes += next != viewer ? 1 : 0;
                 viewer = next;
             }
 
-            Assert.AreEqual(0, changes, "the hysteresis holds");
+            Assert.AreEqual(0, changes, "the hysteresis holds at the bend");
+            viewer = StreetSectors.ViewerSector(24f, StreetSector.Heart);
+            Assert.AreEqual(StreetSector.EastLane, viewer);
+            for (int i = 0; i < 200; i++)
+            {
+                var next = StreetSectors.ViewerSector(22.1f + 0.3f * (float)Math.Sin(i * 0.7), viewer);
+                changes += next != viewer ? 1 : 0;
+                viewer = next;
+            }
+
+            Assert.AreEqual(0, changes, "and at the east gap");
 
             // Every west lane house, door, prop and the bend lies in the west sector, every east one in the east.
             foreach (var p in LivingStreetLayout.WestHouses.Concat(WestLaneLayout.Props).Concat(WestLaneLayout.Bend))

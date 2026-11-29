@@ -104,10 +104,18 @@ namespace SpookyStreet.Tests.Core
 
             // Hedge modules butt along the lane's edges (north, south, east) with no hole.
             var north = LivingStreetLayout.Hedges.Where(h => Math.Abs(h.Z - EnvironmentLayout.HedgeLineZ) < 1e-3f).Select(h => h.X).OrderBy(x => x).ToList();
-            var south = LivingStreetLayout.Hedges.Where(h => Math.Abs(h.Z - LivingStreetLayout.EastSouthHedgeZ) < 1e-3f).Select(h => h.X).OrderBy(x => x).ToList();
+            var south = LivingStreetLayout.Hedges.Where(h => Math.Abs(h.Z - LivingStreetLayout.EastSouthHedgeZ) < 0.2f).Select(h => h.X).OrderBy(x => x).ToList();
             var east = LivingStreetLayout.Hedges.Where(h => h.X >= LivingStreetLayout.EastHedgeX - 1e-3f).Select(h => h.Z).OrderBy(z => z).ToList();
             AssertRun(north, EnvironmentLayout.BlockHalfX, LivingStreetLayout.EastEndX - 0.5f, "north");
-            AssertRun(south, EnvironmentLayout.BlockHalfX, LivingStreetLayout.EastEndX - 0.5f, "south");
+            // The south row opens only where the backyards' garden gate goes through (by the Green's corner).
+            AssertRun(south.Where(x => x < BackyardsLayout.GateMinX).ToList(), EnvironmentLayout.BlockHalfX, BackyardsLayout.GateMinX, "south (west of the gate)");
+            AssertRun(south.Where(x => x > BackyardsLayout.GateMaxX).ToList(), BackyardsLayout.GateMaxX, LivingStreetLayout.EastEndX - 0.5f,
+                "south (east of the gate)");
+            foreach (float x in south)
+            {
+                Assert.IsTrue(x + EnvironmentLayout.HedgeLength * 0.5f <= BackyardsLayout.GateMinX + 1e-3f ||
+                              x - EnvironmentLayout.HedgeLength * 0.5f >= BackyardsLayout.GateMaxX - 1e-3f, $"a hedge at x = {x} fills the gate");
+            }
             AssertRun(east, LivingStreetLayout.EastSouthZ, EnvironmentLayout.BlockHalfZ, "east");
 
             // The gap stays the only way between the heart and the lane at ground level, and the heart's north stays closed.

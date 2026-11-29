@@ -1,0 +1,195 @@
+{
+ "SideAlley": {
+  "triangles": 10930,
+  "children": {
+   "Face_Glow": {
+    "triangles": 165,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "PaperLantern_Glow": {
+    "triangles": 1440,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Backyards",
+  "px_per_m": 67
+ },
+ "GardenArch": {
+  "triangles": 2161,
+  "children": {
+   "PaperLantern_Glow": {
+    "triangles": 80,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Backyards",
+  "px_per_m": 81
+ },
+ "YardFence": {
+  "triangles": 126,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 118
+ },
+ "YardFencePost": {
+  "triangles": 66,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 118
+ },
+ "BackFence": {
+  "triangles": 114,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 67
+ },
+ "BackFencePost": {
+  "triangles": 10,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 67
+ },
+ "YardGate": {
+  "triangles": 508,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 104
+ },
+ "WashingLineA": {
+  "triangles": 1304,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 96
+ },
+ "WashingLineB": {
+  "triangles": 1326,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 96
+ },
+ "WashingLinePip": {
+  "triangles": 2406,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 104
+ },
+ "GardenShed": {
+  "triangles": 1740,
+  "children": {
+   "Lamp_Glow": {
+    "triangles": 48,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Backyards",
+  "px_per_m": 74
+ },
+ "WaterButt": {
+  "triangles": 620,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 104
+ },
+ "PumpkinPatch": {
+  "triangles": 10835,
+  "children": {
+   "Face_Glow": {
+    "triangles": 97,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Backyards",
+  "px_per_m": 67
+ },
+ "CompostBins": {
+  "triangles": 2696,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 74
+ },
+ "BoxFort": {
+  "triangles": 868,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 104
+ },
+ "SwingTree": {
+  "triangles": 5489,
+  "children": {
+   "Swing": {
+    "triangles": 500,
+    "pivot": [
+     -2.3,
+     0.0,
+     3.0
+    ]
+   }
+  },
+  "atlas": "Backyards",
+  "px_per_m": 59
+ },
+ "PipBackStoop": {
+  "triangles": 1678,
+  "children": {
+   "Lamp_Glow": {
+    "triangles": 48,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "RoomCard_Glow": {
+    "triangles": 48,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Backyards",
+  "px_per_m": 104
+ },
+ "GardenLantern": {
+  "triangles": 244,
+  "children": {
+   "PaperLantern_Glow": {
+    "triangles": 80,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Backyards",
+  "px_per_m": 118
+ },
+ "GardenStones": {
+  "triangles": 96,
+  "children": {},
+  "atlas": "Backyards",
+  "px_per_m": 74
+ }
+}

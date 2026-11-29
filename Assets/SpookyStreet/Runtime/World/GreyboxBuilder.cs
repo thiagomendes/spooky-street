@@ -271,7 +271,11 @@ namespace SpookyStreet.World
             float west = WestLaneLayout.WestEndX;
             float westSouth = WestLaneLayout.WestSouthZ;
             BoundaryBox("Hedge_WestLaneNorth", new Vector3((-22f + west) * 0.5f, 0.7f, 17.5f), new Vector3(-22f - west, 1.4f, 1f));
-            BoundaryBox("Hedge_WestLaneSouth", new Vector3((-22f + west) * 0.5f, 0.7f, westSouth + 0.5f), new Vector3(-22f - west, 1.4f, 1f));
+            // The south row opens where the side alley goes through to the backyards (BackyardsLayout).
+            float alleyW = BackyardsLayout.AlleyGapMinX;
+            float alleyE = BackyardsLayout.AlleyGapMaxX;
+            BoundaryBox("Hedge_WestLaneSouth", new Vector3((alleyW + west) * 0.5f, 0.7f, westSouth + 0.5f), new Vector3(alleyW - west, 1.4f, 1f));
+            BoundaryBox("Hedge_WestLaneSouthEast", new Vector3((-22f + alleyE) * 0.5f, 0.7f, westSouth + 0.5f), new Vector3(-22f - alleyE, 1.4f, 1f));
             BoundaryBox("Hedge_WestLaneEnd", new Vector3(west + 0.5f, 0.7f, (westSouth + 18f) * 0.5f), new Vector3(1f, 1.4f, 18f - westSouth));
             // Living street (D34): the east hedge opens where the lane runs through, and the east lane has its own edges.
             float gapLow = EnvironmentLayout.EastGapMinZ;
@@ -281,7 +285,11 @@ namespace SpookyStreet.World
             float east = LivingStreetLayout.EastEndX;
             float south = LivingStreetLayout.EastSouthZ;
             BoundaryBox("Hedge_LaneNorth", new Vector3((22f + east) * 0.5f, 0.7f, 17.5f), new Vector3(east - 22f, 1.4f, 1f));
-            BoundaryBox("Hedge_LaneSouth", new Vector3((22f + east) * 0.5f, 0.7f, south + 0.5f), new Vector3(east - 22f, 1.4f, 1f));
+            // The south row opens where the backyards' garden gate goes through by the Green's corner (BackyardsLayout).
+            float gateW = BackyardsLayout.GateMinX;
+            float gateE = BackyardsLayout.GateMaxX;
+            BoundaryBox("Hedge_LaneSouth", new Vector3((22f + gateW) * 0.5f, 0.7f, south + 0.5f), new Vector3(gateW - 22f, 1.4f, 1f));
+            BoundaryBox("Hedge_LaneSouthEast", new Vector3((gateE + east) * 0.5f, 0.7f, south + 0.5f), new Vector3(east - gateE, 1.4f, 1f));
             BoundaryBox("Hedge_LaneEast", new Vector3(east - 0.5f, 0.7f, (south + 18f) * 0.5f), new Vector3(1f, 1.4f, 18f - south));
             if (!UseEnvironmentModels)
             {

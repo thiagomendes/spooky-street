@@ -280,9 +280,10 @@ namespace SpookyStreet.Tests.PlayMode
         {
             yield return StartGame();
             var culling = Stage.Culling;
-            Place(new Vector3(-32f, 0.1f, -0.5f), new Vector3(-40f, 0f, 0f));
+            // Backyards build: the west lane culls the east lane from its bend (just past the gap it stays drawn).
+            Place(new Vector3(-41f, 0.1f, 0.5f), new Vector3(-45f, 0f, 0.5f));
             yield return Wait(1.5f);
-            Assert.AreEqual(StreetSector.WestLane, culling.Viewer, "the camera follows Pip into the west lane");
+            Assert.AreEqual(StreetSector.WestLane, culling.Viewer, "the camera follows Pip into the west lane's bend");
             Assert.AreEqual(culling.EastCount, culling.Culled, "the east lane is culled as a whole");
             int eastWalkersDrawn = 0;
             foreach (var body in Stage.Crowd.Bodies)

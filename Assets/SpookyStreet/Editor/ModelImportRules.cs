@@ -42,7 +42,9 @@ namespace SpookyStreet.EditorTools
                 return false;
             }
 
-            return System.Array.IndexOf(EnvironmentLayout.StreetSetModels, BaseName(path)) >= 0;
+            // The backyards' many small pieces (fence panels, stones, lanterns) are batched with them (living-street §8).
+            return System.Array.IndexOf(EnvironmentLayout.StreetSetModels, BaseName(path)) >= 0 ||
+                   System.Linq.Enumerable.Contains(SpookyStreet.Core.LivingStreet.BackyardsLayout.Models, BaseName(path));
         }
 
         /// <summary>The lanes' porch houses (<see cref="LaneHouseArt.House"/>, east and west): a near and a far mesh in one LOD group.</summary>
