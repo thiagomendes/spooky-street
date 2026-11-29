@@ -134,7 +134,7 @@ namespace SpookyStreet.Tests.PlayMode
 
             // Walk with the line for 30 game seconds: she keeps her spot, never enters the case block.
             float worst = 0f, started = Time.time;
-            int frames = 0, blocked = 0;
+            int frames = 0, blocked = 0, sideways = 0;
             var lens = GameBootstrap.Instance.CameraRig.OutputCamera.transform;
             var pip = GameBootstrap.Instance.Pip.transform;
             var crowdBodies = new HashSet<CrowdBody>(Stage.Crowd.WalkBodies);
@@ -161,6 +161,13 @@ namespace SpookyStreet.Tests.PlayMode
                     }
                 }
 
+                if (Time.time - started > 8f && walk.Phase == LanternWalkPhase.Walking && walk.LeaderSpeed > 0.5f)
+                {
+                    // She faces the way the line walks (no crab-walking at the line's slow pace).
+                    walk.PipSpot(out _, out _, out float lineYaw, out _, out _);
+                    sideways += Mathf.Abs(Mathf.DeltaAngle(pip.eulerAngles.y, lineYaw)) > 40f ? 1 : 0;
+                }
+
                 if (Time.time - started > 6f && walk.Phase == LanternWalkPhase.Walking)
                 {
                     walk.PipSpot(out sx, out sz, out _, out _, out _);
@@ -170,6 +177,7 @@ namespace SpookyStreet.Tests.PlayMode
             }
 
             Assert.AreEqual(0, blocked, "no walker ever comes between the play camera and Pip in the line");
+            Assert.AreEqual(0, sideways, "she faces the way the line walks");
             Debug.Log($"[LanternWalkPlayTests] Pip in the line: worst gap to her spot {worst:F2} m over {frames} frames; " +
                       $"phase {walk.Phase}, lap time {walk.LapTime:F1} s; Pip facing {pip.eulerAngles.y:F0}, camera yaw {GameBootstrap.Instance.CameraRig.EffectiveYaw:F0}");
             Assert.Greater(frames, 30);

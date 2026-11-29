@@ -177,12 +177,12 @@ namespace SpookyStreet.LivingStreet
                 }
             }
 
-            FollowSpot(pip);
+            FollowSpot(pip, dt);
             UpdateWalkMarkers();
         }
 
         /// <summary>Walks Pip toward her spot through her own motor (camera-space stick), or lets go of the stick.</summary>
-        private void FollowSpot(Vector3 pip)
+        private void FollowSpot(Vector3 pip, float dt)
         {
             if (_rig != null)
             {
@@ -242,6 +242,15 @@ namespace SpookyStreet.LivingStreet
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             var dir = new Vector3(mx, 0f, mz);
             _controls.ScriptedMove = new Vector2(Vector3.Dot(dir, right), Vector3.Dot(dir, forward));
+
+            // She faces the way the line walks (at its slow pace her motor's own turn toward her velocity can lag, and
+            // a gentle drop back to her spot must not turn her round).
+            if (dt > 0f && vx * vx + vz * vz > 0.01f)
+            {
+                _faceYaw = float.NaN;
+                var along = Quaternion.LookRotation(new Vector3(vx, 0f, vz), Vector3.up);
+                _pip.rotation = Quaternion.RotateTowards(_pip.rotation, along, PipTurnRate * dt);
+            }
         }
 
         private void UpdateWalkMarkers()
