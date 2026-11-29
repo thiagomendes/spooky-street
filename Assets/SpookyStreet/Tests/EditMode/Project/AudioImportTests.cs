@@ -63,7 +63,7 @@ namespace SpookyStreet.Tests.Project
                     var clip = Resources.Load<AudioClip>(def.ResourcePath(take));
                     Assert.IsNotNull(clip, "Resources/" + def.ResourcePath(take));
                     Assert.AreEqual(AudioImportPlan.SampleRate, clip.frequency, path);
-                    Assert.AreEqual(id == AudioEvents.AmbNight ? 2 : 1, clip.channels, path + " channels");
+                    Assert.AreEqual(AudioImportPlan.IsBed(id) ? 2 : 1, clip.channels, path + " channels (the beds are stereo)");
                     Assert.AreEqual(settings.loadType, clip.loadType, path);
                     Assert.Greater(clip.length, 0.05f, path);
                     if (def.Markers.Count > 0)
@@ -75,7 +75,8 @@ namespace SpookyStreet.Tests.Project
                 }
             }
 
-            Assert.AreEqual(74, clips, "18 approved effects (70 takes) and the street doorbell (4 takes)");
+            Assert.AreEqual(87, clips,
+                "18 approved effects (70 takes), the street doorbell (4 takes) and the crowd's four sounds (3 + 3 + 3 + 4 takes)");
         }
 
         [Test]

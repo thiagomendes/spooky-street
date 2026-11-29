@@ -17,7 +17,8 @@ namespace SpookyStreet.Tests.Core
         [Test]
         public void ApprovedEffectsAreInTheCatalogAndOnlyTheV2VoicesAndMusic()
         {
-            Assert.AreEqual(19, AudioImportPlan.Approved.Length, "the 18 effects of D20.1 and the street doorbell");
+            Assert.AreEqual(23, AudioImportPlan.Approved.Length,
+                "the 18 effects of D20.1, the street doorbell and the crowd's four sounds");
             Assert.IsEmpty(Catalog.Validate());
             foreach (var id in AudioImportPlan.Approved)
             {
@@ -93,9 +94,53 @@ namespace SpookyStreet.Tests.Core
                 var plan = AudioImportPlan.For(def);
                 Assert.That(plan.VorbisQuality, Is.InRange(0.4f, 0.9f), id);
                 Assert.AreEqual(def.Spatial && !def.Loop, plan.ForceMono, id + ": mono exactly for 3D one-shots");
-                Assert.AreEqual(id == AudioEvents.AmbNight, plan.Load == AudioLoad.Streaming, id + ": only the bed streams");
-                if (id != AudioEvents.AmbNight) Assert.AreEqual(".wav", AudioImportPlan.FileExtension(id));
+                bool isBed = id == AudioEvents.AmbNight || id == AudioEvents.AmbCrowdMurmur;
+                Assert.AreEqual(isBed, AudioImportPlan.IsBed(id), id);
+                Assert.AreEqual(isBed, plan.Load == AudioLoad.Streaming, id + ": only the beds (night and crowd) stream");
+                Assert.AreEqual(isBed || AudioImportPlan.IsWalkStepLoop(id) ? ".ogg" : ".wav", AudioImportPlan.FileExtension(id), id);
             }
+        }
+
+        [Test]
+        public void TheCrowdSoundsSitWithTheBedAndTheStreetNeverOnTheVoiceBus()
+        {
+            var murmur = Catalog.Get(AudioEvents.AmbCrowdMurmur);
+            Assert.AreEqual(AudioBus.Ambience, murmur.Bus, "the effects slider, the pause, the voice duck and the bed's muffle apply");
+            Assert.IsTrue(murmur.Loop);
+            Assert.AreEqual(AudioCategory.Ambience, AudioImportPlan.CategoryOf(AudioEvents.AmbCrowdMurmur));
+            Assert.IsTrue(AudioMix.DucksUnderVoice(murmur.Bus), "babble stays clear over the crowd");
+            foreach (string id in new[] { AudioEvents.StreetStepsStone, AudioEvents.StreetStepsGrass })
+            {
+                var steps = Catalog.Get(id);
+                Assert.AreEqual(AudioBus.Sfx, steps.Bus, id);
+                Assert.IsTrue(steps.Loop && steps.Spatial, id + ": a loop placed at the line");
+                Assert.AreEqual(AudioCategory.Street, AudioImportPlan.CategoryOf(id));
+            }
+
+            var cheer = Catalog.Get(AudioEvents.StreetKidCheer);
+            Assert.AreEqual(AudioBus.Sfx, cheer.Bus, "a cheer is not dialogue: it never ducks the music like a voice line");
+            Assert.IsTrue(cheer.Spatial && !cheer.Loop);
+            Assert.IsTrue(AudioImportPlan.For(cheer).ForceMono);
+            Assert.Greater(cheer.MinIntervalSeconds, 0.2f, "two cheers at once never stack into a din");
+            foreach (string id in new[] { AudioEvents.AmbCrowdMurmur, AudioEvents.StreetStepsStone, AudioEvents.StreetStepsGrass, AudioEvents.StreetKidCheer })
+            {
+                Assert.IsTrue(AudioImportPlan.IsApproved(id), id + " ships in the build");
+                StringAssert.DoesNotContain("knock", id, "bells and cheers, never knocks (§3.4 rule 5)");
+            }
+
+            var placed = new List<string>();
+            AudioCues.ClearListeners();
+            AudioCues.PlacedRequested += (id, x, y, z) => placed.Add(id + "@" + x);
+            try
+            {
+                AudioCues.KidCheer(3f, 0f, 1f);
+            }
+            finally
+            {
+                AudioCues.ClearListeners();
+            }
+
+            CollectionAssert.AreEqual(new[] { AudioEvents.StreetKidCheer + "@3" }, placed);
         }
 
         [Test]

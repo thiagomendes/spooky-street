@@ -79,7 +79,7 @@ namespace SpookyStreet.Core.LivingStreet
         public string Recipe { get; }
 
         /// <summary>The kit recipe (null for an unknown id).</summary>
-        public CrowdWalkerRecipe KitRecipe => CrowdKit.Find(Recipe) ?? LivingStreetLayout.NeighbourRecipe(Recipe);
+        public CrowdWalkerRecipe KitRecipe => CrowdKit.Find(Recipe) ?? LivingStreetLayout.NeighbourRecipe(Recipe) ?? LanternWalkLayout.Recipe(Recipe);
 
         public CrowdBodyKind Body => KitRecipe != null && KitRecipe.IsGrownUp ? CrowdBodyKind.GrownUp : CrowdBodyKind.SmallChild;
 
@@ -292,7 +292,7 @@ namespace SpookyStreet.Core.LivingStreet
                 return false;
             }
 
-            var walker = CrowdKit.Find(recipe) ?? LivingStreetLayout.NeighbourRecipe(recipe);
+            var walker = CrowdKit.Find(recipe) ?? LivingStreetLayout.NeighbourRecipe(recipe) ?? LanternWalkLayout.Recipe(recipe);
             if (walker == null)
             {
                 return false;

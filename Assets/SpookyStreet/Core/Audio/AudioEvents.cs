@@ -42,6 +42,19 @@ namespace SpookyStreet.Core.Audio
         public const string StreetDoorbell = "street_doorbell";
 
         /// <summary>
+        /// The crowd's sound (docs/living-street-lantern-walk.md): the far murmur and laughter of families on the lane (a
+        /// stereo bed like the night's, on the Ambience bus), the Lantern Walk's small footsteps on the sidewalk's slabs and
+        /// on the lawn (3D loops at the line), and a child's little cheer when a treat drops into a pail. All made like
+        /// the rest (D20, the voices from the project's own generated babble sources); they ship before the owner's
+        /// listening review and can be replaced after it. No knock, no three-beat rhythm (§3.4 rule 5).
+        /// </summary>
+        public const string AmbCrowdMurmur = "amb_crowd_murmur";
+
+        public const string StreetStepsStone = "street_steps_stone";
+        public const string StreetStepsGrass = "street_steps_grass";
+        public const string StreetKidCheer = "street_kid_cheer";
+
+        /// <summary>
         /// Knock onsets inside every take of <see cref="ClueKnocksDistant"/>: short, short, pause, last (spec §6). The
         /// arrival beat's attic-light pulses and the paper bat (<c>KnockBeat</c>) run on these times, and the clip
         /// starts on the beat's first frame, so light and sound land together.
@@ -76,6 +89,12 @@ namespace SpookyStreet.Core.Audio
             c.Add(new AudioEventDef(UiTap, AudioBus.Sfx, 5, pitchJitterSemitones: 0.3f, minIntervalSeconds: 0.03f));
             // Two rings in the same moment (a group and Pip) play once: a doorbell never stacks into a jangle.
             c.Add(new AudioEventDef(StreetDoorbell, AudioBus.Sfx, 4, minIntervalSeconds: 0.8f));
+            c.Add(new AudioEventDef(AmbCrowdMurmur, AudioBus.Ambience, 3, loop: true));
+            c.Add(new AudioEventDef(StreetStepsStone, AudioBus.Sfx, 3, loop: true, spatial: true, minDistance: 2f, maxDistance: 16f));
+            c.Add(new AudioEventDef(StreetStepsGrass, AudioBus.Sfx, 3, loop: true, spatial: true, minDistance: 2f, maxDistance: 16f));
+            // Cheers from two children at once never stack into a din.
+            c.Add(new AudioEventDef(StreetKidCheer, AudioBus.Sfx, 4, pitchJitterSemitones: 0.8f, spatial: true,
+                minIntervalSeconds: 0.35f, minDistance: 3f, maxDistance: 24f));
             c.Add(new AudioEventDef(VoicePip, AudioBus.Voice, 3));
             c.Add(new AudioEventDef(VoiceBea, AudioBus.Voice, 3));
             c.Add(new AudioEventDef(VoiceVale, AudioBus.Voice, 3));

@@ -113,6 +113,13 @@ namespace SpookyStreet.Core.LivingStreet
         /// </summary>
         public bool PorchOpen;
 
+        /// <summary>
+        /// True for a door whose visiting family the Lantern Walk would pass while the visit lasts (null: none). A family
+        /// coming to it walks on to the next door instead, so the line never walks through a family at a door
+        /// (<see cref="LanternWalkClock.DoorsCrossedSoon"/>).
+        /// </summary>
+        public Func<string, bool> WalkCrosses;
+
         /// <summary>A cutscene holds the world: the crowd stands still (§3.4 rule 7).</summary>
         public bool Frozen;
     }
@@ -353,6 +360,22 @@ namespace SpookyStreet.Core.LivingStreet
                 if (g.Members[m].ChildIndex == turn)
                 {
                     return FirstWalker(group) + m;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>The group <paramref name="walker"/> walks with (-1 for none).</summary>
+        public int GroupOf(int walker)
+        {
+            int n = 0;
+            for (int i = 0; i < _groups.Count; i++)
+            {
+                n += _groups[i].Route.Size;
+                if (walker < n)
+                {
+                    return walker < 0 ? -1 : i;
                 }
             }
 
@@ -672,6 +695,13 @@ namespace SpookyStreet.Core.LivingStreet
                 return;
             }
 
+            if (inputs.WalkCrosses != null && inputs.WalkCrosses(trip.DoorId))
+            {
+                // The Lantern Walk comes by this door soon: visit the next one instead.
+                Rebuild(g, null);
+                return;
+            }
+
             if (Doors.TryHold(trip.DoorId, g.Index))
             {
                 g.Door = trip.DoorId;
@@ -749,7 +779,15 @@ namespace SpookyStreet.Core.LivingStreet
                     break;
                 case Mode.Queued:
                     g.SpeedNow = 0f;
-                    if (Doors.TryHold(g.QueuedDoor, g.Index))
+                    if (inputs.WalkCrosses != null && inputs.WalkCrosses(g.QueuedDoor))
+                    {
+                        // The Lantern Walk is coming by this door: give up the place and walk on.
+                        Doors.Unqueue(g.QueuedDoor, g.Index);
+                        g.QueuedDoor = null;
+                        Rebuild(g, null);
+                        BeginStart(g);
+                    }
+                    else if (Doors.TryHold(g.QueuedDoor, g.Index))
                     {
                         g.Door = g.QueuedDoor;
                         g.QueuedDoor = null;

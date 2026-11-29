@@ -111,6 +111,12 @@ namespace SpookyStreet.Core.Audio
         /// <summary>A doorbell on the living street rings (a neighbour's door or Pip's own button): "ding-dong".</summary>
         public static void Doorbell() => Raise(AudioEvents.StreetDoorbell);
 
+        /// <summary>Raised for a sound placed in the world (event id, x, y, z).</summary>
+        public static event Action<string, float, float, float> PlacedRequested;
+
+        /// <summary>A child's little cheer at (x, y, z): a treat dropped into its pail, the Lantern Walk's end cheer.</summary>
+        public static void KidCheer(float x, float y, float z) => PlacedRequested?.Invoke(AudioEvents.StreetKidCheer, x, y, z);
+
         /// <summary>Any catalog event by id (for hooks not listed above).</summary>
         public static void Play(string eventId) => Raise(eventId);
 
@@ -247,6 +253,7 @@ namespace SpookyStreet.Core.Audio
             Requested = null;
             MusicRequested = null;
             BabbleRequested = null;
+            PlacedRequested = null;
         }
 
         private static void Raise(string eventId) => Requested?.Invoke(eventId);

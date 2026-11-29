@@ -38,6 +38,11 @@ namespace SpookyStreet.Audio
     /// exploration loop, crossfaded; exploration only and lower indoors; the case-closed sting when the notebook's
     /// "Case closed" card arrives; the cutscene hooks of <see cref="AudioCues"/> (PlayCue, StopCue, StopMusic,
     /// ResumeMusic, DuckMusic, Babble).</item>
+    /// <item>The crowd (docs/living-street-lantern-walk.md, <see cref="CrowdAudioMix"/>): the far murmur and laughter of
+    /// families as a second bed on the Ambience bus, its level following how many people are near Pip; the Lantern
+    /// Walk's small footsteps, on the sidewalk's slabs or the lawn, as a loop at the line while it walks; a child's
+    /// little cheer when a treat drops. All of it ducks deep under every clue sound and stays low while the mystery has
+    /// the screen; a cheer is dropped, never delayed, then.</item>
     /// </list>
     /// Reduced motion changes nothing here: it is a visual setting.
     /// </summary>
@@ -90,6 +95,21 @@ namespace SpookyStreet.Audio
         private float _musicTrim;
         private float _stingWait = -1f;
         private bool _cutsceneDuck;
+        private readonly List<float> _walkerDistances = new List<float>(24);
+        private float _murmurDb = CrowdAudioMix.MurmurFarDb;
+        private float _stoneDb = AudioMix.MinDb;
+        private float _grassDb = AudioMix.MinDb;
+
+        /// <summary>The crowd's sound inputs last frame (tests).</summary>
+        public CrowdAudioInputs CrowdInputs { get; private set; }
+
+        /// <summary>The murmur's trim now (dB).</summary>
+        public float MurmurDb => _murmurDb;
+
+        /// <summary>Little cheers played and dropped (tests).</summary>
+        public int CheersPlayed { get; private set; }
+
+        public int CheersDropped { get; private set; }
 
         /// <summary>While a cutscene plays, the street (the night bed) steps back this far (<see cref="SetCutsceneDuck"/>).</summary>
         public const float CutsceneBedDuckDb = -10f;
@@ -181,6 +201,7 @@ namespace SpookyStreet.Audio
             AudioCues.Requested += OnCue;
             AudioCues.MusicRequested += OnMusicRequest;
             AudioCues.BabbleRequested += OnBabbleRequest;
+            AudioCues.PlacedRequested += OnPlaced;
             if (_director != null)
             {
                 if (_director.Dialogue != null)
@@ -233,6 +254,7 @@ namespace SpookyStreet.Audio
             AudioCues.Requested -= OnCue;
             AudioCues.MusicRequested -= OnMusicRequest;
             AudioCues.BabbleRequested -= OnBabbleRequest;
+            AudioCues.PlacedRequested -= OnPlaced;
             if (_pip != null)
             {
                 _pip.Stepped -= OnMotorStep;
@@ -306,6 +328,12 @@ namespace SpookyStreet.Audio
                 _ambienceCutoff = AudioMix.AmbienceLowPassHz(Indoors);
                 Rig.SetBusShaping(AudioBus.Ambience, _ambienceTrim, _ambienceCutoff);
                 Rig.Play(AudioEvents.AmbNight);
+            }
+
+            if (_director != null && _director.Living != null && !Rig.IsLooping(AudioEvents.AmbCrowdMurmur))
+            {
+                Rig.SetEventTrimDb(AudioEvents.AmbCrowdMurmur, _murmurDb);
+                Rig.Play(AudioEvents.AmbCrowdMurmur);
             }
         }
 
@@ -653,6 +681,105 @@ namespace SpookyStreet.Audio
             }
         }
 
+        // ------------------------------------------------------------------------------------------- the crowd
+
+        private static readonly string[] ClueEvents =
+        {
+            AudioEvents.ClueKnocksDistant, AudioEvents.ClueFloorHum, AudioEvents.ClueCamTap, AudioEvents.ClueWindWheel,
+        };
+
+        /// <summary>What the crowd's sound hears this frame: people near Pip, a clue sounding, the mystery's screen.</summary>
+        private CrowdAudioInputs ReadCrowd()
+        {
+            var inputs = new CrowdAudioInputs { Indoors = Indoors };
+            foreach (string id in ClueEvents)
+            {
+                inputs.ClueSounding |= Rig.IsPlaying(id);
+            }
+
+            if (_director != null)
+            {
+                inputs.MysteryOnScreen = (_director.Cutscenes != null && _director.Cutscenes.Playing) || _director.FinalePlaying ||
+                                         (_director.Notebook != null && _director.Notebook.IsOpen) ||
+                                         (_director.Dialogue != null && _director.Dialogue.IsOpen) ||
+                                         (_director.Cutaway != null && _director.Cutaway.Active);
+                var living = _director.Living;
+                if (living != null)
+                {
+                    living.WalkerDistances(_pip.transform.position, _walkerDistances);
+                    inputs.Presence = CrowdAudioMix.Presence(_walkerDistances);
+                }
+            }
+
+            return inputs;
+        }
+
+        private void UpdateCrowd(float dt)
+        {
+            var living = _director != null ? _director.Living : null;
+            if (living == null)
+            {
+                return;
+            }
+
+            var inputs = ReadCrowd();
+            CrowdInputs = inputs;
+            _murmurDb = CrowdAudioMix.Follow(_murmurDb, CrowdAudioMix.MurmurDb(inputs), dt);
+            Rig.SetEventTrimDb(AudioEvents.AmbCrowdMurmur, _murmurDb);
+
+            // The walk's footsteps: one loop per surface at the line's middle, crossfaded at the kerb.
+            bool walking = living.WalkSteps(out Vector3 at, out FootstepSurface surface);
+            float distance = walking ? Vector3.Distance(at, _pip.transform.position) : float.NaN;
+            float stepsDb = walking ? CrowdAudioMix.StepsDbAt(inputs, distance) : AudioMix.MinDb;
+            float fade = CrowdAudioMix.SurfaceFadeDbPerSecond * dt;
+            _stoneDb = AudioMix.Approach(_stoneDb, surface == FootstepSurface.Stone ? stepsDb : AudioMix.MinDb, fade * 3f);
+            _grassDb = AudioMix.Approach(_grassDb, surface == FootstepSurface.Grass ? stepsDb : AudioMix.MinDb, fade * 3f);
+            Steps(AudioEvents.StreetStepsStone, _stoneDb, at);
+            Steps(AudioEvents.StreetStepsGrass, _grassDb, at);
+        }
+
+        /// <summary>Keeps one footstep loop playing at the line while it is heard, and stops it when it is not.</summary>
+        private void Steps(string id, float db, Vector3 at)
+        {
+            bool heard = db > -60f;
+            Rig.SetEventTrimDb(id, db);
+            if (!heard)
+            {
+                if (Rig.IsLooping(id))
+                {
+                    Rig.Stop(id, 0.2f);
+                }
+
+                return;
+            }
+
+            var source = Rig.IsLooping(id) ? Rig.SourceOf(id) : Rig.PlayAt(id, at);
+            if (source != null)
+            {
+                source.transform.position = at;
+            }
+        }
+
+        /// <summary>A sound placed in the world (a child's cheer): never over a clue, the mystery's screen or indoors.</summary>
+        private void OnPlaced(string id, float x, float y, float z)
+        {
+            if (Rig == null)
+            {
+                return;
+            }
+
+            if (id == AudioEvents.StreetKidCheer && !CrowdAudioMix.CheerAllowed(ReadCrowd()))
+            {
+                CheersDropped++;
+                return;
+            }
+
+            if (Rig.PlayAt(id, new Vector3(x, y, z)) != null)
+            {
+                CheersPlayed += id == AudioEvents.StreetKidCheer ? 1 : 0;
+            }
+        }
+
         // ------------------------------------------------------------------------------------------- UI and settings
 
         /// <summary>Gives every uGUI button in the scene the UI tap (new buttons are picked up within half a second).</summary>
@@ -745,6 +872,8 @@ namespace SpookyStreet.Audio
                 _ambienceCutoff = cutoff;
                 Rig.SetBusShaping(AudioBus.Ambience, _ambienceTrim, _ambienceCutoff);
             }
+
+            UpdateCrowd(dt);
 
             if (_glideLoopAt >= 0f && Time.time >= _glideLoopAt)
             {
