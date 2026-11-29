@@ -17,8 +17,8 @@ namespace SpookyStreet.Tests.Visual
     /// The Green as the game builds it (docs/living-street-green.md), nothing staged but the camera and Pip's place:
     /// 129_green_from_lane (the gameplay camera behind Pip on the east lane, the Green and the park gate at the lane's end),
     /// 129b_green_from_heart (the vista east from the heart's gap: the gate and Hollow Park's tree at the end of the lane),
-    /// 130_photo_board (Pip behind a face hole, seen from the photo's spot on the path), 130b_photo_board_back (the board's
-    /// back and legs, Pip at the hole), 131_apple_tub (Pip at the tub's stand), 131b_apple_tub_close, 132_park_gate (the
+    /// 130_photo_board (Pip behind a face hole, close from the path's side), 130b_photo_board_back (the board's
+    /// back and legs, Pip at the hole), 131_apple_tub (Pip at the tub's stand, from the side), 131b_apple_tub_close, 132_park_gate (the
     /// gameplay camera behind Pip at the shut gate, Hollow Park's hill and tree beyond), 132b_hollow_park (over the railings:
     /// the dark hill, the tree, no kites, no wind wheel), 133_low_wall (Pip on the wall's cap) and 133b_green_looks_west (back
     /// over the plaza to the lane).
@@ -159,7 +159,7 @@ namespace SpookyStreet.Tests.Visual
             GreenLayout.PhotoStand(0, out float hx, out float hz);
             Face(new Vector3(hx, 0.1f, hz), new Vector3(hx, 0f, GreenLayout.PhotoCameraZ));
             yield return Wait(1.5f);
-            Frame(new Vector3(GreenLayout.PhotoCameraX, 1.3f, GreenLayout.PhotoCameraZ), new Vector3(GreenLayout.BoardX, 1.05f, GreenLayout.BoardZ));
+            Frame(new Vector3(GreenLayout.BoardX - 0.3f, 1.25f, GreenLayout.BoardZ - 2.7f), new Vector3(GreenLayout.BoardX - 0.25f, 1.05f, GreenLayout.BoardZ));
             Debug.Log($"[GreenCaptureTests] Pip behind hole 0 at {game.Pip.transform.position}");
             yield return Shot("130_photo_board");
             Frame(new Vector3(GreenLayout.BoardX + 2.6f, 1.9f, GreenLayout.BoardZ + 3.3f), new Vector3(GreenLayout.BoardX, 0.9f, GreenLayout.BoardZ));
@@ -170,8 +170,10 @@ namespace SpookyStreet.Tests.Visual
             GreenLayout.TubStand(out float tx, out float tz);
             Face(new Vector3(tx, 0.1f, tz), new Vector3(GreenLayout.TubX, 0f, GreenLayout.TubZ));
             yield return Wait(2.0f);
+            // From the side, so Pip at the stand does not hide the tub.
+            Frame(new Vector3(GreenLayout.TubX + 2.6f, 1.7f, GreenLayout.TubZ + 2.2f), new Vector3(GreenLayout.TubX - 0.3f, 0.6f, GreenLayout.TubZ + 0.3f));
             yield return Shot("131_apple_tub");
-            Frame(new Vector3(GreenLayout.TubX - 0.8f, 1.45f, GreenLayout.TubZ + 1.5f), new Vector3(GreenLayout.TubX, 0.7f, GreenLayout.TubZ));
+            Frame(new Vector3(GreenLayout.TubX + 1.1f, 1.35f, GreenLayout.TubZ + 0.9f), new Vector3(GreenLayout.TubX - 0.1f, 0.72f, GreenLayout.TubZ));
             yield return Shot("131b_apple_tub_close");
             Brain(true);
 

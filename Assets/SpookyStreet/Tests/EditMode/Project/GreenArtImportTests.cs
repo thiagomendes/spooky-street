@@ -142,7 +142,7 @@ namespace SpookyStreet.Tests.Project
         {
             var board = Load(GreenLayout.PhotoBoard);
             var all = All(board);
-            Assert.AreEqual(2f * GreenLayout.BoardHalfWidth, all.size.x, 0.06f, "2.8 m wide");
+            Assert.Less(all.size.x, 2f * GreenLayout.BoardHalfWidth + 0.25f, "the board and its legs' sandbags");
             Assert.That(all.max.y, Is.InRange(GreenLayout.BoardHeight, GreenLayout.BoardHeight + 0.15f), "its wavy top");
             Assert.Greater(all.min.y, -0.03f, "on the ground");
             Assert.That(all.max.z, Is.InRange(GreenLayout.BoardLegDepth - 0.05f, GreenLayout.BoardLegDepth + 0.15f), "the legs brace it from behind");
@@ -150,6 +150,7 @@ namespace SpookyStreet.Tests.Project
             var paint = Bounds(face.GetComponentsInChildren<MeshFilter>(true));
             Assert.AreEqual(-GreenLayout.BoardThickness * 0.5f, paint.center.z, 0.01f, "the painted face is the front (toward the path)");
             Assert.Less(paint.size.z, 0.01f, "a flat face");
+            Assert.AreEqual(2f * GreenLayout.BoardHalfWidth, paint.size.x, 0.02f, "the painted face is 2.8 m wide");
             Assert.AreEqual(GlowLevels.PhotoPaint, GlowLevels.IntensityFor(face.name), "lit paint, under the lamps");
 
             // No triangle of the painted face covers a hole's centre (they are cut through, for a child's face).
@@ -213,7 +214,7 @@ namespace SpookyStreet.Tests.Project
             Assert.AreEqual(GreenLayout.GateLanternY, lamp.center.y, 0.25f);
             var railing = All(Load(GreenLayout.ParkRailing));
             Assert.AreEqual(GreenLayout.RailingPanel, railing.max.x, 0.03f, "a 2 m panel along +X");
-            Assert.That(railing.max.y, Is.InRange(GreenLayout.RailingTop - 0.02f, GreenLayout.RailingTop + 0.3f), "spiked tips at 1.8 m (the post's finial above)");
+            Assert.That(railing.max.y, Is.InRange(GreenLayout.RailingTop - 0.02f, GreenLayout.RailingTop + 0.35f), "spiked tips at 1.8 m (the post's ball finial to 2.1 m)");
         }
 
         [Test]
