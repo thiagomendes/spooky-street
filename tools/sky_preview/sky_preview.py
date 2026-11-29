@@ -21,6 +21,9 @@ o = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..
 W, H = 1278, 590
 C = np.array([0, -3, 8.0]); M = np.array([-30.4, 19.2, 34.9]); F = np.array([0, -0.65, -2.5]); MR = 4.2
 VIEW = np.array([0, 1.7, -13.0])  # MagicSky.ReferenceView
+B, RB = np.array([68.0, -3.0, 0.0]), 30.0  # SkyModel.Bulge*: the Green's east bulge (docs/living-street-green.md)
+BULGE = os.environ.get("SKY_BULGE", "1") != "0"
+_dCB = np.linalg.norm(B - C); CAP = np.degrees(np.arccos((52 * 52 + _dCB ** 2 - RB * RB) / (2 * 52 * _dCB)))  # SkyModel.BulgeCapDegrees
 LAYERS = ((45.0, 9.5, 0.32, 40.0), (36.0, 18.0, 0.8, 0.0), (33.0, 26.5, 1.25, 200.0))  # SkyModel.Layers
 MOON_LAYER, LEAD, MOON_CLOUD_HEIGHT = 1, 22.0, 3.6
 
@@ -57,6 +60,24 @@ def sheets():
     return out
 SHEETS = sheets()
 
+def _exit(o, d, centre, radius):
+    """Distance along each ray from `o` to where it leaves the sphere (nan if it never meets it)."""
+    oc = o - centre; b = (d * oc).sum(-1); c = (oc * oc).sum(-1) - radius * radius
+    return -b + np.sqrt(np.where(b * b - c >= 0, b * b - c, np.nan))
+
+
+def sky_exit(pos, d):
+    """Where each ray leaves the closed sky (SkyShell): the dome, merged with the Green's east bulge unless BULGE is off."""
+    o = np.broadcast_to(np.array(pos, float), d.shape).copy(); t = np.zeros(d.shape[:-1])
+    for _ in range(4):
+        p = o + d * t[..., None]
+        in_dome = ((p - C) ** 2).sum(-1) < (52 - 1e-3) ** 2
+        in_bulge = BULGE & (((p - B) ** 2).sum(-1) < (RB - 1e-3) ** 2)
+        step = np.where(in_dome, _exit(p, d, C, 52), np.where(in_bulge, _exit(p, d, B, RB), 0.0))
+        t = t + np.nan_to_num(step)
+    return t
+
+
 def render(pos, look, fov, clock=0.0, starts=STARTS, speeds=SPEEDS, bats=None, star=None, name="out"):
     pos = np.array(pos, float); f = np.array(look, float) - pos; f /= np.linalg.norm(f)
     r = np.cross([0, 1, 0], f); r /= np.linalg.norm(r); u = np.cross(f, r)
@@ -64,12 +85,24 @@ def render(pos, look, fov, clock=0.0, starts=STARTS, speeds=SPEEDS, bats=None, s
     px, py = np.meshgrid(np.arange(W) + 0.5 - W / 2, H / 2 - (np.arange(H) + 0.5))
     d = px[..., None] * r + py[..., None] * u + foc * f; d /= np.linalg.norm(d, axis=-1, keepdims=True)
     # dome
-    oc = pos - C; b = d @ oc; t = -b + np.sqrt(b * b - (oc @ oc - 52 * 52)); P = pos + d * t[..., None] - C
+    t = sky_exit(pos, d); P = pos + d * t[..., None] - C
     el = np.arcsin(np.clip(P[..., 1] / 52, -1, 1)); az = np.arctan2(P[..., 0], P[..., 2])
     uu = (az / (2 * np.pi) * 3) % 1.0; vv = np.clip((el - np.radians(-8) * 0.25) / (np.pi / 2), 0, 1)
     xi = np.clip((uu * 1024).astype(int), 0, 1023); yi = np.clip((vv * 512).astype(int), 0, 511)
+    paint, sparkle = s2l(sky[yi, xi]), stars[yi, xi, 0]
+    if BULGE:
+        # SkyShell.ViewPaint and SkyDome.shader: the bulge and a ramp round the cut take the paint by the view direction.
+        on_bulge = np.abs(np.linalg.norm(P + C - B, axis=-1) - RB) < np.abs(np.linalg.norm(P, axis=-1) - 52)
+        bdir = (B - C) / np.linalg.norm(B - C)
+        ang = np.degrees(np.arccos(np.clip((P @ bdir) / np.linalg.norm(P, axis=-1), -1, 1)))
+        k = np.clip(1 - (ang - CAP - 1.0) / 5.0, 0, 1); w = np.where(on_bulge, 1.0, k * k * (3 - 2 * k))
+        az2 = (np.pi / 2 - np.arctan2(d[..., 2], d[..., 0])); el2 = np.arcsin(np.clip(d[..., 1], -1, 1))
+        u2 = (az2 / (2 * np.pi) * 3) % 1.0; v2 = np.clip((el2 + np.radians(2)) / (np.pi / 2), 0, 1)
+        xj = np.clip((u2 * 1024).astype(int), 0, 1023); yj = np.clip((v2 * 512).astype(int), 0, 511)
+        paint = paint + (s2l(sky[yj, xj]) - paint) * w[..., None]
+        sparkle = sparkle + (stars[yj, xj, 0] - sparkle) * w
     toMoon = (M - pos) / np.linalg.norm(M - pos); near = np.clip(d @ toMoon, 0, 1)
-    col = s2l(sky[yi, xi]) + s2l(GLOW) * (near ** 6)[..., None] + s2l(STAR) * (stars[yi, xi, 0] * 0.7)[..., None]
+    col = paint + s2l(GLOW) * (near ** 6)[..., None] + s2l(STAR) * (sparkle * 0.7)[..., None]
     col = np.minimum(col, 0.95)
     col = np.where((el < np.radians(-7.9))[..., None], 0.02, col)
 
@@ -156,4 +189,11 @@ if __name__ == "__main__":
     head = C + 49.5 * np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)])
     render(VIEW, head + np.array([-4.0, -10, 0]), 50, clock=60, star=(23, 41.75, (0.9, -0.4, -0.3)), name="view_star")
     render([-1.5, 5.6, -3], [0.5, 6.3, 3], 45, clock=100, name="view_glide")
+    # The Green (docs/living-street-green.md): east from the lane's gap, east from the Green, back west, up north; the
+    # arrival view turned east (where the dome's cap gives way to the bulge).
+    render([24, 1.8, -1], [60, 3.0, 0], 50, clock=8, name="view_lane_east")
+    render([56, 1.9, -1], [80, 4.0, 2], 50, clock=8, name="view_green_east")
+    render([60, 1.9, 0], [30, 4.0, 0], 50, clock=8, name="view_green_west")
+    render([55, 1.8, 0], [55, 9.0, 20], 50, clock=8, name="view_green_north")
+    render([-0.4, 1.65, -15], [12, 3.4, 8], 50, clock=8, name="view_arrival_turned_east")
     print("sky previews written to", o)

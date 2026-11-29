@@ -105,7 +105,8 @@ namespace SpookyStreet.Core.World
         /// The sky dome (an inward-facing, depth-writing hemisphere, GreyboxBuilder) is centred under the middle of the
         /// lawn ring with this radius. It is opaque: from a lens inside its sphere it hides everything beyond it, which
         /// is why the closed owl house interior (z ≈ 58–65, D24.1, partly beyond the sphere) hides the sky while the
-        /// camera is indoors (<see cref="InteriorSafety.SkyHidden"/>).
+        /// camera is indoors (<see cref="InteriorSafety.SkyHidden"/>). The Green's east bulge joins it into one closed
+        /// sky (<see cref="InsideSky"/>).
         /// </summary>
         public const float DomeCentreX = 0f;
 
@@ -120,6 +121,73 @@ namespace SpookyStreet.Core.World
             float dy = y - DomeCentreY;
             float dz = z - DomeCentreZ;
             return dx * dx + dy * dy + dz * dz < DomeRadius * DomeRadius;
+        }
+
+        /// <summary>
+        /// The east bulge (living street, the Green: docs/living-street-green.md §1): a second, smaller sphere centred east of
+        /// the Green, merged with the dome into one closed sky (<see cref="InsideSky"/>). The dome's triangles inside it are cut
+        /// away and its own triangles inside the dome are dropped, so the street keeps every piece of the dome it could see
+        /// before except the cap toward the east (<see cref="BulgeCapDegrees"/> about <see cref="BulgeAzimuth"/>), and the
+        /// Green, its gate and Hollow Park's hill beyond sit inside the sky. Its centre is at the dome's height, so both
+        /// meet the ground the same way; it stops well short of the owl house interior (z ≈ 58).
+        /// </summary>
+        public const float BulgeCentreX = 68f;
+
+        public const float BulgeCentreY = DomeCentreY;
+        public const float BulgeCentreZ = 0f;
+        public const float BulgeRadius = 30f;
+
+        /// <summary>True when (x, y, z) is inside the east bulge's sphere.</summary>
+        public static bool InsideBulge(float x, float y, float z)
+        {
+            float dx = x - BulgeCentreX;
+            float dy = y - BulgeCentreY;
+            float dz = z - BulgeCentreZ;
+            return dx * dx + dy * dy + dz * dz < BulgeRadius * BulgeRadius;
+        }
+
+        /// <summary>True inside the closed sky: the dome's sphere or the east bulge's (a lens there sees only sky faces).</summary>
+        public static bool InsideSky(float x, float y, float z) => InsideDome(x, y, z) || InsideBulge(x, y, z);
+
+        /// <summary>Azimuth (degrees, 0 = north, clockwise) of the bulge's centre seen from the dome's axis.</summary>
+        public static double BulgeAzimuth => Math.Atan2(BulgeCentreX - DomeCentreX, BulgeCentreZ - DomeCentreZ) * 180.0 / Math.PI;
+
+        /// <summary>
+        /// Angular radius (seen from the dome's centre) of the dome's cap that lies inside the bulge and is cut away: every
+        /// direction from the centre further than this from the bulge's direction meets the dome exactly where it did.
+        /// </summary>
+        public static double BulgeCapDegrees
+        {
+            get
+            {
+                double dx = BulgeCentreX - DomeCentreX, dy = BulgeCentreY - DomeCentreY, dz = BulgeCentreZ - DomeCentreZ;
+                double d = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                double cos = (DomeRadius * DomeRadius + d * d - BulgeRadius * BulgeRadius) / (2.0 * DomeRadius * d);
+                return Math.Acos(Math.Max(-1.0, Math.Min(1.0, cos))) * 180.0 / Math.PI;
+            }
+        }
+
+        /// <summary>The dome mesh's lowest ring sits this far under the horizon (its rim hides under the ground).</summary>
+        public const float DomeBottomDegrees = -8f;
+
+        /// <summary>
+        /// The sky paint's texture coordinates at a point of the sky (dome-local: relative to the dome's centre). U wraps three
+        /// times round the dome's axis by azimuth, V runs from the horizon glow to the zenith by height: on the dome itself this
+        /// is exactly its grid's mapping, and the bulge uses the same function of position, so the paint and the stars run on
+        /// across the seam with no edge. Over the Green the bulge's top reads as the dome's paint at that height (mid violet).
+        /// </summary>
+        public static void PaintUv(float localX, float localY, float localZ, out float u, out float v)
+        {
+            double azimuth = Math.Atan2(localX, localZ);
+            if (azimuth < 0.0)
+            {
+                azimuth += 2.0 * Math.PI;
+            }
+
+            u = (float)(azimuth / (2.0 * Math.PI) * 3.0);
+            double elevation = Math.Asin(Math.Max(-1.0, Math.Min(1.0, localY / DomeRadius)));
+            double bottom = DomeBottomDegrees * Math.PI / 180.0;
+            v = (float)Math.Max(0.0, Math.Min(1.0, (elevation - bottom * 0.25) / (Math.PI * 0.5)));
         }
 
         /// <summary>Peak opacity of the moon's halo card where it meets the disc.</summary>

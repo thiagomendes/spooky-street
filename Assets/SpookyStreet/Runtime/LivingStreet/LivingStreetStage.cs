@@ -83,6 +83,9 @@ namespace SpookyStreet.LivingStreet
         /// <summary>The side alley and the backyards (docs/living-street-backyards.md).</summary>
         public BackyardsSet Backyards { get; private set; }
 
+        /// <summary>The Green at the east lane's end (docs/living-street-green.md).</summary>
+        public GreenSet Green { get; private set; }
+
         public CrowdView Crowd { get; private set; }
 
         /// <summary>The three doors (the crowd's clock rings them too, so it owns them).</summary>
@@ -171,6 +174,9 @@ namespace SpookyStreet.LivingStreet
             // The side alley and the backyards behind the south row (phase 2 "Scale A", map part 2): culled with the lanes by x.
             Backyards = BackyardsSet.Create(transform, game.Materials, game.Environment);
             Culling.Add(Backyards.transform);
+            // The Green at the east lane's end (phase 2 "Scale A"): culled with the east lane, by x.
+            Green = GreenSet.Create(transform, game.Materials, game.Environment);
+            Culling.Add(Green.transform);
             if (game.Environment != null)
             {
                 Culling.Add(game.Environment.Root);

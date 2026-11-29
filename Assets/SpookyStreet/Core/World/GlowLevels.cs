@@ -78,6 +78,12 @@ namespace SpookyStreet.Core.World
         /// </summary>
         public const float CrestSign = 0.6f;
 
+        /// <summary>
+        /// The Green's photo board (docs/living-street-green.md): its painted face is lit paint, like the booth's crest, so the
+        /// lantern parade reads at night under the string lights; far under the lamps and the attic window.
+        /// </summary>
+        public const float PhotoPaint = 0.55f;
+
         /// <summary>Unlit moon disc colour scale: under the bloom threshold so it never competes with the attic.</summary>
         public const float Moon = 0.92f;
 
@@ -130,6 +136,11 @@ namespace SpookyStreet.Core.World
             if (objectName.StartsWith("CrestSign", StringComparison.Ordinal))
             {
                 return CrestSign;
+            }
+
+            if (objectName.StartsWith("PhotoPaint", StringComparison.Ordinal))
+            {
+                return PhotoPaint;
             }
 
             if (objectName.StartsWith("Keepsake", StringComparison.Ordinal))
