@@ -86,6 +86,8 @@ namespace SpookyStreet.Core.Audio
             AudioEvents.UiPageTurn, AudioEvents.NoteStickerPick, AudioEvents.NoteStickerDrop,
             AudioEvents.NoteStickerWobble, AudioEvents.NoteCorrectGlow, AudioEvents.UiTap, AudioEvents.AmbNight,
             AudioEvents.StreetDoorbell, // owner approved by ear on 2026-11-28 (D20.1)
+            // The crowd's sound ships before the owner's listening review (brief of 2026-11-29); replaceable.
+            AudioEvents.AmbCrowdMurmur, AudioEvents.StreetStepsStone, AudioEvents.StreetStepsGrass, AudioEvents.StreetKidCheer,
         };
 
         /// <summary>An approved effect, or one of the approved v2 voices and music (D20.2).</summary>
@@ -93,11 +95,20 @@ namespace SpookyStreet.Core.Audio
             Array.IndexOf(Approved, id) >= 0 || VoiceMusicEvents.IsVoice(id) || VoiceMusicEvents.IsMusic(id);
 
         /// <summary>
-        /// File extension of the stored takes: the night bed, the voices and the music are Ogg Vorbis, the effects are
+        /// File extension of the stored takes: the beds (night and crowd), the voices and the music are Ogg Vorbis, the effects are
         /// WAV masters.
         /// </summary>
         public static string FileExtension(string id) =>
-            id == AudioEvents.AmbNight || VoiceMusicEvents.IsVoice(id) || VoiceMusicEvents.IsMusic(id) ? ".ogg" : ".wav";
+            IsBed(id) || IsWalkStepLoop(id) || VoiceMusicEvents.IsVoice(id) || VoiceMusicEvents.IsMusic(id) ? ".ogg" : ".wav";
+
+        /// <summary>
+        /// The Lantern Walk's footstep loops: mono Ogg rather than WAV masters, so the imported effects stay within the
+        /// project's lean budget (Unity re-encodes every clip to Vorbis on import anyway).
+        /// </summary>
+        public static bool IsWalkStepLoop(string id) => id == AudioEvents.StreetStepsStone || id == AudioEvents.StreetStepsGrass;
+
+        /// <summary>The long stereo beds: the night and the crowd's murmur (streamed, stored as Ogg).</summary>
+        public static bool IsBed(string id) => id == AudioEvents.AmbNight || id == AudioEvents.AmbCrowdMurmur;
 
         /// <summary>The category the sound was mastered in (the page turn is a notebook sound in master.py).</summary>
         public static AudioCategory CategoryOf(string id)

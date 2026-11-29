@@ -1,6 +1,7 @@
 using SpookyStreet.App;
 using SpookyStreet.Core.Case;
 using SpookyStreet.Core.Flow;
+using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.LivingStreet;
 using SpookyStreet.UI;
 using UnityEngine;
@@ -35,6 +36,10 @@ namespace SpookyStreet.Case
                 SetModal(open);
             };
             Notebook.Neighbourhood = () => Living != null ? Living.State : null;
+            // The Lantern Walk gains a lantern per solved case: the street's own record of the stamps (never display
+            // text), resting with a replayed case's other memories until its stamp (D29).
+            Living.WalkLanterns = () => Street == null ? LanternWalkRules.BaseLanterns
+                : LanternWalkRules.Lanterns(LanternWalkRules.SolvedShown(Street.State.SolvedCases, id => Street.Live.Remembers(id)));
             foreach (var target in Living.Targets)
             {
                 Targets.AddExtra(target);

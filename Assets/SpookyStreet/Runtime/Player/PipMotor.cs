@@ -279,6 +279,12 @@ namespace SpookyStreet.Player
         /// <summary>Turn rate (degrees per second) toward a wall or ledge Pip is held by.</summary>
         private const float FaceWallDegreesPerSecond = 1080f;
 
+        /// <summary>
+        /// While set, Pip turns to face this yaw instead of her velocity (the Lantern Walk's line: she walks facing the
+        /// way it goes even while she eases back to her spot or a passer-by jostles her). Walls still win.
+        /// </summary>
+        public float? FaceYawOverride { get; set; }
+
         private void FaceVelocity(float dt)
         {
             if (_state.FacingWall)
@@ -290,6 +296,13 @@ namespace SpookyStreet.Player
                         Quaternion.LookRotation(into, Vector3.up), FaceWallDegreesPerSecond * dt);
                 }
 
+                return;
+            }
+
+            if (FaceYawOverride.HasValue)
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                    Quaternion.Euler(0f, FaceYawOverride.Value, 0f), _tuning.turnSpeedDegrees * dt);
                 return;
             }
 

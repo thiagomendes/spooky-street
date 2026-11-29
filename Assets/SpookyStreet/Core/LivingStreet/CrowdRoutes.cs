@@ -81,7 +81,7 @@ namespace SpookyStreet.Core.LivingStreet
         public string Recipe { get; }
 
         /// <summary>The kit recipe (null for an unknown id).</summary>
-        public CrowdWalkerRecipe KitRecipe => CrowdKit.Find(Recipe) ?? LivingStreetLayout.NeighbourRecipe(Recipe);
+        public CrowdWalkerRecipe KitRecipe => CrowdKit.Find(Recipe) ?? LivingStreetLayout.NeighbourRecipe(Recipe) ?? LanternWalkLayout.Recipe(Recipe);
 
         public CrowdBodyKind Body => KitRecipe != null && KitRecipe.IsGrownUp ? CrowdBodyKind.GrownUp : CrowdBodyKind.SmallChild;
 
@@ -303,7 +303,7 @@ namespace SpookyStreet.Core.LivingStreet
                 return false;
             }
 
-            var walker = CrowdKit.Find(recipe) ?? LivingStreetLayout.NeighbourRecipe(recipe);
+            var walker = CrowdKit.Find(recipe) ?? LivingStreetLayout.NeighbourRecipe(recipe) ?? LanternWalkLayout.Recipe(recipe);
             if (walker == null)
             {
                 return false;
@@ -475,9 +475,10 @@ namespace SpookyStreet.Core.LivingStreet
         {
             new CrowdRoute("group_a", GroupSpeed, DoorCircuit(), DoorTrips(), new[]
             {
+                // older children: a longer stride, so they walk a little further apart, front to back
                 new MemberSlot(0f, -0.35f, Look("PennTwinSkeleton")),
-                new MemberSlot(0.45f, 0.35f, Look("PennTwinGhost")),
-                new MemberSlot(1.3f, 0f, Look("PennMum")),
+                new MemberSlot(0.58f, 0.35f, Look("PennTwinGhost")),
+                new MemberSlot(1.45f, 0f, Look("PennMum")),
             }, 3f),
             new CrowdRoute("group_b", GroupSpeed, DoorCircuit(), DoorTrips(), new[]
             {

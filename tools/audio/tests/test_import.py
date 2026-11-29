@@ -66,7 +66,7 @@ class ImportedAudioTests(unittest.TestCase):
                         self.assertEqual((w.getframerate(), w.getsampwidth(), w.getnchannels()), (SAMPLE_RATE, 2, 1), name)
                 else:
                     self.assertEqual(path.read_bytes()[:4], b"OggS", name)
-                    channels = 1 if sound_id in import_unity.VOICES else 2
+                    channels = 1 if sound_id in import_unity.VOICES or sound_id in import_unity.MONO_OGG else 2
                     self.assertEqual(vorbis_format(path), (channels, SAMPLE_RATE), name)
 
     def test_project_files_are_the_pipeline_masters(self):

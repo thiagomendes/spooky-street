@@ -451,12 +451,15 @@ The gameplay code's routes, clock, places and timing are unchanged. Each route n
   unchanged.
 - **The first lap changed for one route:** `group_a` starts with the Penns (it was the cat family, which now walks
   `group_b`'s third lap). Everything else starts as before.
-- **Coach Amara:** the Lantern Walk is not on `main` yet, so she is not wired; the asset is ready. When it lands:
-  set `LanternWalkLayout.AmaraRecipe = CrowdKit.Find("CoachAmara")` and update `LanternWalkTests`'s placeholder
-  checks (they name the placeholder's parts `Body_AbbottA`, `Head_AbbottB`, `Beanie_Orange`; her own look shares
-  nothing with any walker, which `CrowdKitV2Tests` checks). `CrowdLooks.IsAllowed("CoachAmara")` is true: a resident
-  may wear her own reserved theme and nothing else reserved. `CrowdOlder` also carries a `Lantern_Paper` for older
-  lantern children.
+- **Coach Amara leads the Lantern Walk as the scarecrow:** `LanternWalkLayout.AmaraRecipe = CrowdKit.Find("CoachAmara")`
+  (merged with `main` once the Lantern Walk landed; her interim placeholder, the Abbotts' striped jumper, auburn hair,
+  glasses and orange bobble beanie, is gone). `LanternWalkTests` now proves she is the scarecrow and that no walker,
+  lantern child, crowd family, other resident or door neighbour wears her body, head, hat or vest, or any scarecrow or
+  Amara part; `CrowdCastingTests` proves no family wears her clothes or a door neighbour's (the Abbotts' included).
+  `CrowdLooks.IsAllowed("CoachAmara")` is true: a resident may wear her own reserved theme and nothing else reserved.
+  She leads with her hands free, as the placeholder did: a paper lantern on the grown-up body costs about 500
+  triangles and would take her past the 7k budget (6,928 now), so it would need her braids or vest simplified and a
+  re-export; left for a later pass. `CrowdOlder` also carries a `Lantern_Paper` for older lantern children.
 
 ### Budget (living-street §8)
 

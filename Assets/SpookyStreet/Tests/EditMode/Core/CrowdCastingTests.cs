@@ -129,6 +129,35 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void NoFamilyWearsTheCoachsOrTheDoorNeighboursClothes()
+        {
+            // Coach Amara leads the Lantern Walk in her own scarecrow look, and the Abbotts (and every door neighbour)
+            // answer their doors in their own house clothes: no family walking the street wears any of those parts.
+            // (the door neighbours' clothes live only in their own files, CrowdNeighbours and CrowdNeighboursWest; the one
+            // walker on the west file is the uncle, who walks the west lane's round in his own jumper)
+            var amara = CrowdKit.Find("CoachAmara");
+            foreach (string id in CrowdCasting.AllRecipes())
+            {
+                var w = CrowdKit.Find(id);
+                Assert.AreNotEqual(CrowdKit.NeighbourModel, w.Model, id + " walks in the door neighbours' file");
+                Assert.IsTrue(w.Model != CrowdKit.NeighbourWestModel || id == CrowdKit.UncleWalker.Id,
+                    id + " walks in the west lane neighbours' file");
+                foreach (string part in w.Parts)
+                {
+                    StringAssert.DoesNotContain("Abbott", part, id);
+                    StringAssert.DoesNotContain("Amara", part, id);
+                    StringAssert.DoesNotContain("Scarecrow", part, id);
+                    if (w.Model == amara.Model && amara.Parts.Contains(part))
+                    {
+                        // only the plain pieces anybody may share (hands, shoes): never her body, face, hair, hat or vest
+                        CollectionAssert.Contains(new[] { CrowdKit.SlotHands, CrowdKit.SlotShoes }, CrowdKit.SlotOf(w.Model, part),
+                            $"{id} wears Amara's {part}");
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void TheLapPicksTheNextFamilyAndComesRound()
         {
             var route = CrowdRoutes.All[0];

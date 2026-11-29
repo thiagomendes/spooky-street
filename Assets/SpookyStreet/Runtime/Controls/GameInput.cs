@@ -84,8 +84,23 @@ namespace SpookyStreet.Controls
             }
         }
 
+        /// <summary>
+        /// While Pip walks in the Lantern Walk's line she is walked by <see cref="ScriptedMove"/> (no steering test): the
+        /// child's own stick does not move her then, it only tells the walk she wants to step out
+        /// (<see cref="ReadPlayerMove"/>).
+        /// </summary>
+        public bool PlayerMoveMuted { get; set; }
+
         /// <summary>Movement from all sources, magnitude ≤ 1, in screen/camera space (x right, y forward).</summary>
         public Vector2 ReadMove()
+        {
+            Vector2 value = PlayerMoveMuted ? Vector2.zero : ReadPlayerMove();
+            value += ScriptedMove;
+            return Vector2.ClampMagnitude(value, 1f);
+        }
+
+        /// <summary>The child's own stick (keys, pad or touch), never the scripted one, magnitude ≤ 1.</summary>
+        public Vector2 ReadPlayerMove()
         {
             Vector2 value = _gameplay.enabled ? Move.ReadValue<Vector2>() : Vector2.zero;
             if (Touch != null)
@@ -93,7 +108,6 @@ namespace SpookyStreet.Controls
                 value += Touch.StickValue;
             }
 
-            value += ScriptedMove;
             return Vector2.ClampMagnitude(value, 1f);
         }
 
