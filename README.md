@@ -24,3 +24,34 @@ drag elsewhere to orbit.
 
 PR → **CI** (static checks + engine-free tests; Unity EditMode/PlayMode when licence secrets exist) →
 merge → Actions → **Build for TestFlight** (Linux Unity export → macOS sign/upload → processing status).
+
+## Android tablets (family testing)
+
+Test APK for the family tablets (Samsung Galaxy Tab S10 FE, Xiaomi Redmi Pad 2). Never published to a store.
+Full guide, signing and known gaps: [`docs/android.md`](docs/android.md).
+
+**Gerar uma versão:** Actions → **Android APK** → *Run workflow* (no `main`), ou um merge no `main` com `[android]`
+na mensagem. Leva de 30 a 45 minutos.
+
+**Instalar pelo PC com Windows:**
+
+1. Só na primeira vez, em cada tablet: ligar o modo desenvolvedor e a depuração USB (passo a passo em
+   [`docs/android.md`](docs/android.md)).
+2. Só na primeira vez, no PC: instalar o GitHub CLI e entrar no GitHub.
+
+   ```powershell
+   winget install --id GitHub.cli
+   gh auth login
+   ```
+
+3. Atualizar o projeto, ligar o tablet no cabo USB e rodar o script:
+
+   ```powershell
+   git pull
+   powershell -ExecutionPolicy Bypass -File .\tools\android-install.ps1
+   ```
+
+O script baixa a última versão que deu certo e confere o arquivo. Ele também baixa e confere o `adb` oficial do
+Google, mostra os tablets conectados e instala por cima. Se a versão instalada não aceitar ser substituída, ele
+pergunta antes de apagar, porque apagar perde o progresso salvo. Para usar um APK já baixado:
+`-Apk C:\caminho\SpookyStreet.apk`.
