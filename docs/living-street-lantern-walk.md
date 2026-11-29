@@ -1,6 +1,6 @@
 # Living street: the Lantern Walk and the crowd's sound (phase 2 "Scale A")
 
-Status: **built on `feature/lantern-walk`, not merged; CI run 247 green.** Implements two items of `docs/living-street.md` §9 phase 2
+Status: **built on `feature/lantern-walk`, not merged; CI run 259 green.** Implements two items of `docs/living-street.md` §9 phase 2
 (Scale A): the Lantern Walk loop that grows per case (§4.3, §1 anchor 2, §3.2) and crowd audio (§8 "Audio"). Evidence:
 the CI run and frames in §7.
 
@@ -155,25 +155,25 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 
 ## 7. Evidence
 
-**CI run 46222867816 (run 247), commit `5906897`: green**, EditMode 1081/1081, PlayMode 188/188, Visual 35/35
-(new: `LanternWalkTests` 22 Core cases, `TheCrowdSoundsSitWithTheBedAndTheStreetNeverOnTheVoiceBus`,
-`LanternWalkPlayTests` 3, `LanternWalkCaptureTests` 1). Earlier runs: 241 (the audio tests needed ffmpeg for the
-crowd's voice sources; the CI static job has none, so there the committed cheer master is checked), 242 (no Unity run:
-only tools changed), 243 (compiled; three failures: the import test's take count, the stick muted one frame late, and
-families piling up at Nana Pearl's door, fixed by bending the line round Mr. Fogg's visitors), 246 (cancelled by 247).
+**CI run 46260478691 (run 259), commit `7565778`: green**, after merging main's west lane. EditMode 1101/1101,
+PlayMode 192/192, Visual 36/36. The PlayMode walk test checks every frame that the play camera's sight line to Pip's
+chest stays clear of every walker in the line (0 frames blocked) and that she faces the way the line walks.
+Earlier green run: 247 (`5906897`, before the coordinator's two fixes). Failed or partial runs on the way: 241 (the
+audio tests needed ffmpeg), 243 (three failures, fixed), 249 and 251 (the camera did not come round behind Pip at the
+line's slow pace: 41 and then 8 frames with a child between the lens and her), 255 and 257 (Pip faced her velocity,
+not the line; 257 added diagnostics).
 
-Measured in run 247: Pip in the line kept within 0.57 m of her spot over 270 walking frames at 4x game speed (Core,
-simulated motor: 0.01 m); the murmur on the busy lane at presence 1.0 sat at its mastered level (0 dB trim) with no
-clue sounding; the end cheer came with Pip in the line and saved her spot (`neighbourhood.json`).
+Measured in run 259: Pip in the line stayed within 0.54 m of her spot at 4x game speed (Core, simulated motor:
+0.02 m), facing 90 degrees with the line at 90; the camera came round behind her; the murmur on the busy lane at
+presence 1.0 sat at its mastered level with no clue sounding; the end cheer saved her spot.
 
 Frames (looked at; copies in `docs/evidence/living-street/lantern-walk/`):
 
 | Frame | What it shows |
 |---|---|
-| `ci_125_lantern_walk_amara_leads.jpg` | Amara (purple jumper, bun, paper lantern) on the north sidewalk between Mr. Fogg's and Nana Pearl's paths with the candy-corn and skeleton children behind her, their lanterns lit; the cat mum's family crosses in front on its way to a door (the same grown-up body: see §3) |
-| `ci_125b_lantern_walk_pip_in_line.jpg` | Pip (bat cape) walking in the line on the slabs behind the ghost child, the candy-corn child's head in the foreground, the Step out prompt over the line |
-| `ci_125c_lantern_walk_cheer.jpg` | the end cheer at the start on the lane's south side: Pip at the end of the line, the ghost, candy-corn and skeleton children with their lanterns, Amara at the front; caption "Hooray! What a walk!" |
+| `ci_125_lantern_walk_amara_leads.jpg` | Amara (orange bobble beanie, orange-and-plum striped jumper, glasses) on the north sidewalk with the candy-corn and skeleton children and their lit lanterns behind her; the cat mum's family crosses in front on its way to a door, and now reads as someone else |
+| `ci_125b_lantern_walk_pip_in_line.jpg` | the play camera's own view: Pip (bat cape) from behind at the end of the line on the slabs, facing the way it walks, the ghost, cat, Amara and the others ahead, nobody between the lens and her |
+| `ci_125c_lantern_walk_cheer.jpg` | the end cheer on the lane's south side: Pip at the end of the line facing Amara, the ghost, candy-corn and skeleton children with their lanterns, Amara at the front; caption "Hooray! What a walk!" |
 
-What the frames show that is weak: Amara and the cat mum read as the same person from a distance (placeholder);
-the children's cheer is not readable in a still (they stand with lanterns down at 0.8 s into it); in 125b the
-camera sits low behind a child, so Pip is half hidden.
+Still weak in the frames: the children's cheer does not read in a still (lanterns down 0.8 s into it); in 125c a
+prompt bubble floats over the candy-corn child, not over Pip.
