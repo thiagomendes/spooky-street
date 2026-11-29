@@ -36,6 +36,12 @@ namespace SpookyStreet.Core.LivingStreet
 
         /// <summary>The door eases shut.</summary>
         Closing,
+
+        /// <summary>
+        /// Nana Pearl stands at her carving table beside her porch (living-street §4.5), invited by Pip with
+        /// <see cref="NeighbourDoors.Invite"/>, and works on the pumpkin; <see cref="NeighbourDoors.EndCraft"/> sends her back in.
+        /// </summary>
+        Crafting,
     }
 
     public enum DoorEventKind
@@ -191,6 +197,8 @@ namespace SpookyStreet.Core.LivingStreet
             public Stride Stride;
             public float StrideT;
             public bool Striding;
+            public bool HasNext;
+            public Stride Next;
         }
 
         private sealed class Slot
@@ -218,6 +226,11 @@ namespace SpookyStreet.Core.LivingStreet
             public bool ArrivedSent;
             public bool OpenedSent;
             public FigureState[] Figures;
+            public bool Craft;
+            public bool CraftEnd;
+            public float CraftX, CraftZ, CraftYaw;
+            public WalkerClip CraftClip;
+            public float CraftClipTime;
         }
 
         private readonly Dictionary<string, Slot> _slots = new Dictionary<string, Slot>(StringComparer.Ordinal);
@@ -443,6 +456,88 @@ namespace SpookyStreet.Core.LivingStreet
             s.Group = -1;
             s.SilhouetteT = -1f;
             s.HallOn = false;
+        }
+
+        /// <summary>True when the door is free for Pip to invite its neighbour out to a craft table (nobody rang, nobody waits).</summary>
+        public bool CanInvite(string doorId)
+        {
+            var s = Get(doorId);
+            return s != null && s.Phase == DoorPhase.Closed && !s.Holding && s.Queued < 0;
+        }
+
+        /// <summary>
+        /// Pip asks the neighbour out to the craft table beside the porch (Nana Pearl's pumpkin carving, living-street
+        /// §4.5): the hall light comes on, the shadow crosses the window, the door eases open and the neighbour walks out,
+        /// down the step and on to (<paramref name="x"/>, <paramref name="z"/>), facing <paramref name="yaw"/>, where she
+        /// stays (<see cref="DoorPhase.Crafting"/>) until <see cref="EndCraft"/>. Pip holds the door meanwhile, so no group
+        /// rings it (they wait their turn a few metres back). No ring, no treat, no visit counted.
+        /// </summary>
+        public bool Invite(string doorId, float x, float z, float yaw)
+        {
+            var s = Get(doorId);
+            if (!CanInvite(doorId))
+            {
+                return false;
+            }
+
+            s.Holding = true;
+            s.Ringer = Ringer.Pip;
+            s.Group = -1;
+            s.Rings = RingsToOpen;
+            s.Recipients = 1;
+            s.Visits = 0;
+            s.LineKey = null;
+            Home(s);
+            s.Phase = DoorPhase.Answering;
+            s.Time = 0f;
+            s.SinceRing = 0f;
+            s.HallOn = true;
+            s.HallOffIn = -1f;
+            s.SilhouetteT = 0f;
+            s.ArrivedSent = false;
+            s.OpenedSent = false;
+            s.Craft = true;
+            s.CraftEnd = false;
+            s.CraftX = x;
+            s.CraftZ = z;
+            s.CraftYaw = yaw;
+            s.CraftClip = WalkerClip.Locomotion;
+            s.CraftClipTime = 0f;
+            return true;
+        }
+
+        /// <summary>True from <see cref="Invite"/> until the door is shut again.</summary>
+        public bool Crafting(string doorId) => Get(doorId)?.Craft ?? false;
+
+        /// <summary>True while the invited neighbour stands at the craft table.</summary>
+        public bool AtCraft(string doorId) => Phase(doorId) == DoorPhase.Crafting;
+
+        /// <summary>What the neighbour at the craft table plays now (her reaches with the tool; Locomotion stands).</summary>
+        public void SetCraftPose(string doorId, WalkerClip clip, float clipTime)
+        {
+            var s = Get(doorId);
+            if (s != null && s.Craft)
+            {
+                s.CraftClip = clip;
+                s.CraftClipTime = clipTime;
+            }
+        }
+
+        /// <summary>The craft is over (or Pip closed the picker): the neighbour walks back in, at once or when she arrives.</summary>
+        public void EndCraft(string doorId)
+        {
+            var s = Get(doorId);
+            if (s == null || !s.Craft)
+            {
+                return;
+            }
+
+            s.CraftEnd = true;
+            if (s.Phase == DoorPhase.Crafting)
+            {
+                FinishCraft(s, _scratch);
+                _scratch.Clear();
+            }
         }
 
         /// <summary>Whose turn it is at the treat spot (0, 1, …), or -1 when the neighbour is not handing out.</summary>
@@ -688,7 +783,16 @@ namespace SpookyStreet.Core.LivingStreet
                             moving |= StepStride(s, f, take);
                         }
 
-                        if (!moving)
+                        if (!moving && s.Craft)
+                        {
+                            s.Phase = DoorPhase.Crafting;
+                            s.Time = 0f;
+                            if (s.CraftEnd)
+                            {
+                                FinishCraft(s, events);
+                            }
+                        }
+                        else if (!moving)
                         {
                             s.Phase = DoorPhase.Giving;
                             s.Time = 0f;
@@ -702,6 +806,17 @@ namespace SpookyStreet.Core.LivingStreet
                     case DoorPhase.Giving:
                         left = StepGiving(s, left, pipX, pipZ, events);
                         break;
+                    case DoorPhase.Crafting:
+                    {
+                        var giver = s.Figures[0];
+                        giver.Speed = 0f;
+                        giver.Turning = false;
+                        giver.Clip = s.CraftClip;
+                        giver.ClipTime = s.CraftClipTime;
+                        s.Time += left;
+                        left = 0f;
+                        break;
+                    }
                     case DoorPhase.GoingIn:
                     {
                         s.Time += left;
@@ -733,6 +848,9 @@ namespace SpookyStreet.Core.LivingStreet
                             {
                                 s.Holding = false;
                             }
+
+                            s.Craft = false;
+                            s.CraftEnd = false;
 
                             Home(s);
                             events.Add(new DoorEvent(DoorEventKind.Shut, s.Door.Id, s.Ringer, s.Group, 0, -1));
@@ -773,6 +891,7 @@ namespace SpookyStreet.Core.LivingStreet
                 f.ClipTime = 0f;
                 f.Shown = false;
                 f.Striding = false;
+                f.HasNext = false;
                 f.Turning = false;
             }
         }
@@ -786,6 +905,20 @@ namespace SpookyStreet.Core.LivingStreet
         private void StartComingOut(Slot s, float pipX, float pipZ)
         {
             var door = s.Door;
+            if (s.Craft)
+            {
+                // Down the step to the treat spot (the porch's only way down), then across the lawn to the craft table.
+                var nana = s.Figures[0];
+                DoorStoops.Point(door, DoorStoops.TreatOut(door), 0f, out float sx, out float sz);
+                float toward = Stride.YawTo(sx, sz, s.CraftX, s.CraftZ);
+                nana.Stride = new Stride(nana.X, nana.Z, nana.Yaw, sx, sz, toward, Crowd.CrowdKit.NeighbourModel, nana.Y, 0f);
+                nana.StrideT = 0f;
+                nana.Striding = true;
+                nana.Next = new Stride(sx, sz, toward, s.CraftX, s.CraftZ, s.CraftYaw, Crowd.CrowdKit.NeighbourModel);
+                nana.HasNext = true;
+                return;
+            }
+
             float treat = DoorStoops.TreatOut(door);
             float across = 0f;
             float outward = treat;
@@ -825,6 +958,22 @@ namespace SpookyStreet.Core.LivingStreet
 
         private static void StartGoingIn(Slot s)
         {
+            if (s.Craft)
+            {
+                // Back across the lawn to the step, then up and in.
+                var nana = s.Figures[0];
+                var door = s.Door;
+                DoorStoops.Point(door, DoorStoops.TreatOut(door), 0f, out float sx, out float sz);
+                DoorStoops.Point(door, DoorStoops.InsideOut, FigureAcross(s, 0), out float hx, out float hz);
+                float up = Stride.YawTo(sx, sz, hx, hz);
+                nana.Stride = new Stride(nana.X, nana.Z, nana.Yaw, sx, sz, up, Crowd.CrowdKit.NeighbourModel, nana.Y, 0f);
+                nana.StrideT = 0f;
+                nana.Striding = true;
+                nana.Next = new Stride(sx, sz, up, hx, hz, up, Crowd.CrowdKit.NeighbourModel, 0f, DoorStoops.Sill);
+                nana.HasNext = true;
+                return;
+            }
+
             for (int i = 0; i < s.Figures.Length; i++)
             {
                 var f = s.Figures[i];
@@ -851,6 +1000,14 @@ namespace SpookyStreet.Core.LivingStreet
             ToDoorFrame(s.Door, f.X, f.Z, out float outward, out _);
             f.Y = DoorStoops.GroundY(s.Door, outward);
             f.Turning = f.Stride.Turning && f.StrideT < f.Stride.Duration;
+            if (f.StrideT >= f.Stride.Duration && f.HasNext)
+            {
+                f.Stride = f.Next;
+                f.HasNext = false;
+                f.StrideT = 0f;
+                return true;
+            }
+
             if (f.StrideT >= f.Stride.Duration)
             {
                 f.Striding = false;
@@ -930,6 +1087,15 @@ namespace SpookyStreet.Core.LivingStreet
             return left - take;
         }
 
+        private static void FinishCraft(Slot s, List<DoorEvent> events)
+        {
+            s.CraftClip = WalkerClip.Locomotion;
+            s.Phase = DoorPhase.GoingIn;
+            s.Time = 0f;
+            events.Add(new DoorEvent(DoorEventKind.Done, s.Door.Id, s.Ringer, s.Group, s.Rings, -1));
+            StartGoingIn(s);
+        }
+
         private static void NextTurn(Slot s, List<DoorEvent> events)
         {
             s.Turn++;
@@ -968,6 +1134,8 @@ namespace SpookyStreet.Core.LivingStreet
                 s.HallLight = 0f;
                 s.HallOffIn = -1f;
                 s.SilhouetteT = -1f;
+                s.Craft = false;
+                s.CraftEnd = false;
                 Home(s);
             }
         }

@@ -1,0 +1,259 @@
+{
+ "CarvingPumpkin": {
+  "triangles": 5670,
+  "children": {
+   "FaceCheeky0_Glow": {
+    "triangles": 86,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceCheeky1_Glow": {
+    "triangles": 72,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceCheeky2_Glow": {
+    "triangles": 870,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceHappy0_Glow": {
+    "triangles": 86,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceHappy1_Glow": {
+    "triangles": 92,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceHappy2_Glow": {
+    "triangles": 1116,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceSleepy0_Glow": {
+    "triangles": 62,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceSleepy1_Glow": {
+    "triangles": 62,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceSleepy2_Glow": {
+    "triangles": 62,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceSurprised0_Glow": {
+    "triangles": 90,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceSurprised1_Glow": {
+    "triangles": 96,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "FaceSurprised2_Glow": {
+    "triangles": 94,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkCheeky0": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkCheeky1": {
+    "triangles": 72,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkCheeky2": {
+    "triangles": 244,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkHappy0": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkHappy1": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkHappy2": {
+    "triangles": 248,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkSleepy0": {
+    "triangles": 52,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkSleepy1": {
+    "triangles": 52,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkSleepy2": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkSurprised0": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkSurprised1": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "InkSurprised2": {
+    "triangles": 64,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "Lid": {
+    "triangles": 480,
+    "pivot": [
+     0.0,
+     0.0,
+     0.2272
+    ]
+   },
+   "Pulp": {
+    "triangles": 314,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "PumpkinCarving",
+  "px_per_m": 796
+ },
+ "CarvingTable": {
+  "triangles": 1123,
+  "children": {
+   "BowlPulp": {
+    "triangles": 228,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "PumpkinCarving",
+  "px_per_m": 265
+ },
+ "CarvingKnife": {
+  "triangles": 178,
+  "children": {},
+  "atlas": "PumpkinCarving",
+  "px_per_m": 531
+ },
+ "CarvingSpoon": {
+  "triangles": 236,
+  "children": {
+   "SpoonPulp": {
+    "triangles": 40,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "PumpkinCarving",
+  "px_per_m": 531
+ },
+ "CarvingPen": {
+  "triangles": 168,
+  "children": {},
+  "atlas": "PumpkinCarving",
+  "px_per_m": 531
+ }
+}

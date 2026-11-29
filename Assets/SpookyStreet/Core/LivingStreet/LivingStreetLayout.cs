@@ -500,7 +500,10 @@ namespace SpookyStreet.Core.LivingStreet
             new Placement(EnvironmentLayout.JackOLantern, 30.3f, 0f, 5.6f, -20f, collider: PlacementCollider.Bounds, halfX: 0.35f, halfZ: 0.35f),
             new Placement(EnvironmentLayout.Pumpkin, 27.6f, 0f, 5.5f, 30f, collider: PlacementCollider.Bounds, halfX: 0.2f, halfZ: 0.2f),
             new Placement(EnvironmentLayout.JackOLantern, 40.6f, 0f, 5.9f, 15f, collider: PlacementCollider.Bounds, halfX: 0.35f, halfZ: 0.35f),
-            new Placement(EnvironmentLayout.Pumpkin, 37.7f, 0f, 5.8f, -40f, collider: PlacementCollider.Bounds, halfX: 0.2f, halfZ: 0.2f),
+            // West of Nana Pearl's carving table (it stood where Pip now stands to carve; living-street §4.5).
+            new Placement(EnvironmentLayout.Pumpkin, 36.1f, 0f, 6.1f, -40f, collider: PlacementCollider.Bounds, halfX: 0.2f, halfZ: 0.2f),
+            new Placement(PumpkinCarvingArt.Table, PumpkinCarvingLayout.TableX, 0f, PumpkinCarvingLayout.TableZ, PumpkinCarvingLayout.TableYaw,
+                collider: PlacementCollider.Bounds, halfX: PumpkinCarvingLayout.TableHalfX, halfZ: PumpkinCarvingLayout.TableHalfZ),
             new Placement(EnvironmentLayout.JackOLantern, 33.2f, 0f, -5.0f, 160f, collider: PlacementCollider.Bounds, halfX: 0.35f, halfZ: 0.35f),
             new Placement(EnvironmentLayout.Pumpkin, 35.7f, 0f, -5.1f, 200f, collider: PlacementCollider.Bounds, halfX: 0.2f, halfZ: 0.2f),
             new Placement(LanternArt.Table, TableX, 0f, TableZ, TableYaw, collider: PlacementCollider.Bounds, halfX: 0.75f, halfZ: 0.5f),

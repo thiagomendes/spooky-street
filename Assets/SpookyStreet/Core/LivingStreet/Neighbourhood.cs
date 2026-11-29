@@ -179,16 +179,26 @@ namespace SpookyStreet.Core.LivingStreet
     {
         public const int MaxVisits = 3;
 
-        public static readonly NeighbourhoodState Empty = new NeighbourhoodState(null, new Dictionary<string, int>(), false);
+        public static readonly NeighbourhoodState Empty = new NeighbourhoodState(null, new Dictionary<string, int>(), false, null);
 
         private readonly Dictionary<string, int> _visits;
 
-        private NeighbourhoodState(PipLantern? lantern, Dictionary<string, int> visits, bool walked)
+        private NeighbourhoodState(PipLantern? lantern, Dictionary<string, int> visits, bool walked, PumpkinFace? pumpkin)
         {
             Lantern = lantern;
             _visits = visits;
             Walked = walked;
+            Pumpkin = pumpkin;
         }
+
+        /// <summary>
+        /// The face of the pumpkin Pip carved at Nana Pearl's table (living-street §4.5; null until she carves one): it
+        /// glows on her porch steps. A new carving replaces it; there is only ever one, never a count.
+        /// </summary>
+        public PumpkinFace? Pumpkin { get; }
+
+        public NeighbourhoodState WithPumpkin(PumpkinFace face) =>
+            Pumpkin == face ? this : new NeighbourhoodState(Lantern, _visits, Walked, face);
 
         /// <summary>
         /// Pip has walked the Lantern Walk to its end cheer (living-street §4.3): from then on Coach Amara keeps her a
@@ -196,7 +206,7 @@ namespace SpookyStreet.Core.LivingStreet
         /// </summary>
         public bool Walked { get; }
 
-        public NeighbourhoodState WithWalked() => Walked ? this : new NeighbourhoodState(Lantern, _visits, true);
+        public NeighbourhoodState WithWalked() => Walked ? this : new NeighbourhoodState(Lantern, _visits, true, Pumpkin);
 
         /// <summary>Pip's folded lantern (null until she makes one).</summary>
         public PipLantern? Lantern { get; }
@@ -204,7 +214,7 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>True once her lantern hangs lit on her porch (from then on groups ring her bell).</summary>
         public bool LanternLit => Lantern.HasValue;
 
-        public bool IsEmpty => !Lantern.HasValue && _visits.Count == 0 && !Walked;
+        public bool IsEmpty => !Lantern.HasValue && _visits.Count == 0 && !Walked && !Pumpkin.HasValue;
 
         /// <summary>Pip's visits to the door (0..<see cref="MaxVisits"/>).</summary>
         public int Visits(string doorId) => doorId != null && _visits.TryGetValue(doorId, out int n) ? n : 0;
@@ -224,7 +234,7 @@ namespace SpookyStreet.Core.LivingStreet
             }
         }
 
-        public NeighbourhoodState WithLantern(PipLantern lantern) => new NeighbourhoodState(lantern, _visits, Walked);
+        public NeighbourhoodState WithLantern(PipLantern lantern) => new NeighbourhoodState(lantern, _visits, Walked, Pumpkin);
 
         /// <summary>One more visit to <paramref name="doorId"/> (a known door; capped).</summary>
         public NeighbourhoodState WithVisit(string doorId)
@@ -241,11 +251,11 @@ namespace SpookyStreet.Core.LivingStreet
             }
 
             var visits = new Dictionary<string, int>(_visits, StringComparer.Ordinal) { [doorId] = n + 1 };
-            return new NeighbourhoodState(Lantern, visits, Walked);
+            return new NeighbourhoodState(Lantern, visits, Walked, Pumpkin);
         }
 
         public static NeighbourhoodState From(PipLantern? lantern, IEnumerable<KeyValuePair<string, int>> visits,
-            bool walked = false)
+            bool walked = false, PumpkinFace? pumpkin = null)
         {
             var map = new Dictionary<string, int>(StringComparer.Ordinal);
             if (visits != null)
@@ -259,13 +269,13 @@ namespace SpookyStreet.Core.LivingStreet
                 }
             }
 
-            return new NeighbourhoodState(lantern, map, walked);
+            return new NeighbourhoodState(lantern, map, walked, pumpkin);
         }
 
         public bool Equals(NeighbourhoodState other)
         {
             if (other == null || !Nullable.Equals(Lantern, other.Lantern) || other._visits.Count != _visits.Count ||
-                other.Walked != Walked)
+                other.Walked != Walked || !Nullable.Equals(Pumpkin, other.Pumpkin))
             {
                 return false;
             }
@@ -301,6 +311,12 @@ namespace SpookyStreet.Core.LivingStreet
         /// </summary>
         public const string WalkedField = "lanternWalkDone";
 
+        /// <summary>
+        /// Optional field (schema 1 still): the face ID of the pumpkin Pip carved (living-street §4.5). Absent means none;
+        /// an unknown ID reads as none, and an older build ignores the field.
+        /// </summary>
+        public const string PumpkinField = "pumpkinFace";
+
         public static string Serialize(NeighbourhoodState state)
         {
             if (state == null)
@@ -328,6 +344,11 @@ namespace SpookyStreet.Core.LivingStreet
             if (state.Walked)
             {
                 writer.Bool(WalkedField, true);
+            }
+
+            if (state.Pumpkin.HasValue)
+            {
+                writer.String(PumpkinField, PumpkinCraft.FaceId(state.Pumpkin.Value));
             }
 
             return writer.ToString();
@@ -376,7 +397,13 @@ namespace SpookyStreet.Core.LivingStreet
             }
 
             bool walked = SaveJsonReader.TryBool(root, WalkedField, out bool w) && w;
-            state = NeighbourhoodState.From(lantern, visits, walked);
+            PumpkinFace? pumpkin = null;
+            if (SaveJsonReader.TryString(root, PumpkinField, out string faceId) && PumpkinCraft.TryFace(faceId, out var face))
+            {
+                pumpkin = face;
+            }
+
+            state = NeighbourhoodState.From(lantern, visits, walked, pumpkin);
             return true;
         }
 
@@ -434,10 +461,13 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>Pip walked the Lantern Walk to its cheer. Returns true the first time.</summary>
         public bool Walk() => Set(State.WithWalked());
 
+        /// <summary>Pip's pumpkin is carved (or a new face replaces it): it glows on her steps. True when it changed.</summary>
+        public bool CarvePumpkin(PumpkinFace face) => Set(State.WithPumpkin(face));
+
         /// <summary>Confirmed "Replay case": the free world is kept (nothing to write).</summary>
         public NeighbourhoodState Replay() => State;
 
-        /// <summary>Confirmed New game: Pip arrives as the new kid again, so the street forgets her lantern and visits.</summary>
+        /// <summary>Confirmed New game: Pip arrives as the new kid again, so the street forgets her lantern, visits and pumpkin.</summary>
         public void Reset()
         {
             if (_slot.WritesBlocked)

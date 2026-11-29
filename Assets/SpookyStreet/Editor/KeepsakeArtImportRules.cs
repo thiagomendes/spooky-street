@@ -10,7 +10,8 @@ namespace SpookyStreet.EditorTools
     /// a single 2D sprite at its full 1024 × 768, sRGB with alpha (the page has a ragged, transparent edge), no mipmaps,
     /// clamp, ASTC 4×4 on iOS. The dress-up trunk's card pictures in <c>UI/CostumeIcons</c> (256², transparent, from
     /// <c>tools/blender/chars/costume_pieces.py icons</c>) and the paper lantern picker's pictures in <c>UI/LanternPicker</c>
-    /// (256², transparent, from <c>tools/blender/env/lanterns_tiles.py</c>, <see cref="LanternArt"/>) get the same settings. The models and textures of the other keepsakes follow <see cref="ModelImportRules"/>.
+    /// (256², transparent, from <c>tools/blender/env/lanterns_tiles.py</c>, <see cref="LanternArt"/>) and the pumpkin carving picker's
+    /// in <c>UI/PumpkinPicker</c> (<c>pumpkin_carving_review.py tiles</c>, <see cref="PumpkinCarvingArt"/>) get the same settings. The models and textures of the other keepsakes follow <see cref="ModelImportRules"/>.
     /// </summary>
     public sealed class KeepsakeArtImportRules : AssetPostprocessor
     {
@@ -21,9 +22,9 @@ namespace SpookyStreet.EditorTools
         /// <summary>The pictures this postprocessor imports as single 2D sprites.</summary>
         public static bool IsSpritePath(string assetPath) =>
             KeepsakeArt.IsSketchPageAssetPath(assetPath) || KeepsakeArt.IsCostumeIconAssetPath(assetPath) ||
-            LanternArt.IsTileAssetPath(assetPath);
+            LanternArt.IsTileAssetPath(assetPath) || PumpkinCarvingArt.IsTileAssetPath(assetPath);
 
-        public override uint GetVersion() => 3; // 3: the lantern picker's pictures
+        public override uint GetVersion() => 4; // 4: the pumpkin picker's pictures
 
         private void OnPreprocessTexture()
         {
