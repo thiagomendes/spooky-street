@@ -429,7 +429,8 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>
         /// The strollers' long loop: along the lane's middle with a stop to admire Mr. Fogg's stacked jack-o'-lanterns, a
         /// turn through the heart south of the plaza, a stop to admire the Abbotts' jack-o'-lanterns, and one to admire the
-        /// lantern table and its lit samples on the Green.
+        /// lantern table and its lit samples on the Green's first corner, then on into the Green round its plaza, stopping to
+        /// admire the apple tub and the photo board (phase 2, docs/living-street-green.md).
         /// </summary>
         private static RouteNode[] StrollLoop() => new[]
         {
@@ -447,7 +448,19 @@ namespace SpookyStreet.Core.LivingStreet
             new RouteNode(31.4f, -0.4f, RouteNodeKind.Look, null, 180f, 4f),
             new RouteNode(38.4f, -0.4f),
             new RouteNode(40.4f, -3.2f, RouteNodeKind.Look, null, 170f, 4f),
+            // Phase 2: on into the Green (past the corner's light post), round its plaza to admire the apple tub and the photo
+            // board, and back to the lane.
             new RouteNode(43.0f, -1.6f),
+            new RouteNode(43.2f, -0.2f),
+            new RouteNode(46.0f, 0.0f),
+            new RouteNode(50.0f, -0.7f),
+            new RouteNode(GreenLayout.AdmireTubX, GreenLayout.AdmireTubZ, RouteNodeKind.Look, null, 180f, 4f),
+            new RouteNode(58.2f, -1.3f),
+            new RouteNode(59.1f, 0.1f),
+            new RouteNode(58.0f, 1.5f),
+            new RouteNode(GreenLayout.AdmireBoardX, GreenLayout.AdmireBoardZ, RouteNodeKind.Look, null, 0f, 4f),
+            new RouteNode(49.0f, 0.55f),
+            new RouteNode(44.2f, 0.55f),
             new RouteNode(43.0f, 0.4f),
         };
 

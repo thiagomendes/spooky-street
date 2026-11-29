@@ -162,7 +162,7 @@ namespace SpookyStreet.Core.LivingStreet
         public const float BoardLegHalf = 0.06f;
 
         /// <summary>The face holes: across the board (from its centre, toward +x) and the hole's centre height, and its radius.</summary>
-        public static readonly IReadOnlyList<(float Across, float Height)> FaceHoles = new[] { (-0.78f, 0.92f), (0f, 1.2f), (0.78f, 0.92f) };
+        public static readonly IReadOnlyList<(float Across, float Height)> FaceHoles = new[] { (-0.78f, 1.04f), (0f, 1.32f), (0.78f, 1.04f) };
 
         public const float FaceHoleRadius = 0.13f;
 

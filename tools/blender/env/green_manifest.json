@@ -1,0 +1,157 @@
+{
+ "GreenPath": {
+  "triangles": 2704,
+  "children": {},
+  "atlas": "Green",
+  "px_per_m": 60
+ },
+ "PhotoBoard": {
+  "triangles": 932,
+  "children": {
+   "PhotoPaint_Glow": {
+    "triangles": 127,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "PhotoBoard",
+  "px_per_m": 482
+ },
+ "AppleTub": {
+  "triangles": 3668,
+  "children": {
+   "Apple_0": {
+    "triangles": 120,
+    "pivot": [
+     0.2,
+     0.12,
+     0.78
+    ]
+   },
+   "Apple_1": {
+    "triangles": 108,
+    "pivot": [
+     -0.16,
+     0.18,
+     0.78
+    ]
+   },
+   "Apple_2": {
+    "triangles": 120,
+    "pivot": [
+     -0.06,
+     -0.2,
+     0.78
+    ]
+   },
+   "Apple_3": {
+    "triangles": 108,
+    "pivot": [
+     0.24,
+     -0.15,
+     0.78
+    ]
+   },
+   "Apple_4": {
+    "triangles": 120,
+    "pivot": [
+     0.0,
+     0.02,
+     0.78
+    ]
+   },
+   "Apple_5": {
+    "triangles": 108,
+    "pivot": [
+     -0.26,
+     -0.04,
+     0.78
+    ]
+   }
+  },
+  "atlas": "Green",
+  "px_per_m": 147
+ },
+ "GreenWall": {
+  "triangles": 6038,
+  "children": {
+   "Lamp_Glow": {
+    "triangles": 48,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Green",
+  "px_per_m": 87
+ },
+ "ParkGate": {
+  "triangles": 4876,
+  "children": {
+   "GateLeafNorth": {
+    "triangles": 1532,
+    "pivot": [
+     -1.5,
+     0.0,
+     0.0
+    ]
+   },
+   "GateLeafSouth": {
+    "triangles": 1532,
+    "pivot": [
+     1.5,
+     0.0,
+     0.0
+    ]
+   },
+   "Lamp_Glow": {
+    "triangles": 24,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Green",
+  "px_per_m": 100
+ },
+ "ParkRailing": {
+  "triangles": 491,
+  "children": {},
+  "atlas": "Green",
+  "px_per_m": 80
+ },
+ "ParkRailingPost": {
+  "triangles": 120,
+  "children": {},
+  "atlas": "Green",
+  "px_per_m": 80
+ },
+ "HollowPark": {
+  "triangles": 12247,
+  "children": {},
+  "atlas": "Green",
+  "px_per_m": 11
+ },
+ "GreenLights": {
+  "triangles": 7546,
+  "children": {
+   "PaperLantern_Glow": {
+    "triangles": 4400,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Green",
+  "px_per_m": 54
+ }
+}

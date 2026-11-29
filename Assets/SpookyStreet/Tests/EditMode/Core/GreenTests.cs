@@ -230,8 +230,10 @@ namespace SpookyStreet.Tests.Core
         public void ThePhotoBoardHasThreeFaceHolesAndRoomBehindThemForTheLaterActivity()
         {
             Assert.AreEqual(3, GreenLayout.FaceHoles.Count);
-            Assert.AreEqual(2, GreenLayout.FaceHoles.Count(h => h.Height < 1.0f), "two holes at a child's height (Pip is 1.05 m tall)");
-            Assert.AreEqual(1, GreenLayout.FaceHoles.Count(h => h.Height > 1.1f), "one taller (an older child or a grown-up)");
+            // Pip's face (her exported mesh, Idle) spans 0.94 to 1.16 m: two holes take a child of her size, one a taller one.
+            Assert.AreEqual(2, GreenLayout.FaceHoles.Count(h => h.Height - GreenLayout.FaceHoleRadius < 0.95f && h.Height + GreenLayout.FaceHoleRadius > 1.15f),
+                "two holes at Pip's face height");
+            Assert.AreEqual(1, GreenLayout.FaceHoles.Count(h => h.Height > 1.25f), "one taller (an older child like June)");
             foreach (var (across, height) in GreenLayout.FaceHoles)
             {
                 Assert.Less(Math.Abs(across) + GreenLayout.FaceHoleRadius, GreenLayout.BoardHalfWidth - 0.3f, "the hole is on the board");

@@ -17,7 +17,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFilter
 
 W_M, H_M = 2.8, 2.12  # metres covered (board x -1.4..1.4, z 0..2.12)
-HOLES = [(-0.78, 0.92), (0.0, 1.2), (0.78, 0.92)]  # GreenLayout.FaceHoles
+HOLES = [(-0.78, 1.04), (0.0, 1.32), (0.78, 1.04)]  # GreenLayout.FaceHoles
 HOLE_R = 0.13
 
 INK = (30, 26, 38)
@@ -42,8 +42,10 @@ class Canvas:
         self.img = Image.new("RGB", (self.w, self.h), NIGHT)
         self.d = ImageDraw.Draw(self.img)
 
+    dz = 0.0  # a figure drawn for its usual hole height is lifted by this to its hole
+
     def p(self, x, z):
-        return ((x + W_M / 2) * self.s, (H_M - z) * self.s)
+        return ((x + W_M / 2) * self.s, (H_M - z - self.dz) * self.s)
 
     def poly(self, pts, fill, outline=None, width=0):
         self.d.polygon([self.p(x, z) for x, z in pts], fill=fill, outline=outline, width=int(width * self.s) if width else 0)
@@ -312,9 +314,11 @@ def paint(width=2048):
     far_hill(c)
     festoon(c)
     meadow(c)
-    figure_cat(c, HOLES[0][0], HOLES[0][1])
-    figure_queen(c, HOLES[1][0], HOLES[1][1])
-    figure_bee(c, HOLES[2][0], HOLES[2][1])
+    # Each figure is drawn for a child's face at 0.92 m (the queen 1.2 m) and lifted to its hole (Pip's face is 0.94-1.16 m).
+    for draw, (hx, hz), base in ((figure_cat, HOLES[0], 0.92), (figure_queen, HOLES[1], 1.2), (figure_bee, HOLES[2], 0.92)):
+        c.dz = hz - base
+        draw(c, hx, base)
+    c.dz = 0.0
     frame(c)
     img = c.img.resize((width, int(round(width * H_M / W_M))), Image.LANCZOS)
     return paper_grain(img, c.s / 2)
