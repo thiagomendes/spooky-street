@@ -42,6 +42,9 @@ flow (`ios-testflight.yml`, `testflight` environment) is unchanged.
 
 ## Signing
 
+Owner decision (2026-11-29): test now with the temporary key; set up the fixed key later, when saved progress on
+the tablets starts to matter. Until then each new APK needs an uninstall first, which wipes the save.
+
 The signing secrets live only in the GitHub environment **`android`**. Only the `android-apk.yml` job reads them;
 `ci.yml` and pull-request jobs never do (checked by `validate_project.py`). The keystore is decoded into a
 git-ignored folder in the workspace, handed to Unity through environment variables (never on a command line),
