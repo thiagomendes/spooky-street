@@ -186,8 +186,17 @@ namespace SpookyStreet.LivingStreet
         {
             if (_rig != null)
             {
-                // In the line the camera eases round behind Pip (she walks last, so nobody is between the lens and her).
-                _rig.KeepBehind = InWalk;
+                // In the line the camera eases round behind the line's heading (Pip walks last: nobody between the lens
+                // and her).
+                if (InWalk)
+                {
+                    Walk.PipSpot(out _, out _, out float lineYaw, out _, out _);
+                    _rig.KeepBehindYaw = lineYaw;
+                }
+                else
+                {
+                    _rig.KeepBehindYaw = null;
+                }
             }
 
             if (_controls == null || _pip == null)
@@ -282,6 +291,13 @@ namespace SpookyStreet.LivingStreet
                     if (_controls != null)
                     {
                         _controls.PlayerMoveMuted = true; // her own motor walks her from now on (no steering test)
+                    }
+
+                    if (_rig != null)
+                    {
+                        Walk.PipSpot(out _, out _, out float joinYaw, out _, out _);
+                        _rig.KeepBehindYaw = joinYaw;
+                        _rig.Recenter(); // the camera swings behind the line as she joins, as the recenter button does
                     }
 
                     Happened?.Invoke("Pip joined the Lantern Walk");

@@ -123,8 +123,10 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
   **And the camera keeps behind her:** the line walks slower (0.75 m/s) than the camera's auto-recenter threshold
   (1 m/s) and stands still at the start, so the play camera never came round behind her and could sit in front of her,
   looking through the children ahead (run 249's PlayMode check caught it: 41 frames). While she walks in the line the
-  rig is told to keep behind her (`CameraRig.KeepBehind`, `CameraOrbitModel.RecenterSpeedInput`): it eases round with
-  the usual gentle recenter; the player's own orbit still wins. A Core test turns a camera from in front of her to
+  rig is told to keep behind the line's heading (`CameraRig.KeepBehindYaw`, `CameraOrbitModel.RecenterSpeedInput`): it eases round with
+  the usual gentle recenter, following the line's heading rather than Pip's own facing (run 251 still caught 8 frames
+  while the camera came round slowly after she joined, so joining now swings it behind the line at once, as the recenter
+  button does); the player's own orbit still wins. A Core test turns a camera from in front of her to
   behind within 6 s at the line's pace (without it, it stays 180 degrees off).
 - **The walk's state is not saved** (it starts at every load), only whether Pip has finished a walk.
 - **The cheer is not dialogue:** on the Sfx bus, so it never ducks the music like a voice line.

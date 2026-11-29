@@ -171,7 +171,7 @@ namespace SpookyStreet.Tests.PlayMode
 
             Assert.AreEqual(0, blocked, "no walker ever comes between the play camera and Pip in the line");
             Debug.Log($"[LanternWalkPlayTests] Pip in the line: worst gap to her spot {worst:F2} m over {frames} frames; " +
-                      $"phase {walk.Phase}, lap time {walk.LapTime:F1} s");
+                      $"phase {walk.Phase}, lap time {walk.LapTime:F1} s; Pip facing {pip.eulerAngles.y:F0}, camera yaw {GameBootstrap.Instance.CameraRig.EffectiveYaw:F0}");
             Assert.Greater(frames, 30);
             Assert.Less(worst, 0.9f, "her motor walks her in her place (no steering test)");
             foreach (var body in crowdBodies)

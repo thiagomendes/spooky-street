@@ -51,10 +51,14 @@ namespace SpookyStreet.CameraSystem
         public float? DistanceOverride { get; set; }
 
         /// <summary>
-        /// The camera eases round behind Pip even while she walks slowly or stands (the Lantern Walk's line): no walker
-        /// is ever behind her there, so nothing comes between the lens and her. The player's own orbit still wins.
+        /// While set, the camera eases round behind this heading (the Lantern Walk's line, which Pip walks at the end
+        /// of) even while she walks slowly or stands: no walker is ever behind her there, so nothing comes between the
+        /// lens and her. The player's own orbit still wins; null is the usual follow of Pip's own heading.
         /// </summary>
-        public bool KeepBehind { get; set; }
+        public float? KeepBehindYaw { get; set; }
+
+        /// <summary>Swings the camera straight behind the current follow heading (as the recenter button does).</summary>
+        public void Recenter() => _orbit?.RequestRecenter();
 
         /// <summary>
         /// Hard cap on the boom this frame (the interior probe): the camera moves in at once when it drops, and eases back
@@ -233,7 +237,8 @@ namespace SpookyStreet.CameraSystem
                     _orbit.RequestRecenter();
                 }
 
-                _orbit.Tick(dt, _orbit.RecenterSpeedInput(_pip.HorizontalSpeed, KeepBehind), _pip.HeadingYaw);
+                _orbit.Tick(dt, _orbit.RecenterSpeedInput(_pip.HorizontalSpeed, KeepBehindYaw.HasValue),
+                    KeepBehindYaw ?? _pip.HeadingYaw);
                 _height.Step(_pip.transform.position.y, _pip.Grounded, dt);
                 StepFraming(dt);
             }

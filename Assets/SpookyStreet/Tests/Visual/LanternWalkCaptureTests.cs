@@ -150,7 +150,9 @@ namespace SpookyStreet.Tests.Visual
             Assert.IsTrue(Stage.InWalk);
             var pip = GameBootstrap.Instance.Pip.transform;
             yield return Wait(1.0f); // the play camera settles behind her
-            Debug.Log($"[LanternWalkCaptureTests] 125b: Pip at {pip.position}, in the line {Stage.InWalk}, " +
+            walk.PipSpot(out _, out _, out float lineYaw, out _, out _);
+            Debug.Log($"[LanternWalkCaptureTests] 125b: Pip at {pip.position} facing {pip.eulerAngles.y:F0}, line heading {lineYaw:F0}, " +
+                      $"in the line {Stage.InWalk}, " +
                       $"camera at {GameBootstrap.Instance.CameraRig.OutputCamera.transform.position}");
             yield return Wait(0.2f);
             Director.Captions.Clear();
