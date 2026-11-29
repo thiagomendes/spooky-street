@@ -165,7 +165,25 @@ namespace SpookyStreet.Tests.PlayMode
                 {
                     // She faces the way the line walks (no crab-walking at the line's slow pace).
                     walk.PipSpot(out _, out _, out float lineYaw, out _, out _);
-                    sideways += Mathf.Abs(Mathf.DeltaAngle(pip.eulerAngles.y, lineYaw)) > 40f ? 1 : 0;
+                    bool off = Mathf.Abs(Mathf.DeltaAngle(pip.eulerAngles.y, lineYaw)) > 40f;
+                    sideways += off ? 1 : 0;
+                    if (off && sideways % 8 == 1)
+                    {
+                        walk.PipSpot(out float px, out float pz, out _, out _, out _);
+                        var state = GameBootstrap.Instance.Pip.State;
+                        float nearest = float.MaxValue;
+                        foreach (var body in crowdBodies)
+                        {
+                            if (body.Drawn)
+                            {
+                                nearest = Mathf.Min(nearest, Vector3.Distance(body.Root.position, pip.position));
+                            }
+                        }
+
+                        Debug.Log($"[LanternWalkPlayTests] facing {pip.eulerAngles.y:F0} vs line {lineYaw:F0}; Pip {pip.position}, spot ({px:F2}, {pz:F2}), " +
+                                  $"velocity ({state.VelocityX:F2}, {state.VelocityZ:F2}), scripted {GameBootstrap.Instance.Controls.ScriptedMove}, " +
+                                  $"nearest walker {nearest:F2} m, grounded {state.Grounded}");
+                    }
                 }
 
                 if (Time.time - started > 6f && walk.Phase == LanternWalkPhase.Walking)
