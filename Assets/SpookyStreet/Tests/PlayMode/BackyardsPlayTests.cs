@@ -209,9 +209,9 @@ namespace SpookyStreet.Tests.PlayMode
             {
                 var hop = BackyardsLayout.Hops[i];
                 var to = stands[hop.To];
-                float fromTop = hop.From >= 0 ? stands[hop.From].Top : 0f;
+                float fromTop = hop.From >= 0 ? BackyardsLayout.StandTop(stands[hop.From], hop.TakeoffZ) : 0f;
                 var start = new Vector3(hop.TakeoffX, fromTop + 0.05f, hop.TakeoffZ);
-                var land = new Vector3(hop.LandX, to.Top, hop.LandZ);
+                var land = new Vector3(hop.LandX, BackyardsLayout.StandTop(to, hop.LandZ), hop.LandZ);
                 Place(start, land);
                 yield return Wait(0.5f);
                 if (!pip.Grounded)
@@ -278,16 +278,17 @@ namespace SpookyStreet.Tests.PlayMode
 
                 yield return Wait(0.3f);
                 var end = pip.transform.position;
-                bool on = Mathf.Abs(end.y - to.Top) < 0.2f && to.Contains(end.x, end.z, 0.4f) && pip.SafeReturns == returns;
-                if (hop.Move == HopMove.Walk && lowest < to.Top - 0.3f)
+                float top = BackyardsLayout.StandTop(to, end.z);
+                bool on = Mathf.Abs(end.y - top) < 0.2f && to.Contains(end.x, end.z, 0.4f) && pip.SafeReturns == returns;
+                if (hop.Move == HopMove.Walk && lowest < top - 0.3f)
                 {
                     on = false;
                 }
 
-                Debug.Log($"[BackyardsPlayTests] hop {i} {hop.Move} to {to}: Pip at {end} (top {to.Top:F2}), {(on ? "on it" : "MISSED")}");
+                Debug.Log($"[BackyardsPlayTests] hop {i} {hop.Move} to {to}: Pip at {end} (top {top:F2}), {(on ? "on it" : "MISSED")}");
                 if (!on)
                 {
-                    failures.Add($"hop {i} {hop.Move} to {to}: Pip ended at {end}, the top is {to.Top:F2}");
+                    failures.Add($"hop {i} {hop.Move} to {to}: Pip ended at {end}, the top is {top:F2}");
                 }
             }
 

@@ -431,7 +431,7 @@ namespace SpookyStreet.Tests.Core
             var to = BackyardsLayout.Stands[hop.To];
             float x = hop.TakeoffX;
             float z = hop.TakeoffZ;
-            float y = hop.From >= 0 ? BackyardsLayout.Stands[hop.From].Top : 0f;
+            float y = hop.From >= 0 ? BackyardsLayout.StandTop(BackyardsLayout.Stands[hop.From], hop.TakeoffZ) : 0f;
             float dt = 1f / fps;
             bool grounded = true;
             bool hold = hop.Move != HopMove.Tap;
@@ -447,7 +447,7 @@ namespace SpookyStreet.Tests.Core
                     MoveZ = d > 0.2f ? dz / d : 0f,
                     JumpPressed = i == 0,
                     JumpHeld = hold || i == 0,
-                    GroundDistance = grounded ? 0f : Math.Max(1e-3f, y - (to.Contains(x, z) ? to.Top : 0f)),
+                    GroundDistance = grounded ? 0f : Math.Max(1e-3f, y - (to.Contains(x, z) ? BackyardsLayout.StandTop(to, z) : 0f)),
                     FacingX = dx / Math.Max(d, 1e-3f),
                     FacingZ = dz / Math.Max(d, 1e-3f),
                     FeetY = y,
@@ -459,7 +459,8 @@ namespace SpookyStreet.Tests.Core
                 z += step.DeltaZ;
                 apex = Math.Max(apex, y);
                 grounded = false;
-                if (i > 0 && before >= to.Top - 1e-3f && y <= to.Top && to.Contains(x, z, 0.2f))
+                float top = BackyardsLayout.StandTop(to, z);
+                if (i > 0 && before >= top - 1e-3f && y <= top && to.Contains(x, z, 0.2f))
                 {
                     why = $"landed at ({x:F2}, {z:F2}), apex {apex:F2}";
                     return true;

@@ -732,6 +732,9 @@ namespace SpookyStreet.Core.LivingStreet
         /// </summary>
         public static readonly IReadOnlyList<RouteHop> Hops = BuildHops();
 
+        /// <summary>The height Pip stands at on <paramref name="stand"/> at z (the shed's roof slopes; every other top is level).</summary>
+        public static float StandTop(RouteStand stand, float z) => stand.Name == "ShedRoof" ? ShedRoofY(z) : stand.Top;
+
         /// <summary>A hop that starts on the yard's lawn.</summary>
         public const int FromGround = -1;
 
