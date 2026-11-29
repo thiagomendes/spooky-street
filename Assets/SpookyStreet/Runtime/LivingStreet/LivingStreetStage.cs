@@ -167,7 +167,8 @@ namespace SpookyStreet.LivingStreet
             Culling.Add(Set.transform);
             if (game.Environment != null)
             {
-                Culling.Add(game.Environment.transform);
+                Culling.Add(game.Environment.Root);
+                Culling.Add(game.Environment.StreetRoot);
             }
             LanternScreen = LanternView.Create(canvas);
             LanternScreen.Folded += OnFolded;

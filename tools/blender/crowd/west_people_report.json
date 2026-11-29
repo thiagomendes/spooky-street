@@ -1,12 +1,12 @@
 {
  "textures": {
-  "base": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd/CrowdNeighboursWest_BaseColor.png",
-  "normal": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd/CrowdNeighboursWest_Normal.png",
-  "emission": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd/CrowdNeighboursWest_Emission.png"
+  "base": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest_BaseColor.png",
+  "normal": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest_Normal.png",
+  "emission": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest_Emission.png"
  },
  "bodies": {
   "CrowdNeighboursWest": {
-   "fbx": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd/CrowdNeighboursWest.fbx",
+   "fbx": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest.fbx",
    "clips": [
     {
      "name": "Idle",
@@ -328,22 +328,22 @@
   "CrowdNeighboursWest:Slippers_Orange": {
    "slot": "Shoes",
    "lod0": 436,
-   "lod1": 130
+   "lod1": 129
   },
   "CrowdNeighboursWest:Slippers_Indigo": {
    "slot": "Shoes",
-   "lod0": 436,
+   "lod0": 435,
    "lod1": 129
   },
   "CrowdNeighboursWest:Shoes_Kraft": {
    "slot": "Shoes",
-   "lod0": 596,
-   "lod1": 177
+   "lod0": 597,
+   "lod1": 179
   },
   "CrowdNeighboursWest:Shoes_Ink": {
    "slot": "Shoes",
-   "lod0": 596,
-   "lod1": 177
+   "lod0": 597,
+   "lod1": 178
   },
   "CrowdNeighboursWest:Head_HalloranA": {
    "slot": "Head",
@@ -433,7 +433,7 @@
   "CrowdNeighboursWest:Tin_Treats": {
    "slot": "Prop",
    "lod0": 515,
-   "lod1": 184
+   "lod1": 185
   },
   "CrowdNeighboursWest:Mug_Cider": {
    "slot": "Prop",
@@ -458,7 +458,7 @@
     "Basket_Treats"
    ],
    "lod0": 5336,
-   "lod1": 1712
+   "lod1": 1711
   },
   "Neighbour_HalloranB": {
    "body": "CrowdNeighboursWest",
@@ -469,7 +469,7 @@
     "Head_HalloranB",
     "Hair_CropBlack"
    ],
-   "lod0": 4550,
+   "lod0": 4549,
    "lod1": 1429
   },
   "Neighbour_Saltbox": {
@@ -483,7 +483,7 @@
     "Bag_Paper"
    ],
    "lod0": 4998,
-   "lod1": 1590
+   "lod1": 1589
   },
   "Neighbour_Cedar": {
    "body": "CrowdNeighboursWest",
@@ -495,8 +495,8 @@
     "Hair_ShortWhite",
     "Tin_Treats"
    ],
-   "lod0": 5065,
-   "lod1": 1613
+   "lod0": 5064,
+   "lod1": 1614
   },
   "Bramble_A": {
    "body": "CrowdNeighboursWest",
@@ -508,8 +508,8 @@
     "Hair_BunBrown",
     "Mug_Cider"
    ],
-   "lod0": 5290,
-   "lod1": 1685
+   "lod0": 5291,
+   "lod1": 1687
   },
   "Bramble_B": {
    "body": "CrowdNeighboursWest",
@@ -522,8 +522,8 @@
     "Beanie_Green",
     "Mug_Cider"
    ],
-   "lod0": 5870,
-   "lod1": 1893
+   "lod0": 5871,
+   "lod1": 1894
   },
   "UncleGrownUp": {
    "body": "CrowdNeighboursWest",
@@ -535,8 +535,8 @@
     "Hair_ShortFair",
     "Lantern_Paper"
    ],
-   "lod0": 5230,
-   "lod1": 1663
+   "lod0": 5231,
+   "lod1": 1665
   }
  }
 }

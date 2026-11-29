@@ -206,7 +206,7 @@ ATLAS[NEIGHBOUR_WEST_BODY] = NEIGHBOUR_WEST_BODY
 PAL.update({"mustard": H(0xC9A040), "teal": H(0x3E6E72)})
 NEIGHBOUR_WEST_PARTS = {
     "Body_HalloranA": ("Body", "body", dict(top="candy_stripe", legs="plum")),
-    "Body_HalloranB": ("Body", "body", dict(top="green_dark_knit", legs="ink")),
+    "Body_HalloranB": ("Body", "body", dict(top="green_knit", legs="ink")),  # witch green: reads at night beside the lit hall
     "Body_Saltbox": ("Body", "body", dict(top="orange_knit", legs="night")),
     "Body_Cedar": ("Body", "body", dict(top="berry_knit", legs="kraft_dark", print="cardigan")),
     "Body_BrambleA": ("Body", "body", dict(top="plum", legs="ink", cuff="bone")),
