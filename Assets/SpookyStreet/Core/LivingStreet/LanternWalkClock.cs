@@ -89,7 +89,7 @@ namespace SpookyStreet.Core.LivingStreet
     /// <summary>
     /// The Lantern Walk's clock (living-street §4.3): a loop of <see cref="LapSeconds"/> (about two minutes) led by
     /// Coach Amara, the same every lap and a pure function of the walk's own time, so it is identical at 30 and 60 fps,
-    /// frozen by pause and cutscenes, and nothing of it is saved (it starts at the Green at every load). Each lap the
+    /// frozen by pause and cutscenes, and nothing of it is saved (it starts at its start on the lane's south side at every load). Each lap the
     /// line walks off ("Lanterns up!"), raises its lanterns at the heart's edge, goes round the Green and back, cheers,
     /// and waits for the next lap. Pip may join on any lap and at any moment, by walking up to her spot or with the Join
     /// prompt, and step out at any moment; her spot is a moving point the runtime walks her to
