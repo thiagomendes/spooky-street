@@ -445,6 +445,8 @@ family playtest) finds the crowd lively without pulling attention from the myste
 | **Scale A** | west lane and the bend (3 houses), backyards and side alley with fence-top routes and Pip's backyard (8); the Green finished with photo board, apple tub and the park gate (2.5); crowd kit v2 with the older-child body and 24 combinations (4); four more doors and Pip's own door, 8 in all (2.5); the Lantern Walk loop that grows per case (2); apple bobbing (1.5); pumpkin carving (2); crowd audio (1.5) | 24 |
 | **Scale B** | the Hallorans' party interior (3.5); the mask maker's interior (3); hide and seek with June (2); the two side stories (3.5); localisation pass and the owner's review page EN, pt-BR and context (1.5); device performance pass and frames (2) | 15.5 |
 
+**Progress (2026-11-29).** The owner chose to start Scale A before the family playtest. Done and merged: the west lane and its bend (`docs/living-street-west-lane.md`), the side alley, backyards and Pip's backyard (`docs/living-street-backyards.md`), and the Lantern Walk with crowd audio (`docs/living-street-lantern-walk.md`). In progress: crowd kit v2 and the finished Green. Left in Scale A: the fourth new door and Pip's own door, apple bobbing and pumpkin carving. The Lantern Walk does not reach the west lane yet: its only way there crosses the case block, so it needs a walk that can wait at the heart's gate or a separate west line.
+
 Total for D33: about **58 agent-days**, roughly a month of calendar time with two agents. That is about the size of
 S004 and case 02 together, so the owner should weigh it against the season's order (decision 4).
 
