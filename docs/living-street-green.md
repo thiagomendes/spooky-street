@@ -151,7 +151,41 @@ and an `atan2`/`asin` per sky pixel. No device frame time was measured for the G
 
 ## 6. Evidence
 
-(CI run and frames: see below.)
+**CI run RUN2** (commit `728d667`): RESULT2.
+
+Earlier run **46274202660** (commit `5b3d59d`): everything compiled; PlayMode 197/197 and Visual 37/37 passed (new
+`GreenPlayTests` 3, `GreenCaptureTests`), EditMode 1115/1117: two of the new import tests measured the wrong part (the whole
+board with its legs' sandbags is 2.97 m wide, the painted face 2.8 m; the railing's post finial tops 2.10 m). The models were
+right; the tests now measure the painted face and allow the finial. Measured in that run: Pip walked the path from the east
+lane to the gate and stopped at x 63.61 (the gate's face 63.92) with no fall; three chain jumps at the railings kept her
+inside; she climbed onto the low wall with one tap jump (feet at 0.58 m) and walked along it; the Green spawned 108 instances,
+132 renderers, all culled from the west lane's bend; the nine models weigh 38,614 triangles each once.
+
+**The sky, before and after.** Every capture frame of that run was compared with the last green run on `main`'s tree (run
+46240866270, `b16a471`), pixel by pixel (a change is more than 12 of 255 in a channel):
+
+| Frames | Changed | What it is |
+|---|---|---|
+| 06 keyframe view, 07 owl house, 08 Bea, 09 Vale, 16 sky and moon, 119-122 west lane, 128 | 0.00 % | identical |
+| 52 opening town, 54 opening window, 17 shooting star, 55-57 reveal, 62-72 street and seed | 0.02-0.19 % | animation noise (lantern flicker, leaves); no sky pixel |
+| 02 play start, 03, 14, 53 opening boxes | 0.5-0.9 % | the touch stick's ring and the walkers; the sky identical (`sky_cmp_02_play_start.jpg`) |
+| 123b heart looks east, 94-116 east lane frames | 3-31 % | the view east now ends on the Green, its lights, the hill and the tree instead of the dome's flat wall 52 m out; above it the sky changes softly through the view-direction ramp, with no edge (`sky_cmp_123b_heart_looks_east.jpg`) |
+
+Comparisons kept: `docs/evidence/living-street/green/sky_cmp_06_keyframe_view.jpg`, `sky_cmp_07_owl_house.jpg`,
+`sky_cmp_52_opening_town.jpg`, `sky_cmp_02_play_start.jpg`, `sky_cmp_123b_heart_looks_east.jpg` (before, after, difference ×4).
+
+Frames (looked at in the game's light; copies in `docs/evidence/living-street/green/`):
+
+| Frame | What it shows |
+|---|---|
+| `ci_129_green_from_lane.jpg` | behind Pip on the east lane: the lantern table's corner, the Green's lights, the board, the gate at the lane's end, the hill and the tree over it |
+| `ci_129b_green_from_heart.jpg` | from the heart's gap: the lane's vista ends on the Green and Hollow Park's tree between the lane's houses |
+| `ci_130_photo_board.jpg` | the painted lantern parade reading as lit paint at night; Pip's face in the cat's hole (dim: no light falls on it) |
+| `ci_130b_photo_board_back.jpg` | the board's back, legs and sandbags, Pip standing behind the hole |
+| `ci_132_park_gate.jpg` | behind Pip at the shut gate: the lantern on the north pillar, the railings, the hill's curve and the bushes |
+| `ci_132b_hollow_park.jpg` | over the railings: the dark hill, the old tree with red paper leaves against the painted sky and its clouds; no kites, no wheel |
+| `ci_133_low_wall.jpg` | Pip on the low wall's cap, the flower bed's lanterns, the hedge |
+| `ci_133b_green_looks_west.jpg` | back west over the plaza: the lights, the board, the lane's houses, the moon and clouds (no seam in the sky) |
 
 ## 7. Decisions (reversible)
 
@@ -166,3 +200,16 @@ and an `atan2`/`asin` per sky pixel. No device frame time was measured for the G
 - **The gate's leaves are separate hinged children**, so a later case can open it; nothing opens it now.
 - **The tub is not batched** (its apples can bob later); the board, the gate and everything else are.
 - **No new strings and no new Use prompt:** both activities are later.
+
+## 8. Weak points and what is left
+
+- **Pip's face in a hole is dim**: no light falls behind the board at night (the board's paint is lit, she is not). The
+  photo activity should light the moment (a flash, or a small light while it runs).
+- **The paper clouds turn about the old dome's axis**: from the Green the far ring passes low over its west edge, and the
+  east sky over the hill has stars and paint but no drifting clouds; shooting stars come in the west of a view from the Green.
+- **The hill is a smooth dark shape** with bushes and a pale crest; it is only ever seen beyond the railings.
+- **The sky's fallback** (the URP Unlit dome used only when the sky shader is missing) has no view-direction blend, so it
+  would show the cut's edge looking east.
+- **Not built here** (other items of the phase): the mask maker's shop front on the Green's south-west corner (its corner
+  is kept free), both activities (photo, apple bobbing), the Lantern Walk; no new strings.
+- No device frame time was measured for the Green.
