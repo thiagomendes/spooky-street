@@ -75,7 +75,8 @@ namespace SpookyStreet.Tests.Project
                 }
             }
 
-            Assert.AreEqual(74, clips, "18 approved effects (70 takes) and the street doorbell (4 takes)");
+            Assert.AreEqual(87, clips,
+                "18 approved effects (70 takes), the street doorbell (4 takes) and the crowd's four sounds (3 + 3 + 3 + 4 takes)");
         }
 
         [Test]

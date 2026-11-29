@@ -270,6 +270,11 @@ namespace SpookyStreet.LivingStreet
                     WalkJoins++;
                     _stepOut.Reset();
                     _faceYaw = float.NaN;
+                    if (_controls != null)
+                    {
+                        _controls.PlayerMoveMuted = true; // her own motor walks her from now on (no steering test)
+                    }
+
                     Happened?.Invoke("Pip joined the Lantern Walk");
                     return;
                 case LanternWalkEventKind.PipLeft:

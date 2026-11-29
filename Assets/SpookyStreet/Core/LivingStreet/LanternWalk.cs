@@ -204,6 +204,9 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>The north stretch runs on the sidewalk's slabs, north of the families' line.</summary>
         public const float NorthZ = 2.7f;
 
+        /// <summary>The line's way past Mr. Fogg's path (south of the place his visitors' grown-up waits).</summary>
+        public const float FoggPassZ = 2.05f;
+
         /// <summary>The turn at the heart's edge stays this far east of the heart (the case block ends at x = 22).</summary>
         public const float EdgeX = 22.9f;
 
@@ -215,7 +218,12 @@ namespace SpookyStreet.Core.LivingStreet
             new LanternWalkSection(LaneStart, AreaEastLane, new[] { (StartX, StartZ), (24.2f, SouthZ) }),
             new LanternWalkSection(HeartEdge, AreaHeartEdge, new[] { (EdgeX, -1.7f), (EdgeX, -0.4f), (EdgeX, 1.2f) },
                 stopAt: 2, stopSeconds: HighSeconds),
-            new LanternWalkSection(LaneNorth, AreaEastLane, new[] { (24.4f, NorthZ), (33.0f, NorthZ), (41.4f, NorthZ) }),
+            // In front of Mr. Fogg's path the line steps off the slabs a little, so it passes in front of a visiting
+            // family's grown-up instead of through it (the family keeps his door: the crowd is not sent on).
+            new LanternWalkSection(LaneNorth, AreaEastLane, new[]
+            {
+                (24.4f, NorthZ), (27.2f, NorthZ), (28.4f, FoggPassZ), (30.6f, FoggPassZ), (31.8f, NorthZ), (41.4f, NorthZ),
+            }),
             new LanternWalkSection(GreenTurn, AreaGreen, new[] { (42.5f, 0.6f), (41.6f, -2.2f), (40.2f, SouthZ) }),
             new LanternWalkSection(LaneSouth, AreaEastLane, new[] { (33.0f, SouthZ), (28.0f, SouthZ) }),
         };
