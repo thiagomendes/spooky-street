@@ -229,7 +229,7 @@ namespace SpookyStreet.LivingStreet
                 WalkToTable(pip);
             }
 
-            if (!_carving.Active)
+            if (!_carving.Active && _carving.Phase != CarvingPhase.Finished)
             {
                 if (_tableCarved && (pip - _tablePumpkin.Root.position).sqrMagnitude > FreshPumpkinDistance * FreshPumpkinDistance)
                 {
