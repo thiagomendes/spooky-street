@@ -206,6 +206,11 @@ namespace SpookyStreet.LivingStreet
 
             if (!InWalk)
             {
+                if (_motor != null)
+                {
+                    _motor.FaceYawOverride = null;
+                }
+
                 if (_controls.PlayerMoveMuted)
                 {
                     _controls.PlayerMoveMuted = false;
@@ -217,17 +222,18 @@ namespace SpookyStreet.LivingStreet
 
             _controls.PlayerMoveMuted = true;
             Walk.PipSpot(out float sx, out float sz, out float yaw, out float vx, out float vz);
+            if (_motor != null)
+            {
+                // She faces the way the line goes, walking or standing (her motor turns her; walls still win).
+                _motor.FaceYawOverride = yaw;
+                _faceYaw = float.NaN;
+            }
+
             float max = _motor != null && _motor.TuningData != null ? _motor.TuningData.MaxSpeed : 4f;
             LanternWalkFollow.Steer(pip.x, pip.z, sx, sz, vx, vz, max, out float mx, out float mz);
             if (Mathf.Abs(mx) + Mathf.Abs(mz) < 1e-4f)
             {
                 _controls.ScriptedMove = Vector2.zero;
-                // Standing in her spot: she faces along the line, toward Amara.
-                if (Mathf.Abs(Mathf.DeltaAngle(_pip.eulerAngles.y, yaw)) > 2f && float.IsNaN(_faceYaw))
-                {
-                    _faceYaw = yaw;
-                }
-
                 return;
             }
 
@@ -243,14 +249,6 @@ namespace SpookyStreet.LivingStreet
             var dir = new Vector3(mx, 0f, mz);
             _controls.ScriptedMove = new Vector2(Vector3.Dot(dir, right), Vector3.Dot(dir, forward));
 
-            // She faces the way the line walks (at its slow pace her motor's own turn toward her velocity can lag, and
-            // a gentle drop back to her spot must not turn her round).
-            if (dt > 0f && vx * vx + vz * vz > 0.01f)
-            {
-                _faceYaw = float.NaN;
-                var along = Quaternion.LookRotation(new Vector3(vx, 0f, vz), Vector3.up);
-                _pip.rotation = Quaternion.RotateTowards(_pip.rotation, along, PipTurnRate * dt);
-            }
         }
 
         private void UpdateWalkMarkers()
@@ -317,6 +315,16 @@ namespace SpookyStreet.LivingStreet
                     {
                         _controls.PlayerMoveMuted = false;
                         _controls.ScriptedMove = Vector2.zero;
+                    }
+
+                    if (_motor != null)
+                    {
+                        _motor.FaceYawOverride = null;
+                    }
+
+                    if (_rig != null)
+                    {
+                        _rig.KeepBehindYaw = null;
                     }
 
                     Happened?.Invoke("Pip stepped out of the Lantern Walk");
@@ -407,6 +415,16 @@ namespace SpookyStreet.LivingStreet
             {
                 _controls.PlayerMoveMuted = false;
                 _controls.ScriptedMove = Vector2.zero;
+            }
+
+            if (_motor != null)
+            {
+                _motor.FaceYawOverride = null;
+            }
+
+            if (_rig != null)
+            {
+                _rig.KeepBehindYaw = null;
             }
 
             if (newGame)
