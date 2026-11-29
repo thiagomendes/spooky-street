@@ -196,7 +196,7 @@ namespace SpookyStreet.LivingStreet
             {
                 foreach (var p in LivingStreetLayout.Props)
                 {
-                    if (p.Model == LanternArt.Table)
+                    if (p.Model == LanternArt.Table || p.Model == PumpkinCarvingArt.Table)
                     {
                         continue; // the lantern art's own kit and atlas (below)
                     }

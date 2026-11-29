@@ -180,6 +180,8 @@ namespace SpookyStreet.LivingStreet
             LanternScreen = LanternView.Create(canvas);
             LanternScreen.Folded += OnFolded;
             LanternScreen.Closed += () => SetModal?.Invoke(false);
+            // Nana Pearl's pumpkin carving table (living-street §4.5): its "Carve" goes first in the targets.
+            BuildCarving(game, canvas);
 
             foreach (var rig in Set.Doors)
             {
@@ -241,6 +243,7 @@ namespace SpookyStreet.LivingStreet
 
             Set.ShowLantern(_store.State.Lantern);
             Walk?.SetHasWalked(_store.State.Walked);
+            ResetCarving();
         }
 
         /// <summary>A confirmed New game: the street forgets Pip's lantern and visits (D31).</summary>
@@ -263,6 +266,7 @@ namespace SpookyStreet.LivingStreet
         public void ResetPresentation()
         {
             LanternScreen.Cancel();
+            ResetCarving(); // after a New game's reset the steps are bare again; Replay keeps her pumpkin
             Calls.Reset();
             _visitHeard.Clear();
             _pipLine.Clear();
@@ -349,6 +353,7 @@ namespace SpookyStreet.LivingStreet
             Backyards.Tick(dt, pip);
             TickSweets(dt);
             TurnPip(dt, moved.magnitude);
+            TickCarving(dt, pip);
             Frames.Record(Time.unscaledDeltaTime * 1000f, Crowd.LastMs);
         }
 
@@ -435,6 +440,11 @@ namespace SpookyStreet.LivingStreet
             if (door == null)
             {
                 return;
+            }
+
+            if (Doors.Crafting(door.Id))
+            {
+                return; // Nana coming out to her carving table: no ring, no "Trick or treat!", no treat
             }
 
             bool pips = e.Ringer == Ringer.Pip;
@@ -769,7 +779,7 @@ namespace SpookyStreet.LivingStreet
             // A neighbour handing out has the sweet in their hand from the clip's pick-up (polled from the door's pose).
             foreach (var rig in Set.Doors)
             {
-                if (rig.Figures.Count == 0 ||
+                if (rig.Figures.Count == 0 || Doors.Crafting(rig.Door.Id) ||
                     !Doors.Figure(rig.Door.Id, 0, out _, out _, out _, out _, out _, out var clip, out float clipTime, out _) ||
                     clip != WalkerClip.GiveTreat ||
                     clipTime < WalkerClips.Seconds(WalkerClip.GiveTreat) * CrowdClipTimings.GiveTreatPickUp ||
