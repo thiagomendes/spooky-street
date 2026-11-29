@@ -254,7 +254,7 @@ namespace SpookyStreet.Tests.Core
                 Assert.IsTrue(SkyModel.InsideDome(p.X, p.Y + 3f, p.Z), p.Model + " inside the sky dome");
             }
 
-            // Bramble Row's skyline: tall narrow roofs (up to 11.5 m over its bank, chimneys included) beyond the north wall,
+            // Bramble Row's skyline: tall narrow roofs (up to 12 m over its bank, chimneys included) beyond the north wall,
             // inside the sky.
             float baseY = WestLaneLayout.SkylineBaseY;
             Assert.Greater(WestLaneLayout.SkylineZ, CollisionRules.WallInnerHalfZ + CollisionRules.WallThickness, "beyond the walls");
@@ -262,7 +262,7 @@ namespace SpookyStreet.Tests.Core
             {
                 foreach (float dz in new[] { 0f, 4.2f })
                 {
-                    Assert.IsTrue(SkyModel.InsideDome(WestLaneLayout.SkylineX + dx, baseY + 11.5f, WestLaneLayout.SkylineZ + dz),
+                    Assert.IsTrue(SkyModel.InsideDome(WestLaneLayout.SkylineX + dx, baseY + 12f, WestLaneLayout.SkylineZ + dz),
                         $"the skyline's corner ({dx}, {dz}) inside the sky dome");
                 }
             }

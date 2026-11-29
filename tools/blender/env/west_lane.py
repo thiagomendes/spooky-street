@@ -55,7 +55,7 @@ LAMP = {h: "LanePorchLamp" + h for h in HOUSES}
 # (door centre x, front wall face y) in each house's own frame (LaneHouseArt.Door)
 DOORS = {"Hallorans": (-1.2, -1.9), "Saltbox": (0.9, -3.0), "Cedar": (0.0, -3.0)}
 # the footprint each house stays inside (LaneHouseArt.Footprint)
-FOOTPRINT = {"Hallorans": (9.6, 8.6), "Saltbox": (6.6, 7.7), "Cedar": (8.4, 7.7)}
+FOOTPRINT = {"Hallorans": (9.8, 8.6), "Saltbox": (6.6, 7.7), "Cedar": (8.4, 7.7)}
 # where the visitor stands to ring, local y (LaneHouseArt.Stand)
 STAND = {"Hallorans": -5.3, "Saltbox": -4.6, "Cedar": -4.6}
 # the lit ground-floor window beside each door (DoorStoops.HallWindow): centre x, sill over the ground, w, h

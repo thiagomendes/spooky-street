@@ -125,7 +125,7 @@ namespace SpookyStreet.Core.World
             {
                 case Fogg: width = 8f; depth = 7.7f; break;
                 case Pearl: width = 10.5f; depth = 9f; break;
-                case Hallorans: width = 9.6f; depth = 8.6f; break;
+                case Hallorans: width = 9.8f; depth = 8.6f; break;
                 case Saltbox: width = 6.6f; depth = 7.7f; break;
                 case Cedar: width = 8.4f; depth = 7.7f; break;
                 default: width = 7.8f; depth = 7.7f; break;

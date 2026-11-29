@@ -24,7 +24,7 @@ namespace SpookyStreet.LivingStreet
         /// <summary>The viewer's sector now (the heart until the camera is a metre into a lane).</summary>
         public StreetSector Viewer { get; private set; } = StreetSector.Heart;
 
-        /// <summary>Renderers in each lane (tests, the log).</summary>
+        /// <summary>Live renderers in each lane (tests, the log).</summary>
         public int EastCount => _east.Count;
 
         public int WestCount => _west.Count;
@@ -74,6 +74,9 @@ namespace SpookyStreet.LivingStreet
         /// <summary>Decides from <paramref name="cameraX"/> (tests drive it; the game calls it from LateUpdate).</summary>
         public void Decide(float cameraX)
         {
+            // Parts the crowd kit's factory destroys after spawning (a body's unused parts) leave dead entries.
+            _east.RemoveAll(r => r == null);
+            _west.RemoveAll(r => r == null);
             var viewer = StreetSectors.ViewerSector(cameraX, Viewer);
             if (viewer == Viewer && _applied)
             {

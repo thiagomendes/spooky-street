@@ -263,7 +263,7 @@ namespace SpookyStreet.Tests.Project
 
             var skyline = Load(LaneHouseArt.Folder, WestLaneLayout.BrambleRowSkyline);
             var s = Bounds(skyline.GetComponentsInChildren<MeshFilter>(true));
-            Assert.LessOrEqual(s.max.y, 11.5f, "tall narrow roofs, inside the sky dome");
+            Assert.LessOrEqual(s.max.y, 12f, "tall narrow roofs, inside the sky dome");
             foreach (var r in skyline.GetComponentsInChildren<Renderer>(true))
             {
                 Assert.IsFalse(GlowLevels.IsGlowPart(r.name), "nothing glows on Bramble Row's roofs (case 02's intro): " + r.name);

@@ -468,7 +468,7 @@ namespace SpookyStreet.Core.World
                 case NeighbourHouseA: width = 8f; depth = 7.7f; break;
                 case NeighbourHouseB: width = 10.5f; depth = 9f; break;
                 case NeighbourHouseC: width = 7.8f; depth = 7.7f; break;
-                case WestLotHallorans: width = 9.6f; depth = 8.6f; break;
+                case WestLotHallorans: width = 9.8f; depth = 8.6f; break;
                 case WestLotSaltbox: width = 6.6f; depth = 7.7f; break;
                 case WestLotCedar: width = 8.4f; depth = 7.7f; break;
                 case LeafScatterA: width = 1.3f; depth = 1.1f; break;

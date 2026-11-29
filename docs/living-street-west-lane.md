@@ -49,13 +49,13 @@ de ser desenhada; do meio da praça, as duas existem e a câmera só vê uma de 
 | Piece | Where |
 |---|---|
 | Heart's west gap | x -21.5, z -3…+3 (modules beside it step 12 cm out, as the east gap's) |
-| The Hallorans (party house) | (-28.4, 10.6), yaw 0, 9.6 x 8.6 m; door (-29.6, 8.7), stand z 5.3; long porch (1.95 m, as Nana Pearl's) |
+| The Hallorans (party house) | (-28.4, 10.6), yaw 0, 9.8 x 8.6 m; door (-29.6, 8.7), stand z 5.3; long porch (1.95 m, as Nana Pearl's) |
 | The saltbox | (-26.3, -8.6), yaw 180, 6.6 x 7.7 m; door (-27.2, -5.6), stand z -4.0 |
 | The cedar house | (-37.2, -8.6), yaw 180, 8.4 x 7.7 m; door (-37.2, -5.6), stand z -4.0 |
 | The side alley's mouth (kept free) | x -32.8…-29.6 between the two south houses (2.4 m and 0.4 m either side); the alley itself is a later build |
 | The bend | ramp x -39.5…-34.5, z 4.6…11.0; steps z 11.0…12.9; landing at 1.5 m to the wall at z 14.9; cider table (-37, 14.4) |
 | The steps' slot in the north hedge | x -40…-34, closed by `Wall_StepsBack` (z 14.9…15.9) and two side walls up to the north wall |
-| Bramble Row's skyline | (-37, 22.5) on a 2.6 m bank, x -44.3…-29.6, up to 11.5 m over its bank; inside the sky dome |
+| Bramble Row's skyline | (-37, 22.5) on a 2.6 m bank, x -44.3…-29.6, up to 12 m over its bank (chimneys); inside the sky dome |
 | Walls | `Wall_North` runs on to x -47; `Wall_West` at x -46; `Wall_WestLaneSouth` at z -14; `Wall_WestCorner` closes the heart's south-west corner |
 | Lawn and ground ring | `LawnMinX` -50 (the lawn grid and ground ring run under the whole west lane) |
 
@@ -71,7 +71,7 @@ house on every sight line to the table), so the bend reads as its own corner.
 | No snap at the door | `TrickOrTreatTests.TheDoorEasesOpenOnASmoothHingeCurveNeverASnap` now covers the three west doors (it caught the Hallorans' first 0.65 s swing; now 0.85 s) |
 | Walls hold the lane; nothing past the cider table | `WestLaneTests.TheWestGapOpensTheHeartAndTheWallsHoldTheWestLane`; PlayMode `PipRunsThroughTheGapAndUpTheStepsToTheCiderTableButNoFurther` (runs, chain jumps and glides at the table) |
 | The climb is gentle and has no tall riser | `TheLaneClimbsGentlyToALandingClosedByTheCiderTable` (ramp under 6 degrees, no rise over a step, landing at 1.5 m, the lane itself level) |
-| Inside the sky dome | houses at 13.5 m, the bend's pieces, the skyline's corners at 11.5 m over its bank |
+| Inside the sky dome | houses at 13.5 m, the bend's pieces, the skyline's corners at 12 m over its bank |
 | The west family: goal-led, curved, clear of hedges, never in the heart | `TheWestPathsKeepClearOfHedgesWallsHousesAndProps` (every member's slot on the rounded path, at least `WalkerClearance` from everything); `TheWestFamilyWalksItsDoorRoundClearOfEverythingAndNeverInTheHeart` (15 simulated minutes: every pose inside the walls and on the west lane, every west door rung 11 times) |
 | Case 01 limits (3 walkers in the heart, 1.5 m from clues) | unchanged Core and PlayMode tests run with the whole street's crowd (`CrowdClock()` now walks `CrowdRoutes.Street`); the west family never enters the heart |
 | Reserved looks | `TheWestLanePeopleAreGrownUpsInTheirOwnClothesOnePartPerSlot`: no reserved word in any part, `CrowdLooks.IsAllowed` for each recipe, no repeated look; the house art keeps the east lane's rules (no silver, foil, lavender, owl, fox, moth, moon, star, bell or bats; no lit attic, dormer or round window) |

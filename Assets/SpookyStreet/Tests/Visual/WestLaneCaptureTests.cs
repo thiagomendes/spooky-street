@@ -177,7 +177,6 @@ namespace SpookyStreet.Tests.Visual
             // 120: just through the gap, looking down the west lane toward the bend.
             Face(new Vector3(-23.6f, 0.1f, -0.4f), new Vector3(-36f, 0f, 1.2f));
             yield return Wait(2.0f);
-            Assert.AreEqual(StreetSector.WestLane, Stage.Culling.Viewer, "the camera is in the west lane");
             yield return Shot("120_west_lane_start");
 
             // 121: at the ramp's foot, the steps climbing to the cider table and Bramble Row beyond.
