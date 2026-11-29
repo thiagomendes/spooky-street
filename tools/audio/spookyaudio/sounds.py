@@ -806,6 +806,7 @@ SOUNDS += [
           "Living street: a second bed beside the night's, its level following how many people are near Pip; ducked "
           "deep under every clue sound and low while the mystery has the screen (docs/living-street-lantern-walk.md).",
           crowd_murmur, takes=3, budget=(10.0, 14.0), loop=True, group="Living street", lufs_offset=-3.0,
+          extra={"generated_voices": True},
           listen_for="Families far off, friendly, never words you can make out? No voice that sounds like Pip, Bea, "
                      "June, Kit or Mr. Vale? Is the loop point audible?"),
     Sound("street_steps_stone", "street", "Lantern Walk: small feet on the sidewalk",
@@ -823,6 +824,7 @@ SOUNDS += [
           "Living street: a sweet drops into a trick-or-treater's pail, and the Lantern Walk's end cheer (3D at the "
           "child). Dropped, never delayed, while a clue sounds or the mystery has the screen.",
           kid_cheer, takes=4, budget=(0.25, 1.8), group="Living street", lufs_offset=-5.0,
+          extra={"generated_voices": True},
           listen_for="Happy and small, not a shriek? Never a word? Not like a cast voice?"),
 ]
 
