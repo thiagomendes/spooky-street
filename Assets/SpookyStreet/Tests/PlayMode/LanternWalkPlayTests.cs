@@ -146,7 +146,7 @@ namespace SpookyStreet.Tests.PlayMode
                 Assert.IsTrue(Stage.InWalk, "she stays in the line until she steps out");
                 Assert.IsFalse(LivingStreetLayout.InHeart(pip.position.x, pip.position.z), "the walk never enters the case block");
                 Assert.IsTrue(CollisionRules.InsideWalls(pip.position.x, pip.position.z, 0.1f));
-                if (Time.time - started > 6f)
+                if (Time.time - started > 8f)
                 {
                     // The play camera's line to Pip's chest stays clear of every walker in the line.
                     Vector3 eye = lens.position, chest = pip.position + Vector3.up * 0.8f;

@@ -478,6 +478,89 @@ namespace SpookyStreet.Core.LivingStreet
             }, 8f),
         };
 
+        // --- The west lane (phase 2 "Scale A", docs/living-street-west-lane.md) ------------------------------------------
+
+        /// <summary>The first node of the west round: the lane's south line just west of the hedge gap.</summary>
+        public const float WestBranchX = -24.2f;
+
+        /// <summary>Where the west round crosses the lane at its west end (short of the end hedge, the bend's lamp and pumpkins).</summary>
+        public const float WestTurnX = -41.4f;
+
+        /// <summary>Plain-lap indexes of the west round's door branches.</summary>
+        public const int SaltboxBranch = 1;
+        public const int CedarBranch = 2;
+        public const int HalloransBranch = 5;
+
+        /// <summary>
+        /// The west lane's door round along its walking lines: west along the south line past the saltbox's and the cedar
+        /// house's paths (their doors face the lane from the south), across at the west end short of the bend's ramp, east
+        /// along the north line past the Hallorans' path, and down again at the gap. It never enters the heart: the west
+        /// lane's family is never counted against the case block's cap.
+        /// </summary>
+        private static RouteNode[] WestCircuit()
+        {
+            var saltbox = LivingStreetLayout.Door(LivingStreetLayout.Saltbox);
+            var cedar = LivingStreetLayout.Door(LivingStreetLayout.Cedar);
+            var hallorans = LivingStreetLayout.Door(LivingStreetLayout.Hallorans);
+            return new[]
+            {
+                new RouteNode(WestBranchX, S),
+                new RouteNode(saltbox.StandX + TripSpread, S),
+                new RouteNode(cedar.StandX + TripSpread, S),
+                new RouteNode(WestTurnX, S),
+                new RouteNode(WestTurnX, N),
+                new RouteNode(hallorans.StandX - TripSpread, N),
+                new RouteNode(WestBranchX, N),
+                new RouteNode(WestBranchX, S),
+            };
+        }
+
+        private static RouteDetour[] WestTrips() => new[]
+        {
+            DoorTrip(SaltboxBranch, LivingStreetLayout.Saltbox, S, -1f),
+            DoorTrip(CedarBranch, LivingStreetLayout.Cedar, S, -1f),
+            DoorTrip(HalloransBranch, LivingStreetLayout.Hallorans, N, 1f),
+        };
+
+        /// <summary>
+        /// The west lane's crowd: a family on its door round, the kit's skeleton child (the slice's ninth recipe) with an
+        /// uncle in a mustard jumper and a paper lantern (<see cref="CrowdKit.UncleWalker"/>: grown-ups taking children round
+        /// often wear no costume).
+        /// </summary>
+        public static readonly IReadOnlyList<CrowdRoute> West = new[]
+        {
+            new CrowdRoute("group_west", GroupSpeed, WestCircuit(), WestTrips(), new[]
+            {
+                new MemberSlot(0f, -0.3f, Look("SkeletonKid")),
+                new MemberSlot(1.2f, 0.25f, Look(CrowdKit.UncleWalker.Id)),
+            }, 6f),
+        };
+
+        /// <summary>The whole street's crowd (what the game walks): the slice's groups (<see cref="All"/>) and the west lane's.</summary>
+        public static readonly IReadOnlyList<CrowdRoute> Street = Concat(All, West);
+
+        private static IReadOnlyList<CrowdRoute> Concat(IReadOnlyList<CrowdRoute> a, IReadOnlyList<CrowdRoute> b)
+        {
+            var list = new List<CrowdRoute>(a);
+            list.AddRange(b);
+            return list.ToArray();
+        }
+
+        /// <summary>Walkers on the whole street.</summary>
+        public static int StreetWalkerCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (var route in Street)
+                {
+                    n += route.Size;
+                }
+
+                return n;
+            }
+        }
+
         /// <summary>Walkers in the slice.</summary>
         public static int WalkerCount
         {

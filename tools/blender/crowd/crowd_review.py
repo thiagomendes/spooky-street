@@ -176,7 +176,8 @@ def main():
             bpy.data.objects.remove(lab, do_unlink=True)
         return px
 
-    mat = crowd_material(folder, kit.NEIGHBOUR_BODY if neighbours else "Crowd")
+    # the door neighbours' atlas is the body's own (the east lane's or the west lane's people, --only picks which)
+    mat = crowd_material(folder, kit.ATLAS[RECIPES[only[0]][0]] if neighbours else "Crowd")
     pip = wr.import_model(os.path.join(wr.MODELS, "Characters", "Pip"), "Pip", leaf_bones=True)
     models = {w: walker(folder, w, mat) for w in only}
     lods = {}

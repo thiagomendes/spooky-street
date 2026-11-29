@@ -155,7 +155,8 @@ namespace SpookyStreet.Tests.Core
             {
                 if (Math.Abs(p.Z - EnvironmentLayout.HedgeLineZ) < 1e-3f) north.Add(p.X);
                 else if (Math.Abs(p.Z + EnvironmentLayout.HedgeLineZ) < 1e-3f) south.Add(p.X);
-                else if (Math.Abs(p.X + EnvironmentLayout.HedgeLineX) < 1e-3f) west.Add(p.Z);
+                else if (Math.Abs(p.X + EnvironmentLayout.HedgeLineX) < 1e-3f ||
+                         Math.Abs(p.X + EnvironmentLayout.HedgeLineX + EnvironmentLayout.WestGapNudge) < 1e-3f) west.Add(p.Z);
                 else if (Math.Abs(p.X - EnvironmentLayout.HedgeLineX) < 1e-3f ||
                          Math.Abs(p.X - EnvironmentLayout.HedgeLineX - EnvironmentLayout.EastGapNudge) < 1e-3f) east.Add(p.Z);
                 else Assert.Fail($"stray hedge at ({p.X}, {p.Z})");
@@ -167,7 +168,17 @@ namespace SpookyStreet.Tests.Core
             CollectionAssert.DoesNotContain(south, 0f, "the middle south module gave way to Pip's house");
             south.Add(PipHouseArt.X);
             AssertCovered(south, -EnvironmentLayout.HedgeLineX + 0.5f, EnvironmentLayout.HedgeLineX - 0.5f, "south");
-            AssertCovered(west, -EnvironmentLayout.HedgeLineZ, EnvironmentLayout.HedgeLineZ, "west");
+            // Living street, phase 2: the west edge is closed except the west lane's 6 m gap.
+            AssertCovered(west.FindAll(z => z < 0f), -EnvironmentLayout.HedgeLineZ, EnvironmentLayout.WestGapMinZ, "west (south of the gap)");
+            AssertCovered(west.FindAll(z => z > 0f), EnvironmentLayout.WestGapMaxZ, EnvironmentLayout.HedgeLineZ, "west (north of the gap)");
+            foreach (float z in west)
+            {
+                Assert.IsTrue(z + EnvironmentLayout.HedgeLength * 0.5f <= EnvironmentLayout.WestGapMinZ + 1e-3f ||
+                              z - EnvironmentLayout.HedgeLength * 0.5f >= EnvironmentLayout.WestGapMaxZ - 1e-3f,
+                    $"a west hedge at z = {z} closes the lane's gap");
+            }
+
+            Assert.AreEqual(6f, EnvironmentLayout.WestGapMaxZ - EnvironmentLayout.WestGapMinZ, 1e-4f, "a 6 m gap (§2.2)");
 
             // Living street (D34): the east edge is closed except the lane's 6 m gap, which leads into the east lane.
             AssertCovered(east.FindAll(z => z < 0f), -EnvironmentLayout.HedgeLineZ, EnvironmentLayout.EastGapMinZ, "east (south of the gap)");

@@ -57,8 +57,8 @@ namespace SpookyStreet.Tests.Core
         public void EachDoorHoldsItsOwnCallAndResetClearsThem()
         {
             var calls = new DoorCalls();
-            var doors = LivingStreetLayout.Doors;
-            // Pip in the middle of the lane hears all three doors once each.
+            var doors = LivingStreetLayout.EastDoors;
+            // Pip in the middle of the east lane hears its three doors once each.
             float x = doors.Average(d => d.DoorX);
             float z = doors.Average(d => d.DoorZ);
             foreach (var door in doors)

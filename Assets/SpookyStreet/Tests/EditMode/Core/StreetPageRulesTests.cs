@@ -17,7 +17,8 @@ namespace SpookyStreet.Tests.Core
             CollectionAssert.AreEqual(new[] { LivingStreetLayout.Abbotts }, StreetPageRules.Faces(state).Select(d => d.Id).ToArray(),
                 "only neighbours met: no silhouettes of the others");
             Assert.IsTrue(StreetPageRules.Shown(NeighbourhoodState.Empty.WithLantern(LanternCraft.Default)), "the lantern alone fills it");
-            Assert.AreEqual(3, LivingStreetLayout.Doors.Select(StreetPageRules.FaceRgb).Distinct().Count(), "each face its own colour");
+            Assert.AreEqual(LivingStreetLayout.Doors.Count, LivingStreetLayout.Doors.Select(StreetPageRules.FaceRgb).Distinct().Count(),
+                "each face its own colour");
         }
     }
 }

@@ -191,3 +191,77 @@ NEIGHBOURS = {
     "Neighbour_AbbottB": (NEIGHBOUR_BODY, ["Body_AbbottB", "Hands_T2", "Slippers_Green", "Head_AbbottB", "Hair_Auburn",
                                            "Apron_Candy"]),
 }
+
+
+# --- The west lane's people (docs/living-street-west-lane.md; living-street §2.2, §4.1, §5.1) ---------------------
+# The door neighbours of the west lane's three houses (the two Hallorans of the party house, the saltbox's neighbour,
+# the cedar house's grandpa), the two Bramble Row grown-ups chatting at the cider table, and the uncle walking the
+# west lane's trick-or-treat round with the skeleton child. The grown-up body again (skeleton, bind pose and every clip
+# of CrowdAdult), exported as its own FBX with its own atlas, `CrowdNeighboursWest_*`, so the shipped files stay as
+# they are. House clothes and slippers at the doors, outdoor shoes for the others; no costume theme at all, no silver
+# (the white hair is a warm cream), no owl, fox, moth, moon, star or bell motif, and never Mrs. Ortega (she comes down
+# from Bramble Row only after case 01's stamp, §3.2).
+NEIGHBOUR_WEST_BODY = "CrowdNeighboursWest"
+ATLAS[NEIGHBOUR_WEST_BODY] = NEIGHBOUR_WEST_BODY
+PAL.update({"mustard": H(0xC9A040), "teal": H(0x3E6E72)})
+NEIGHBOUR_WEST_PARTS = {
+    "Body_HalloranA": ("Body", "body", dict(top="candy_stripe", legs="plum")),
+    "Body_HalloranB": ("Body", "body", dict(top="green_knit", legs="ink")),  # witch green: reads at night beside the lit hall
+    "Body_Saltbox": ("Body", "body", dict(top="orange_knit", legs="night")),
+    "Body_Cedar": ("Body", "body", dict(top="berry_knit", legs="kraft_dark", print="cardigan")),
+    "Body_BrambleA": ("Body", "body", dict(top="plum", legs="ink", cuff="bone")),
+    "Body_BrambleB": ("Body", "body", dict(top="teal_knit", legs="kraft_dark")),
+    "Body_Uncle": ("Body", "body", dict(top="mustard_knit", legs="indigo")),
+    "Hands_T1": ("Hands", "hands", dict(tone="t1")),
+    "Hands_T3": ("Hands", "hands", dict(tone="t3")),
+    "Hands_T5": ("Hands", "hands", dict(tone="t5")),
+    "Hands_T6": ("Hands", "hands", dict(tone="t6")),
+    "Slippers_Orange": ("Shoes", "slippers", dict(colour="orange", cuff="bone")),
+    "Slippers_Indigo": ("Shoes", "slippers", dict(colour="indigo", cuff="white")),
+    "Shoes_Kraft": ("Shoes", "shoes", dict(upper="kraft_dark", accent="bone")),
+    "Shoes_Ink": ("Shoes", "shoes", dict(upper="ink", accent="orange")),
+    "Head_HalloranA": ("Head", "head", dict(tone="t3", iris="hazel", paint="plain", freckles=True, hair="auburn")),
+    "Head_HalloranB": ("Head", "head", dict(tone="t5", iris="dark", paint="plain", beard=True, hair="black")),
+    "Head_Saltbox": ("Head", "head", dict(tone="t6", iris="brown", paint="plain", hair="black")),
+    "Head_Cedar": ("Head", "head", dict(tone="t1", iris="blue", paint="plain", glasses=True, hair="white")),
+    "Head_BrambleA": ("Head", "head", dict(tone="t1", iris="green", paint="plain", freckles=True, hair="brown")),
+    "Head_BrambleB": ("Head", "head", dict(tone="t6", iris="dark", paint="plain", beard=True, hair="dark")),
+    "Head_Uncle": ("Head", "head", dict(tone="t3", iris="brown", paint="plain", hair="fair")),
+    "Hair_LongAuburn": ("Hair", "hair", dict(style="long", colour="auburn")),
+    "Hair_CropBlack": ("Hair", "hair", dict(style="crop", colour="black")),
+    "Hair_PuffsBlack": ("Hair", "hair", dict(style="puffs", colour="black")),
+    "Hair_ShortWhite": ("Hair", "hair", dict(style="short", colour="white")),
+    "Hair_BunBrown": ("Hair", "hair", dict(style="bun", colour="brown")),
+    "Hair_ShortDark": ("Hair", "hair", dict(style="short", colour="dark")),
+    "Hair_ShortFair": ("Hair", "hair", dict(style="short", colour="fair")),
+    "Beanie_Green": ("HeadPiece", "beanie", dict(colour="green_dark", band="orange")),
+    "Basket_Treats": ("Prop", "basket", {}),
+    "Bag_Paper": ("Prop", "bag", {}),
+    "Tin_Treats": ("Prop", "tin", dict(colour="orange", band="bone")),
+    "Mug_Cider": ("Prop", "mug", dict(colour="bone", band="orange")),
+    "Lantern_Paper": ("Prop", "lantern", dict(colour="candy")),
+}
+PARTS[NEIGHBOUR_WEST_BODY] = NEIGHBOUR_WEST_PARTS
+
+# id -> (body, [parts]); the same tables as CrowdKit.NeighboursWest, CrowdKit.Bramble and CrowdKit.UncleWalker
+NEIGHBOURS.update({
+    # the party hosts: Mrs. Halloran (candy-and-orange stripes, long auburn hair, a basket of sweets) and Mr. Halloran
+    "Neighbour_HalloranA": (NEIGHBOUR_WEST_BODY, ["Body_HalloranA", "Hands_T3", "Slippers_Orange", "Head_HalloranA",
+                                                  "Hair_LongAuburn", "Basket_Treats"]),
+    "Neighbour_HalloranB": (NEIGHBOUR_WEST_BODY, ["Body_HalloranB", "Hands_T5", "Slippers_Indigo", "Head_HalloranB",
+                                                  "Hair_CropBlack"]),
+    # the saltbox's gentle neighbour: an orange jumper, big black curls, a paper bag of sweets
+    "Neighbour_Saltbox": (NEIGHBOUR_WEST_BODY, ["Body_Saltbox", "Hands_T6", "Slippers_Orange", "Head_Saltbox",
+                                                "Hair_PuffsBlack", "Bag_Paper"]),
+    # the cedar house's grandpa: a berry cardigan, white hair, round glasses, a tin of sweets
+    "Neighbour_Cedar": (NEIGHBOUR_WEST_BODY, ["Body_Cedar", "Hands_T1", "Slippers_Indigo", "Head_Cedar", "Hair_ShortWhite",
+                                              "Tin_Treats"]),
+    # Bramble Row's two grown-ups at the cider table, a mug each
+    "Bramble_A": (NEIGHBOUR_WEST_BODY, ["Body_BrambleA", "Hands_T1", "Shoes_Kraft", "Head_BrambleA", "Hair_BunBrown",
+                                        "Mug_Cider"]),
+    "Bramble_B": (NEIGHBOUR_WEST_BODY, ["Body_BrambleB", "Hands_T6", "Shoes_Ink", "Head_BrambleB", "Hair_ShortDark",
+                                        "Beanie_Green", "Mug_Cider"]),
+    # the uncle on the west lane's round with the skeleton child: a mustard jumper and a paper lantern
+    "UncleGrownUp": (NEIGHBOUR_WEST_BODY, ["Body_Uncle", "Hands_T3", "Shoes_Kraft", "Head_Uncle", "Hair_ShortFair",
+                                           "Lantern_Paper"]),
+})

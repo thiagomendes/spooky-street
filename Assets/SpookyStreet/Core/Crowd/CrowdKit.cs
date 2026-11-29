@@ -36,8 +36,9 @@ namespace SpookyStreet.Core.Crowd
         public IReadOnlyList<string> Parts { get; }
 
         /// <summary>The grown-up body: the walkers' <see cref="CrowdKit.AdultModel"/> or the door neighbours'
-        /// <see cref="CrowdKit.NeighbourModel"/> (the same body, skeleton and clips with their own parts and atlas).</summary>
-        public bool IsGrownUp => Model == CrowdKit.AdultModel || Model == CrowdKit.NeighbourModel;
+        /// <see cref="CrowdKit.NeighbourModel"/> and <see cref="CrowdKit.NeighbourWestModel"/> (the same body, skeleton and
+        /// clips with their own parts and atlas).</summary>
+        public bool IsGrownUp => CrowdKit.IsGrownUpModel(Model);
     }
 
     /// <summary>
@@ -66,6 +67,19 @@ namespace SpookyStreet.Core.Crowd
         /// exactly like a walker.
         /// </summary>
         public const string NeighbourModel = "CrowdNeighbours";
+
+        /// <summary>
+        /// The west lane's people (docs/living-street-west-lane.md): the door neighbours of its three houses (the two
+        /// Hallorans, the saltbox's and the cedar house's neighbours), the two Bramble Row grown-ups at the cider table and the
+        /// grown-up walking the west lane's trick-or-treat round with the skeleton child. The grown-up body again (skeleton,
+        /// bind pose and every clip of <see cref="AdultModel"/>), exported as its own FBX on its own atlas
+        /// (<c>CrowdNeighboursWest_BaseColor</c>), so the shipped files stay as they are.
+        /// </summary>
+        public const string NeighbourWestModel = "CrowdNeighboursWest";
+
+        /// <summary>True for the grown-up body's files (the walkers', the east lane's and the west lane's neighbours).</summary>
+        public static bool IsGrownUpModel(string model) =>
+            model == AdultModel || model == NeighbourModel || model == NeighbourWestModel;
 
         public const string SlotBody = "Body";
         public const string SlotHands = "Hands";
@@ -99,7 +113,7 @@ namespace SpookyStreet.Core.Crowd
         /// <summary>Ground speed (m/s) the Walk clip was animated for at playback speed 1: the child walks 24 frames
         /// per cycle and the grown-up 41, so a parent and a child stroll side by side at the same pace. Move a
         /// walker at this speed (or scale the clip's speed by actual / this) so the feet do not slide.</summary>
-        public static float WalkSpeed(string model) => model == AdultModel || model == NeighbourModel ? 1.173f : 1.167f;
+        public static float WalkSpeed(string model) => IsGrownUpModel(model) ? 1.173f : 1.167f;
 
         public static readonly CrowdPart[] ChildParts =
         {
@@ -211,8 +225,92 @@ namespace SpookyStreet.Core.Crowd
                 "Head_AbbottB", "Hair_Auburn", "Apron_Candy"),
         };
 
+        /// <summary>The west lane's people's parts (house and outdoor clothes on the grown-up body, <see cref="NeighbourWestModel"/>).</summary>
+        public static readonly CrowdPart[] NeighbourWestParts =
+        {
+            new CrowdPart(SlotBody, "Body_HalloranA"), new CrowdPart(SlotBody, "Body_HalloranB"),
+            new CrowdPart(SlotBody, "Body_Saltbox"), new CrowdPart(SlotBody, "Body_Cedar"),
+            new CrowdPart(SlotBody, "Body_BrambleA"), new CrowdPart(SlotBody, "Body_BrambleB"),
+            new CrowdPart(SlotBody, "Body_Uncle"),
+            new CrowdPart(SlotHands, "Hands_T1"), new CrowdPart(SlotHands, "Hands_T3"),
+            new CrowdPart(SlotHands, "Hands_T5"), new CrowdPart(SlotHands, "Hands_T6"),
+            new CrowdPart(SlotShoes, "Slippers_Orange"), new CrowdPart(SlotShoes, "Slippers_Indigo"),
+            new CrowdPart(SlotShoes, "Shoes_Kraft"), new CrowdPart(SlotShoes, "Shoes_Ink"),
+            new CrowdPart(SlotHead, "Head_HalloranA"), new CrowdPart(SlotHead, "Head_HalloranB"),
+            new CrowdPart(SlotHead, "Head_Saltbox"), new CrowdPart(SlotHead, "Head_Cedar"),
+            new CrowdPart(SlotHead, "Head_BrambleA"), new CrowdPart(SlotHead, "Head_BrambleB"),
+            new CrowdPart(SlotHead, "Head_Uncle"),
+            new CrowdPart(SlotHair, "Hair_LongAuburn"), new CrowdPart(SlotHair, "Hair_CropBlack"),
+            new CrowdPart(SlotHair, "Hair_PuffsBlack"), new CrowdPart(SlotHair, "Hair_ShortWhite"),
+            new CrowdPart(SlotHair, "Hair_BunBrown"), new CrowdPart(SlotHair, "Hair_ShortDark"),
+            new CrowdPart(SlotHair, "Hair_ShortFair"),
+            new CrowdPart(SlotHeadPiece, "Beanie_Green"),
+            new CrowdPart(SlotProp, "Basket_Treats"), new CrowdPart(SlotProp, "Bag_Paper"),
+            new CrowdPart(SlotProp, "Tin_Treats"), new CrowdPart(SlotProp, "Mug_Cider"),
+            new CrowdPart(SlotProp, "Lantern_Paper"),
+        };
+
+        /// <summary>
+        /// The west lane's door neighbours (<c>LivingStreetLayout.NeighboursAt</c>): Mrs. Halloran (a candy-and-orange striped
+        /// jumper, long auburn hair, a basket of sweets) and Mr. Halloran (a green jumper, a black crop and a beard); the
+        /// saltbox's neighbour (an orange jumper, big black curls, a paper bag of sweets); the cedar house's grandpa (a berry
+        /// cardigan, white hair, round glasses, a tin of sweets). House clothes and slippers, no costume theme.
+        /// </summary>
+        public static readonly CrowdWalkerRecipe[] NeighboursWest =
+        {
+            new CrowdWalkerRecipe("Neighbour_HalloranA", NeighbourWestModel, "Body_HalloranA", "Hands_T3", "Slippers_Orange",
+                "Head_HalloranA", "Hair_LongAuburn", "Basket_Treats"),
+            new CrowdWalkerRecipe("Neighbour_HalloranB", NeighbourWestModel, "Body_HalloranB", "Hands_T5", "Slippers_Indigo",
+                "Head_HalloranB", "Hair_CropBlack"),
+            new CrowdWalkerRecipe("Neighbour_Saltbox", NeighbourWestModel, "Body_Saltbox", "Hands_T6", "Slippers_Orange",
+                "Head_Saltbox", "Hair_PuffsBlack", "Bag_Paper"),
+            new CrowdWalkerRecipe("Neighbour_Cedar", NeighbourWestModel, "Body_Cedar", "Hands_T1", "Slippers_Indigo",
+                "Head_Cedar", "Hair_ShortWhite", "Tin_Treats"),
+        };
+
+        /// <summary>
+        /// The two Bramble Row grown-ups chatting at the cider table (living-street §2.2), in outdoor clothes with a mug of
+        /// cider each: a plum coat and a brown bun; an indigo jumper, a green beanie and a beard. Never a costume theme,
+        /// never Mrs. Ortega (she comes down only after case 01's stamp, §3.2).
+        /// </summary>
+        public static readonly CrowdWalkerRecipe[] Bramble =
+        {
+            new CrowdWalkerRecipe("Bramble_A", NeighbourWestModel, "Body_BrambleA", "Hands_T1", "Shoes_Kraft", "Head_BrambleA",
+                "Hair_BunBrown", "Mug_Cider"),
+            new CrowdWalkerRecipe("Bramble_B", NeighbourWestModel, "Body_BrambleB", "Hands_T6", "Shoes_Ink", "Head_BrambleB",
+                "Hair_ShortDark", "Beanie_Green", "Mug_Cider"),
+        };
+
+        /// <summary>
+        /// The grown-up who walks the west lane's trick-or-treat round with the skeleton child: an uncle in a mustard
+        /// jumper (grown-ups taking children round often wear no costume) with a paper lantern.
+        /// </summary>
+        public static readonly CrowdWalkerRecipe UncleWalker =
+            new CrowdWalkerRecipe("UncleGrownUp", NeighbourWestModel, "Body_Uncle", "Hands_T3", "Shoes_Kraft", "Head_Uncle",
+                "Hair_ShortFair", "Lantern_Paper");
+
+        /// <summary>Every recipe on <see cref="NeighbourWestModel"/>.</summary>
+        public static IEnumerable<CrowdWalkerRecipe> WestPeople
+        {
+            get
+            {
+                foreach (var r in NeighboursWest)
+                {
+                    yield return r;
+                }
+
+                foreach (var r in Bramble)
+                {
+                    yield return r;
+                }
+
+                yield return UncleWalker;
+            }
+        }
+
         public static IReadOnlyList<CrowdPart> PartsOf(string model) =>
-            model == AdultModel ? AdultParts : model == NeighbourModel ? NeighbourParts : ChildParts;
+            model == AdultModel ? AdultParts : model == NeighbourModel ? NeighbourParts
+            : model == NeighbourWestModel ? NeighbourWestParts : ChildParts;
 
         /// <summary>The slot of <paramref name="part"/> in <paramref name="model"/>, or null when the model has no
         /// such part.</summary>
@@ -231,7 +329,24 @@ namespace SpookyStreet.Core.Crowd
 
         /// <summary>The recipe with <paramref name="id"/>, or null.</summary>
         /// <summary>The walker or door neighbour with <paramref name="id"/>, or null.</summary>
-        public static CrowdWalkerRecipe Find(string id) => Array.Find(Walkers, w => w.Id == id) ?? Array.Find(Neighbours, w => w.Id == id);
+        public static CrowdWalkerRecipe Find(string id)
+        {
+            var found = Array.Find(Walkers, w => w.Id == id) ?? Array.Find(Neighbours, w => w.Id == id);
+            if (found != null)
+            {
+                return found;
+            }
+
+            foreach (var r in WestPeople)
+            {
+                if (r.Id == id)
+                {
+                    return r;
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>The props a sweet can drop into (the pails and the paper bag); a paper lantern is not one.</summary>
         public static readonly string[] TreatContainers = { "Pail_Plum", "Pail_Indigo", "Bag_Paper" };

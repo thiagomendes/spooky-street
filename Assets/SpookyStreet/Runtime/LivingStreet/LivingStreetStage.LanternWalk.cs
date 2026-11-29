@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SpookyStreet.App;
+using SpookyStreet.CameraSystem;
 using SpookyStreet.Core.Animation;
 using SpookyStreet.Case;
 using SpookyStreet.Controls;
@@ -33,6 +34,7 @@ namespace SpookyStreet.LivingStreet
         private GameInput _controls;
         private PipMotor _motor;
         private Camera _lens;
+        private CameraRig _rig;
         private float _crossingClock;
         private ExtraUseTarget _joinTarget;
         private ExtraUseTarget _stepOutTarget;
@@ -67,6 +69,7 @@ namespace SpookyStreet.LivingStreet
         {
             _controls = game.Controls;
             _motor = game.Pip;
+            _rig = game.CameraRig;
             _lens = game.CameraRig != null ? game.CameraRig.OutputCamera : null;
             Walk = new LanternWalkClock();
             Walk.SetLanterns(LanternWalkRules.BaseLanterns);
@@ -181,6 +184,12 @@ namespace SpookyStreet.LivingStreet
         /// <summary>Walks Pip toward her spot through her own motor (camera-space stick), or lets go of the stick.</summary>
         private void FollowSpot(Vector3 pip)
         {
+            if (_rig != null)
+            {
+                // In the line the camera eases round behind Pip (she walks last, so nobody is between the lens and her).
+                _rig.KeepBehind = InWalk;
+            }
+
             if (_controls == null || _pip == null)
             {
                 return;

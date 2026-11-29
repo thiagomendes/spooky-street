@@ -1,0 +1,542 @@
+{
+ "textures": {
+  "base": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest_BaseColor.png",
+  "normal": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest_Normal.png",
+  "emission": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest_Emission.png"
+ },
+ "bodies": {
+  "CrowdNeighboursWest": {
+   "fbx": "/tmp/claude-0/-home-user-spooky-street/989138be-70e1-55c5-8c72-be4dda06f10f/scratchpad/west/crowd2/CrowdNeighboursWest.fbx",
+   "clips": [
+    {
+     "name": "Idle",
+     "frames": 90,
+     "fps": 30,
+     "seconds": 3.0,
+     "loop": true,
+     "ground_speed_mps": 0.0,
+     "note": "Pip's idle on this body; one blink at frame 52"
+    },
+    {
+     "name": "Walk",
+     "frames": 41,
+     "fps": 30,
+     "seconds": 1.367,
+     "loop": true,
+     "ground_speed_mps": 1.173,
+     "note": "Pip's walk on this body; left foot strikes at frame 0"
+    },
+    {
+     "name": "Wave",
+     "frames": 45,
+     "fps": 30,
+     "seconds": 1.5,
+     "loop": false,
+     "ground_speed_mps": 0.0,
+     "note": "left hand high, three swings; starts and ends on Idle frame 0"
+    },
+    {
+     "name": "Talk",
+     "frames": 72,
+     "fps": 30,
+     "seconds": 2.4,
+     "loop": true,
+     "ground_speed_mps": 0.0,
+     "note": "chat loop: left hand turns in front of the chest, two nods; points at nothing; one blink at frame 30"
+    },
+    {
+     "name": "GiveTreat",
+     "frames": 48,
+     "fps": 30,
+     "seconds": 1.6,
+     "loop": false,
+     "ground_speed_mps": 0.0,
+     "note": "left hand into the bowl at 0.25, sweet let go at (0.03999999910593033, -0.44999998807907104, 0.6200000047683716) at 0.55"
+    },
+    {
+     "name": "OpenDoorPeek",
+     "frames": 36,
+     "fps": 30,
+     "seconds": 1.2,
+     "loop": false,
+     "ground_speed_mps": 0.0,
+     "note": "left hand on the door edge (0.30000001192092896, -0.3199999928474426, 1.0) at 0.25, lets go at 0.42"
+    },
+    {
+     "name": "WalkStart",
+     "frames": 12,
+     "fps": 30,
+     "seconds": 0.4,
+     "loop": false,
+     "ground_speed_mps": 1.173,
+     "note": "Idle 0 -> Walk phase 0.8536585365853658; root travels 0.339 m"
+    },
+    {
+     "name": "WalkStop",
+     "frames": 12,
+     "fps": 30,
+     "seconds": 0.4,
+     "loop": false,
+     "ground_speed_mps": 1.173,
+     "note": "Walk phase 0 -> Idle 0; root travels 0.272 m"
+    }
+   ],
+   "bones": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Shoulder_L",
+    "UpperArm_L",
+    "LowerArm_L",
+    "Hand_L",
+    "Fingers_L",
+    "Thumb_L",
+    "UpperLeg_L",
+    "LowerLeg_L",
+    "Foot_L",
+    "Toe_L",
+    "Shoulder_R",
+    "UpperArm_R",
+    "LowerArm_R",
+    "Hand_R",
+    "Fingers_R",
+    "Thumb_R",
+    "UpperLeg_R",
+    "LowerLeg_R",
+    "Foot_R",
+    "Toe_R",
+    "Pail",
+    "Blink",
+    "Tail_1",
+    "Tail_2"
+   ],
+   "bone_heads": {
+    "Root": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Hips": [
+     0.0,
+     0.0,
+     0.901
+    ],
+    "Spine": [
+     0.0,
+     0.0,
+     1.054
+    ],
+    "Chest": [
+     0.0,
+     0.0,
+     1.2546
+    ],
+    "Neck": [
+     0.0,
+     0.0,
+     1.3926
+    ],
+    "Head": [
+     0.0,
+     0.004,
+     1.4195
+    ],
+    "Shoulder_L": [
+     0.0425,
+     0.0,
+     1.3911
+    ],
+    "UpperArm_L": [
+     0.1918,
+     0.0,
+     1.4025
+    ],
+    "LowerArm_L": [
+     0.27,
+     0.014,
+     1.037
+    ],
+    "Hand_L": [
+     0.3281,
+     -0.0204,
+     0.799
+    ],
+    "Fingers_L": [
+     0.3461,
+     -0.0204,
+     0.726
+    ],
+    "Thumb_L": [
+     0.3298,
+     -0.0615,
+     0.7559
+    ],
+    "UpperLeg_L": [
+     0.0909,
+     0.0,
+     0.884
+    ],
+    "LowerLeg_L": [
+     0.0927,
+     -0.006,
+     0.493
+    ],
+    "Foot_L": [
+     0.0909,
+     0.004,
+     0.0935
+    ],
+    "Toe_L": [
+     0.0909,
+     -0.1369,
+     0.0307
+    ],
+    "Shoulder_R": [
+     -0.0425,
+     0.0,
+     1.3911
+    ],
+    "UpperArm_R": [
+     -0.1918,
+     0.0,
+     1.4025
+    ],
+    "LowerArm_R": [
+     -0.27,
+     0.014,
+     1.037
+    ],
+    "Hand_R": [
+     -0.3281,
+     -0.0204,
+     0.799
+    ],
+    "Fingers_R": [
+     -0.3461,
+     -0.0204,
+     0.726
+    ],
+    "Thumb_R": [
+     -0.3298,
+     -0.0615,
+     0.7559
+    ],
+    "UpperLeg_R": [
+     -0.0909,
+     0.0,
+     0.884
+    ],
+    "LowerLeg_R": [
+     -0.0927,
+     -0.006,
+     0.493
+    ],
+    "Foot_R": [
+     -0.0909,
+     0.004,
+     0.0935
+    ],
+    "Toe_R": [
+     -0.0909,
+     -0.1369,
+     0.0307
+    ],
+    "Pail": [
+     -0.3218,
+     -0.0204,
+     0.7009
+    ],
+    "Blink": [
+     0.0,
+     -0.0708,
+     1.5555
+    ],
+    "Tail_1": [
+     0.0,
+     0.116,
+     0.8415
+    ],
+    "Tail_2": [
+     0.048,
+     0.366,
+     0.7215
+    ]
+   },
+   "height": 1.7,
+   "head_radius": 0.14166666666666666
+  }
+ },
+ "parts": {
+  "CrowdNeighboursWest:Body_HalloranA": {
+   "slot": "Body",
+   "lod0": 2126,
+   "lod1": 722
+  },
+  "CrowdNeighboursWest:Body_HalloranB": {
+   "slot": "Body",
+   "lod0": 2126,
+   "lod1": 722
+  },
+  "CrowdNeighboursWest:Body_Saltbox": {
+   "slot": "Body",
+   "lod0": 2126,
+   "lod1": 722
+  },
+  "CrowdNeighboursWest:Body_Cedar": {
+   "slot": "Body",
+   "lod0": 2126,
+   "lod1": 722
+  },
+  "CrowdNeighboursWest:Body_BrambleA": {
+   "slot": "Body",
+   "lod0": 2126,
+   "lod1": 722
+  },
+  "CrowdNeighboursWest:Body_BrambleB": {
+   "slot": "Body",
+   "lod0": 2126,
+   "lod1": 722
+  },
+  "CrowdNeighboursWest:Body_Uncle": {
+   "slot": "Body",
+   "lod0": 2126,
+   "lod1": 722
+  },
+  "CrowdNeighboursWest:Hands_T1": {
+   "slot": "Hands",
+   "lod0": 704,
+   "lod1": 154
+  },
+  "CrowdNeighboursWest:Hands_T3": {
+   "slot": "Hands",
+   "lod0": 704,
+   "lod1": 154
+  },
+  "CrowdNeighboursWest:Hands_T5": {
+   "slot": "Hands",
+   "lod0": 704,
+   "lod1": 154
+  },
+  "CrowdNeighboursWest:Hands_T6": {
+   "slot": "Hands",
+   "lod0": 704,
+   "lod1": 154
+  },
+  "CrowdNeighboursWest:Slippers_Orange": {
+   "slot": "Shoes",
+   "lod0": 436,
+   "lod1": 129
+  },
+  "CrowdNeighboursWest:Slippers_Indigo": {
+   "slot": "Shoes",
+   "lod0": 435,
+   "lod1": 129
+  },
+  "CrowdNeighboursWest:Shoes_Kraft": {
+   "slot": "Shoes",
+   "lod0": 597,
+   "lod1": 179
+  },
+  "CrowdNeighboursWest:Shoes_Ink": {
+   "slot": "Shoes",
+   "lod0": 597,
+   "lod1": 178
+  },
+  "CrowdNeighboursWest:Head_HalloranA": {
+   "slot": "Head",
+   "lod0": 944,
+   "lod1": 302
+  },
+  "CrowdNeighboursWest:Head_HalloranB": {
+   "slot": "Head",
+   "lod0": 944,
+   "lod1": 302
+  },
+  "CrowdNeighboursWest:Head_Saltbox": {
+   "slot": "Head",
+   "lod0": 944,
+   "lod1": 302
+  },
+  "CrowdNeighboursWest:Head_Cedar": {
+   "slot": "Head",
+   "lod0": 944,
+   "lod1": 302
+  },
+  "CrowdNeighboursWest:Head_BrambleA": {
+   "slot": "Head",
+   "lod0": 944,
+   "lod1": 302
+  },
+  "CrowdNeighboursWest:Head_BrambleB": {
+   "slot": "Head",
+   "lod0": 944,
+   "lod1": 302
+  },
+  "CrowdNeighboursWest:Head_Uncle": {
+   "slot": "Head",
+   "lod0": 944,
+   "lod1": 302
+  },
+  "CrowdNeighboursWest:Hair_LongAuburn": {
+   "slot": "Hair",
+   "lod0": 520,
+   "lod1": 186
+  },
+  "CrowdNeighboursWest:Hair_CropBlack": {
+   "slot": "Hair",
+   "lod0": 340,
+   "lod1": 122
+  },
+  "CrowdNeighboursWest:Hair_PuffsBlack": {
+   "slot": "Hair",
+   "lod0": 640,
+   "lod1": 230
+  },
+  "CrowdNeighboursWest:Hair_ShortWhite": {
+   "slot": "Hair",
+   "lod0": 340,
+   "lod1": 122
+  },
+  "CrowdNeighboursWest:Hair_BunBrown": {
+   "slot": "Hair",
+   "lod0": 500,
+   "lod1": 180
+  },
+  "CrowdNeighboursWest:Hair_ShortDark": {
+   "slot": "Hair",
+   "lod0": 340,
+   "lod1": 122
+  },
+  "CrowdNeighboursWest:Hair_ShortFair": {
+   "slot": "Hair",
+   "lod0": 340,
+   "lod1": 122
+  },
+  "CrowdNeighboursWest:Beanie_Green": {
+   "slot": "HeadPiece",
+   "lod0": 740,
+   "lod1": 266
+  },
+  "CrowdNeighboursWest:Basket_Treats": {
+   "slot": "Prop",
+   "lod0": 606,
+   "lod1": 218
+  },
+  "CrowdNeighboursWest:Bag_Paper": {
+   "slot": "Prop",
+   "lod0": 148,
+   "lod1": 52
+  },
+  "CrowdNeighboursWest:Tin_Treats": {
+   "slot": "Prop",
+   "lod0": 515,
+   "lod1": 185
+  },
+  "CrowdNeighboursWest:Mug_Cider": {
+   "slot": "Prop",
+   "lod0": 420,
+   "lod1": 150
+  },
+  "CrowdNeighboursWest:Lantern_Paper": {
+   "slot": "Prop",
+   "lod0": 520,
+   "lod1": 186
+  }
+ },
+ "walkers": {
+  "Neighbour_HalloranA": {
+   "body": "CrowdNeighboursWest",
+   "parts": [
+    "Body_HalloranA",
+    "Hands_T3",
+    "Slippers_Orange",
+    "Head_HalloranA",
+    "Hair_LongAuburn",
+    "Basket_Treats"
+   ],
+   "lod0": 5336,
+   "lod1": 1711
+  },
+  "Neighbour_HalloranB": {
+   "body": "CrowdNeighboursWest",
+   "parts": [
+    "Body_HalloranB",
+    "Hands_T5",
+    "Slippers_Indigo",
+    "Head_HalloranB",
+    "Hair_CropBlack"
+   ],
+   "lod0": 4549,
+   "lod1": 1429
+  },
+  "Neighbour_Saltbox": {
+   "body": "CrowdNeighboursWest",
+   "parts": [
+    "Body_Saltbox",
+    "Hands_T6",
+    "Slippers_Orange",
+    "Head_Saltbox",
+    "Hair_PuffsBlack",
+    "Bag_Paper"
+   ],
+   "lod0": 4998,
+   "lod1": 1589
+  },
+  "Neighbour_Cedar": {
+   "body": "CrowdNeighboursWest",
+   "parts": [
+    "Body_Cedar",
+    "Hands_T1",
+    "Slippers_Indigo",
+    "Head_Cedar",
+    "Hair_ShortWhite",
+    "Tin_Treats"
+   ],
+   "lod0": 5064,
+   "lod1": 1614
+  },
+  "Bramble_A": {
+   "body": "CrowdNeighboursWest",
+   "parts": [
+    "Body_BrambleA",
+    "Hands_T1",
+    "Shoes_Kraft",
+    "Head_BrambleA",
+    "Hair_BunBrown",
+    "Mug_Cider"
+   ],
+   "lod0": 5291,
+   "lod1": 1687
+  },
+  "Bramble_B": {
+   "body": "CrowdNeighboursWest",
+   "parts": [
+    "Body_BrambleB",
+    "Hands_T6",
+    "Shoes_Ink",
+    "Head_BrambleB",
+    "Hair_ShortDark",
+    "Beanie_Green",
+    "Mug_Cider"
+   ],
+   "lod0": 5871,
+   "lod1": 1894
+  },
+  "UncleGrownUp": {
+   "body": "CrowdNeighboursWest",
+   "parts": [
+    "Body_Uncle",
+    "Hands_T3",
+    "Shoes_Kraft",
+    "Head_Uncle",
+    "Hair_ShortFair",
+    "Lantern_Paper"
+   ],
+   "lod0": 5231,
+   "lod1": 1665
+  }
+ }
+}

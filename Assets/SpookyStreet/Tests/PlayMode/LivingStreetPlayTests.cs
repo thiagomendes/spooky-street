@@ -107,7 +107,9 @@ namespace SpookyStreet.Tests.PlayMode
         {
             yield return StartGame();
             var crowd = Stage.Crowd;
-            Assert.That(crowd.Bodies.Count, Is.InRange(6, 8));
+            // The slice's 6-8 walkers, and the west lane's family on top of them (phase 2).
+            Assert.That(CrowdRoutes.WalkerCount, Is.InRange(6, 8));
+            Assert.AreEqual(CrowdRoutes.StreetWalkerCount, crowd.Bodies.Count);
             PlacePip(new Vector3(-12f, 0.1f, -8f), new Vector3(0f, 0f, 0f)); // out of the walkers' way
 
             var startLaps = new int[crowd.Clock.GroupCount];

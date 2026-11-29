@@ -362,6 +362,34 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void InTheLineTheCameraEasesRoundBehindPipAtTheLinesSlowPace()
+        {
+            // The line walks under the orbit's "moving" speed and stands at the start: without keep-behind the camera
+            // would never recenter, and could sit in front of Pip looking through the children ahead of her.
+            var tuning = new SpookyStreet.Core.Movement.CameraOrbitTuning();
+            var kept = new SpookyStreet.Core.Movement.CameraOrbitModel(tuning, 90f);
+            var free = new SpookyStreet.Core.Movement.CameraOrbitModel(tuning, 90f);
+            const float heading = 270f; // she walks west; both cameras start in front of her
+            foreach (float speed in new[] { LanternWalkClock.Speed, 0f })
+            {
+                Assert.GreaterOrEqual(kept.RecenterSpeedInput(speed, true), tuning.MovingSpeed);
+                Assert.AreEqual(speed, free.RecenterSpeedInput(speed, false));
+            }
+
+            for (int i = 0; i < 60 * 6; i++)
+            {
+                kept.Tick(1f / 60f, kept.RecenterSpeedInput(LanternWalkClock.Speed, true), heading);
+                free.Tick(1f / 60f, free.RecenterSpeedInput(LanternWalkClock.Speed, false), heading);
+            }
+
+            float keptGap = Math.Abs(SpookyStreet.Core.Movement.CameraOrbitModel.DeltaAngle(kept.Yaw, heading));
+            float freeGap = Math.Abs(SpookyStreet.Core.Movement.CameraOrbitModel.DeltaAngle(free.Yaw, heading));
+            TestContext.WriteLine($"after 6 s at the line's pace: kept behind {keptGap:F1} deg off, without {freeGap:F1} deg off");
+            Assert.LessOrEqual(keptGap, tuning.RecenterDeadZone + 0.5f, "the camera is behind her");
+            Assert.Greater(freeGap, 90f, "without it the camera would have stayed in front");
+        }
+
+        [Test]
         public void TheStickStepsHerOutOnlyAfterItCameBackToRest()
         {
             var gesture = new StepOutGesture();

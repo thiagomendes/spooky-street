@@ -96,6 +96,14 @@ namespace SpookyStreet.Core.Movement
         /// <summary>Explicit recenter (button). Turns behind the character at ManualRecenterSpeed.</summary>
         public void RequestRecenter() => _recenterRequested = true;
 
+        /// <summary>
+        /// The speed the orbit's auto-recenter is told: the character's own, or at least the "moving" speed while the
+        /// camera is asked to keep behind her (the Lantern Walk's line walks slower than the moving threshold and stops
+        /// at the start; Pip walks at its end, so the camera behind her always sees her). Manual orbit still wins.
+        /// </summary>
+        public float RecenterSpeedInput(float horizontalSpeed, bool keepBehind) =>
+            keepBehind ? Math.Max(horizontalSpeed, _tuning.MovingSpeed) : horizontalSpeed;
+
         /// <summary>Advances timers and auto-recenter toward the character's heading.</summary>
         public void Tick(float deltaTime, float horizontalSpeed, float headingYaw)
         {

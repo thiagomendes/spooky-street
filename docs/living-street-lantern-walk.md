@@ -120,6 +120,12 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
   in her place (0 blocked of 16,757 at 60 fps; while she trots in from afar beside the line it is not counted), and
   the PlayMode walk test checks the real play camera's sight line to her chest against every walker's body each frame.
   The game has no near-camera fade or dither for bodies, so placing her last was the simplest robust choice.
+  **And the camera keeps behind her:** the line walks slower (0.75 m/s) than the camera's auto-recenter threshold
+  (1 m/s) and stands still at the start, so the play camera never came round behind her and could sit in front of her,
+  looking through the children ahead (run 249's PlayMode check caught it: 41 frames). While she walks in the line the
+  rig is told to keep behind her (`CameraRig.KeepBehind`, `CameraOrbitModel.RecenterSpeedInput`): it eases round with
+  the usual gentle recenter; the player's own orbit still wins. A Core test turns a camera from in front of her to
+  behind within 6 s at the line's pace (without it, it stays 180 degrees off).
 - **The walk's state is not saved** (it starts at every load), only whether Pip has finished a walk.
 - **The cheer is not dialogue:** on the Sfx bus, so it never ducks the music like a voice line.
 
@@ -133,8 +139,12 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
   `LaneHouseArtCaptureTests`); the line now bends round his visitors instead.
 - The children wave only while the line stands (a wave while walking would slide their feet).
 - The murmur and cheers have not been heard by the owner; the cheer is a pitched babble syllable and may sound thin.
-- The west lane (built in parallel) is not on the route yet: it joins as a section after `heart_edge`, and that
-  route must keep D34's cap if it crosses the heart.
+- **The west lane is not on the route** (main's west lane is merged in; its doors, family and culling work beside the
+  walk unchanged, and its families visit their doors as before). Joining it is not cheap: the only way from the east
+  lane to the west lane is through the case block, and a line of four to seven walkers would break case 01's cap of
+  three in the heart (D34). It needs either a walk that waits at the heart's gate like the crowd's groups (the walk is
+  a pure function of time today) or a second, west-only line; the route takes a section with
+  `LanternWalkRoute.With(section, "heart_edge")` once that is decided.
 
 ## 7. Evidence
 

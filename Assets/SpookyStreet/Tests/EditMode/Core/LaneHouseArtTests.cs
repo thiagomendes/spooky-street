@@ -76,8 +76,9 @@ namespace SpookyStreet.Tests.Core
         [Test]
         public void TheNeighboursAreGrownUpsInHouseClothesOnePartPerSlot()
         {
+            // The east lane's neighbours (CrowdNeighbours); the west lane's are proved in WestLaneTests.
             var ids = new List<string>();
-            foreach (var door in LivingStreetLayout.Doors)
+            foreach (var door in LivingStreetLayout.EastDoors)
             {
                 ids.AddRange(LivingStreetLayout.NeighboursAt(door));
             }
