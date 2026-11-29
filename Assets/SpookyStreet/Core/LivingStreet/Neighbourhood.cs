@@ -179,15 +179,24 @@ namespace SpookyStreet.Core.LivingStreet
     {
         public const int MaxVisits = 3;
 
-        public static readonly NeighbourhoodState Empty = new NeighbourhoodState(null, new Dictionary<string, int>());
+        public static readonly NeighbourhoodState Empty = new NeighbourhoodState(null, new Dictionary<string, int>(), false);
 
         private readonly Dictionary<string, int> _visits;
 
-        private NeighbourhoodState(PipLantern? lantern, Dictionary<string, int> visits)
+        private NeighbourhoodState(PipLantern? lantern, Dictionary<string, int> visits, bool walked)
         {
             Lantern = lantern;
             _visits = visits;
+            Walked = walked;
         }
+
+        /// <summary>
+        /// Pip has walked the Lantern Walk to its end cheer (living-street §4.3): from then on Coach Amara keeps her a
+        /// spot and the children wave to her. A yes or no, never a count.
+        /// </summary>
+        public bool Walked { get; }
+
+        public NeighbourhoodState WithWalked() => Walked ? this : new NeighbourhoodState(Lantern, _visits, true);
 
         /// <summary>Pip's folded lantern (null until she makes one).</summary>
         public PipLantern? Lantern { get; }
@@ -195,7 +204,7 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>True once her lantern hangs lit on her porch (from then on groups ring her bell).</summary>
         public bool LanternLit => Lantern.HasValue;
 
-        public bool IsEmpty => !Lantern.HasValue && _visits.Count == 0;
+        public bool IsEmpty => !Lantern.HasValue && _visits.Count == 0 && !Walked;
 
         /// <summary>Pip's visits to the door (0..<see cref="MaxVisits"/>).</summary>
         public int Visits(string doorId) => doorId != null && _visits.TryGetValue(doorId, out int n) ? n : 0;
@@ -215,7 +224,7 @@ namespace SpookyStreet.Core.LivingStreet
             }
         }
 
-        public NeighbourhoodState WithLantern(PipLantern lantern) => new NeighbourhoodState(lantern, _visits);
+        public NeighbourhoodState WithLantern(PipLantern lantern) => new NeighbourhoodState(lantern, _visits, Walked);
 
         /// <summary>One more visit to <paramref name="doorId"/> (a known door; capped).</summary>
         public NeighbourhoodState WithVisit(string doorId)
@@ -232,10 +241,11 @@ namespace SpookyStreet.Core.LivingStreet
             }
 
             var visits = new Dictionary<string, int>(_visits, StringComparer.Ordinal) { [doorId] = n + 1 };
-            return new NeighbourhoodState(Lantern, visits);
+            return new NeighbourhoodState(Lantern, visits, Walked);
         }
 
-        public static NeighbourhoodState From(PipLantern? lantern, IEnumerable<KeyValuePair<string, int>> visits)
+        public static NeighbourhoodState From(PipLantern? lantern, IEnumerable<KeyValuePair<string, int>> visits,
+            bool walked = false)
         {
             var map = new Dictionary<string, int>(StringComparer.Ordinal);
             if (visits != null)
@@ -249,12 +259,13 @@ namespace SpookyStreet.Core.LivingStreet
                 }
             }
 
-            return new NeighbourhoodState(lantern, map);
+            return new NeighbourhoodState(lantern, map, walked);
         }
 
         public bool Equals(NeighbourhoodState other)
         {
-            if (other == null || !Nullable.Equals(Lantern, other.Lantern) || other._visits.Count != _visits.Count)
+            if (other == null || !Nullable.Equals(Lantern, other.Lantern) || other._visits.Count != _visits.Count ||
+                other.Walked != Walked)
             {
                 return false;
             }
@@ -284,6 +295,12 @@ namespace SpookyStreet.Core.LivingStreet
     {
         public const int CurrentSchemaVersion = 1;
 
+        /// <summary>
+        /// Optional field (schema 1 still): Pip finished a Lantern Walk. Absent means no, so files from before the walk
+        /// read as they were, and an older build ignores the field it does not know.
+        /// </summary>
+        public const string WalkedField = "lanternWalkDone";
+
         public static string Serialize(NeighbourhoodState state)
         {
             if (state == null)
@@ -307,7 +324,13 @@ namespace SpookyStreet.Core.LivingStreet
                     .String("lanternColour", LanternCraft.ColourId(state.Lantern.Value.Colour));
             }
 
-            return writer.Strings("doorVisits", visits).ToString();
+            writer.Strings("doorVisits", visits);
+            if (state.Walked)
+            {
+                writer.Bool(WalkedField, true);
+            }
+
+            return writer.ToString();
         }
 
         public static bool TryRead(string json, out NeighbourhoodState state, out bool newerSchema)
@@ -352,7 +375,8 @@ namespace SpookyStreet.Core.LivingStreet
                 }
             }
 
-            state = NeighbourhoodState.From(lantern, visits);
+            bool walked = SaveJsonReader.TryBool(root, WalkedField, out bool w) && w;
+            state = NeighbourhoodState.From(lantern, visits, walked);
             return true;
         }
 
@@ -406,6 +430,9 @@ namespace SpookyStreet.Core.LivingStreet
 
         /// <summary>Pip rang <paramref name="doorId"/>'s bell and was answered. Returns true when the visits changed.</summary>
         public bool Visit(string doorId) => Set(State.WithVisit(doorId));
+
+        /// <summary>Pip walked the Lantern Walk to its cheer. Returns true the first time.</summary>
+        public bool Walk() => Set(State.WithWalked());
 
         /// <summary>Confirmed "Replay case": the free world is kept (nothing to write).</summary>
         public NeighbourhoodState Replay() => State;

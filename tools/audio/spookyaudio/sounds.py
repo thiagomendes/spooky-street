@@ -549,6 +549,151 @@ def motif_wood(rng, take):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# The living street: the crowd (docs/living-street-lantern-walk.md; living-street §8 "Audio", §3.4 rule 5)
+#
+# The voices are cut from the project's own generated babble sources (tools/audio/generated/voice, D20.1) and moved
+# well away from the cast: pitch and formants shifted so they read as other children and grown-ups, short pieces only,
+# far off (low-passed, quiet, in an outdoor space). Nothing is downloaded. No knock, no three-beat rhythm: voices,
+# laughter, footsteps and cheers placed at random, never in threes.
+
+CROWD_LENGTH = 12.0
+CROWD_KIDS = ("pip", "bea", "june")
+CROWD_GROWNUPS = ("kit", "vale")
+_CROWD_SOURCES = {}
+
+
+def _crowd_source(character, emotion, take):
+    """A generated babble source, trimmed of its silences (cached: the murmur cuts many pieces from each)."""
+    key = (character, emotion, take)
+    if key not in _CROWD_SOURCES:
+        from . import babble as babble_dsp
+        from .genai import GENERATED
+        src = babble_dsp.load_audio(GENERATED / "voice" / character / f"{emotion}_t{take}.flac")
+        _CROWD_SOURCES[key] = babble_dsp.trim(src)
+    return _CROWD_SOURCES[key]
+
+
+def _crowd_voice(rng, kid, emotions=("neutral", "happy", "surprised", "thinking"), length=(0.7, 1.9)):
+    """One short piece of someone else's chatter: a child (pitched and formant-shifted up) or a grown-up (down)."""
+    from . import babble as babble_dsp
+    character = str(rng.choice(CROWD_KIDS if kid else CROWD_GROWNUPS))
+    src = _crowd_source(character, str(rng.choice(emotions)), int(rng.integers(1, 3)))
+    dur = min(len(src) / SR - 0.05, rng.uniform(*length))
+    start = rng.uniform(0, max(0.0, len(src) / SR - dur))
+    piece = src[dsp.samples(start): dsp.samples(start + dur)]
+    if kid:
+        pitch, formant = rng.uniform(1.0, 4.0), rng.uniform(1.06, 1.16)
+    else:
+        pitch, formant = rng.uniform(-5.0, -2.0), rng.uniform(0.84, 0.93)
+    y = babble_dsp.transform(piece, pitch, rng.uniform(0.92, 1.08), formant)
+    y = y / (np.max(np.abs(y)) + 1e-9)
+    return dsp.fade(y, 0.03, 0.12)
+
+
+def _crowd_laugh(rng):
+    """A child's little laugh: a few bright syllables of a happy take, quick and falling away."""
+    from . import babble as babble_dsp
+    src = _crowd_source(str(rng.choice(CROWD_KIDS)), "happy", int(rng.integers(1, 3)))
+    sylls = [s for s in babble_dsp.syllables(src) if 0.05 * SR < s["end"] - s["start"] < 0.25 * SR]
+    if not sylls:
+        return _crowd_voice(rng, True, ("happy",), (0.4, 0.7))
+    syl = sylls[int(rng.integers(0, len(sylls)))]
+    base = babble_dsp.cut(src, syl)
+    out = np.zeros(dsp.samples(1.0))
+    at, gain = 0.0, 1.0
+    for _ in range(int(rng.integers(3, 6))):
+        ha = babble_dsp.transform(base, rng.uniform(3.0, 6.0) - at * 3.0, 1.35, rng.uniform(1.1, 1.18))
+        ha = dsp.fade(ha[:dsp.samples(0.16)], 0.005, 0.04)
+        dsp.place(out, ha / (np.max(np.abs(ha)) + 1e-9), at, gain)
+        at += rng.uniform(0.13, 0.19)
+        gain *= 0.8
+        if at > 0.8:
+            break
+    return dsp.trim_tail(out, -60)
+
+
+def crowd_murmur(rng, take):
+    """The far murmur of families on the lane: overlapping chatter of children and grown-ups, now and then a laugh,
+    all far off in an outdoor space. Stereo, generated circularly so it loops seamlessly."""
+    n = dsp.samples(CROWD_LENGTH)
+    out = np.zeros((n, 2))
+    for i in range(34):
+        kid = rng.random() < 0.6
+        piece = _crowd_voice(rng, kid)
+        # distance: quieter and duller the farther away (nobody close enough to follow)
+        far = rng.uniform(0.2, 1.0)
+        piece = dsp.lowpass(piece, 2600 - 1300 * far, 2)
+        gain = dsp.from_db(-4 - 12 * far)
+        pan = rng.uniform(0.1, 0.9)
+        at = rng.uniform(0, CROWD_LENGTH)
+        dsp.place_wrapped(out[:, 0], piece * np.sqrt(1 - pan), at, gain)
+        dsp.place_wrapped(out[:, 1], piece * np.sqrt(pan), at, gain)
+    for i in range(int(rng.integers(5, 8))):
+        laugh = dsp.lowpass(_crowd_laugh(rng), 3200, 2)
+        pan = rng.uniform(0.15, 0.85)
+        at = rng.uniform(0, CROWD_LENGTH)
+        gain = dsp.from_db(rng.uniform(-9, -4))
+        dsp.place_wrapped(out[:, 0], laugh * np.sqrt(1 - pan), at, gain)
+        dsp.place_wrapped(out[:, 1], laugh * np.sqrt(pan), at, gain)
+    # a soft, even bed of far-off voices under the pieces, swelling a little (whole cycles per loop)
+    t = dsp.timeline(n)
+    for ch in range(2):
+        bed = dsp.spectral_shape(dsp.coloured(rng, n, -3.0), [(150, -30), (350, -6), (900, 0), (2200, -8), (4000, -30)])
+        bed /= np.std(bed) + 1e-12
+        swell = 0.75 + 0.25 * np.sin(2 * np.pi * 3 * t / CROWD_LENGTH + rng.uniform(0, 6))
+        out[:, ch] += 0.04 * bed * swell
+    # the lane between the houses: a short outdoor space, applied circularly so its tail wraps into the start
+    ir = dsp.reverb_ir(rng, rt60=1.1, length=1.2, stereo=True, early=((0.03, 0.3), (0.07, 0.2)))
+    for ch in range(2):
+        out[:, ch] = out[:, ch] + 0.4 * dsp.circular_convolve(out[:, ch], ir[:, ch])
+    return out
+
+
+def kid_cheer(rng, take):
+    """A small child's happy cheer ("yay!") as a sweet drops into the pail; on even takes two children together."""
+    from . import babble as babble_dsp
+    out = np.zeros(dsp.samples(1.6))
+    voices = 2 if take % 2 == 0 else 1
+    for v in range(voices):
+        src = _crowd_source(str(rng.choice(CROWD_KIDS)), str(rng.choice(("happy", "surprised"))), int(rng.integers(1, 3)))
+        sylls = [s for s in babble_dsp.syllables(src) if 0.09 * SR < s["end"] - s["start"] < 0.35 * SR]
+        if not sylls:
+            continue
+        sylls.sort(key=lambda s: -s["peak_db"])
+        syl = sylls[int(rng.integers(0, min(3, len(sylls))))]
+        y = babble_dsp.transform(babble_dsp.cut(src, syl, 0.006, 0.05), rng.uniform(4.0, 7.0), rng.uniform(0.62, 0.75),
+                                 rng.uniform(1.12, 1.2))
+        y = y / (np.max(np.abs(y)) + 1e-9)
+        dsp.place(out, dsp.fade(y, 0.008, 0.08), 0.01 + v * rng.uniform(0.05, 0.11), 1.0 if v == 0 else 0.7)
+    ir = dsp.reverb_ir(rng, rt60=0.6, length=0.7, early=((0.012, 0.25), (0.03, 0.15)))
+    out = dsp.convolve(out, ir, wet=0.16)
+    return dsp.fade(dsp.trim_tail(out, -58), 0.002, 0.08)
+
+
+# The Lantern Walk's line: five small walkers at the line's slow pace (one step each 0.6 s), each foot on its own
+# phase, so a 4.8 s loop holds exactly eight steps of every walker and wraps seamlessly. Soft children's shoes.
+WALK_STEPS_LENGTH = 4.8
+WALK_STEP_INTERVAL = 0.6
+
+
+def walk_steps(surface):
+    def render(rng, take):
+        n = dsp.samples(WALK_STEPS_LENGTH)
+        out = np.zeros(n)
+        make = models.footstep_stone if surface == "stone" else models.footstep_grass
+        for walker in range(5):
+            phase = (walker + rng.uniform(-0.3, 0.3)) * WALK_STEP_INTERVAL / 5  # feet spread out, never in step
+            gain = rng.uniform(0.45, 1.0)
+            for k in range(int(round(WALK_STEPS_LENGTH / WALK_STEP_INTERVAL))):
+                step = dsp.lowpass(dsp.trim_tail(make(rng), -60), 7000, 2)  # a few metres away
+                at = phase + k * WALK_STEP_INTERVAL + rng.uniform(-0.025, 0.025)
+                dsp.place_wrapped(out, step, at, gain * rng.uniform(0.8, 1.0))
+        ir = dsp.reverb_ir(rng, rt60=0.5, length=0.6, early=((0.015, 0.2),))
+        return out + 0.2 * dsp.circular_convolve(out, ir)
+    return render
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # The registry
 
 SOUNDS = [
@@ -653,6 +798,33 @@ SOUNDS.append(
           doorbell, takes=4, budget=(1.0, 2.4), group="Living street",
           listen_for="Clearly a doorbell (ding-dong), never a knock? Friendly and short? Not too close to the "
                      "notebook's glow?"))
+
+SOUNDS += [
+    Sound("amb_crowd_murmur", "ambience", "Crowd: families far off",
+          "The far murmur of families out on the lane: children and grown-ups chatting, now and then a child's laugh, "
+          "all far away between the houses. Stereo, 12 s, loops seamlessly.",
+          "Living street: a second bed beside the night's, its level following how many people are near Pip; ducked "
+          "deep under every clue sound and low while the mystery has the screen (docs/living-street-lantern-walk.md).",
+          crowd_murmur, takes=3, budget=(10.0, 14.0), loop=True, group="Living street", lufs_offset=-3.0,
+          listen_for="Families far off, friendly, never words you can make out? No voice that sounds like Pip, Bea, "
+                     "June, Kit or Mr. Vale? Is the loop point audible?"),
+    Sound("street_steps_stone", "street", "Lantern Walk: small feet on the sidewalk",
+          "Five children's soft shoes walking slowly on paving slabs, a few metres away. Loops seamlessly.",
+          "Living street: the Lantern Walk's line while it walks on the north sidewalk (3D at the line).",
+          walk_steps("stone"), takes=3, budget=(4.0, 5.5), loop=True, group="Living street", lufs_offset=-8.0,
+          listen_for="A little group walking slowly, not marching? Under Pip's own steps?"),
+    Sound("street_steps_grass", "street", "Lantern Walk: small feet on the lawn",
+          "The same five children walking slowly on grass. Loops seamlessly.",
+          "Living street: the Lantern Walk's line while it walks on the lawn (3D at the line).",
+          walk_steps("grass"), takes=3, budget=(4.0, 5.5), loop=True, group="Living street", lufs_offset=-8.0,
+          listen_for="Clearly grass after the sidewalk? Soft enough?"),
+    Sound("street_kid_cheer", "street", "A child's little cheer",
+          "A small child's happy 'yay!' (on some takes two children), short and bright, outdoors.",
+          "Living street: a sweet drops into a trick-or-treater's pail, and the Lantern Walk's end cheer (3D at the "
+          "child). Dropped, never delayed, while a clue sounds or the mystery has the screen.",
+          kid_cheer, takes=4, budget=(0.25, 1.8), group="Living street", lufs_offset=-5.0,
+          listen_for="Happy and small, not a shriek? Never a word? Not like a cast voice?"),
+]
 
 _VOICE_INFO = {
     "pip": ("Pip", "The curious new kid: a bright child voice, medium pace, questions that rise."),

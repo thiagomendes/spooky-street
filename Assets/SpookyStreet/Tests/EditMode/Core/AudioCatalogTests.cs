@@ -15,8 +15,9 @@ namespace SpookyStreet.Tests.Core
         public void TheFirstSetIsValid()
         {
             var catalog = AudioEvents.CreateCatalog();
-            // The 25 S003 events, the street doorbell, the v2 voices (25, six takes each) and music (4; D20.2).
-            Assert.AreEqual(25 + 1 + 25 + 4, catalog.Count);
+            // The 25 S003 events, the street doorbell, the crowd's four sounds (the murmur, the walk's steps on path and
+            // grass, the children's cheer), the v2 voices (25, six takes each) and music (4; D20.2).
+            Assert.AreEqual(25 + 1 + 4 + 25 + 4, catalog.Count);
             CollectionAssert.IsEmpty(catalog.Validate());
             foreach (var def in catalog.Events)
             {

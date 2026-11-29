@@ -52,10 +52,16 @@ APPROVED = (
     "ui_tap", "amb_night",
     # The living street's doorbell ships before the owner's listening review (brief of 2026-11-28); replaceable.
     "street_doorbell",
+    # The crowd's sound ships before the owner's listening review (brief of 2026-11-29); replaceable.
+    "amb_crowd_murmur", "street_steps_stone", "street_steps_grass", "street_kid_cheer",
 )
 
 # Stored as Ogg Vorbis (long and stereo), with the libvorbis quality; everything else keeps its WAV master.
-OGG = {"amb_night": "6"}
+OGG = {"amb_night": "6", "amb_crowd_murmur": "1", "street_steps_stone": "3", "street_steps_grass": "3"}
+
+# Ogg files kept mono: the Lantern Walk's footstep loops (3D at the line). Stored as Ogg, not WAV, so the imported
+# effects stay under the project's lean budget (tests/test_import.py); Unity re-encodes every clip to Vorbis anyway.
+MONO_OGG = ("street_steps_stone", "street_steps_grass")
 
 # D20.2: the phrase takes per character and emotion (take n is phrase p<n>, shortest first).
 PHRASES = 6

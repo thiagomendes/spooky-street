@@ -1,0 +1,128 @@
+# Living street: the Lantern Walk and the crowd's sound (phase 2 "Scale A")
+
+Status: **built on `feature/lantern-walk`, not merged.** Implements two items of `docs/living-street.md` §9 phase 2
+(Scale A): the Lantern Walk loop that grows per case (§4.3, §1 anchor 2, §3.2) and crowd audio (§8 "Audio"). Evidence:
+the CI run and frames in §7.
+
+## Resumo para o dono
+
+**O que a criança vê:** a Treinadora Amara e três crianças fantasiadas, cada uma com uma lanterna de papel acesa, fazem
+uma volta devagar pela rua: saem do lado sul da rua, sobem pela beira do quarteirão do mistério (sem entrar nele),
+param um instante para erguer as lanternas ("Lanternas bem alto!"), seguem pela calçada norte, contornam o cantinho
+da pracinha e voltam. No fim todo mundo comemora ("Viva! Que passeio lindo!") e a fila espera um pouco antes da
+próxima volta. Cada volta leva dois minutos.
+
+**O que a criança faz:** chega perto da fila e aperta "Entrar", ou simplesmente anda até o lugar dela no fim da fila.
+A partir daí a Pip anda sozinha com o grupo, no ritmo das lanternas, sem precisar segurar o direcional. Para sair,
+aperta "Sair" ou empurra o direcional para onde quiser ir. Pode entrar em qualquer volta, a qualquer momento.
+
+**O que fica:** depois da primeira volta completa, a Amara diz "Esse lugar agora é seu, Pip!" e a fila passa a guardar
+um espaço logo atrás dela. Quando a Pip volta, a Amara diz "Guardei um lugar pra você, Pip!" e as crianças da fila
+acenam para ela. A cada caso resolvido a fila ganha mais uma criança com lanterna (lido do carimbo do caso, nunca de
+texto da tela). Nada é contado na frente da criança.
+
+**O que se ouve:** lá longe, o burburinho de famílias conversando e uma risada de criança de vez em quando, mais
+forte quando há gente perto da Pip; os passinhos da fila na calçada (pedra) e na grama, diferentes; e um "eba!"
+pequeno quando um doce cai no balde de uma criança. Tudo isso fica baixinho por baixo do mistério: quando as batidas
+tocam, ou quando o caderno, uma conversa ou uma cena está na tela, a rua quase some.
+
+**Provisório:** a Amara usa o corpo de adulto do kit com o suéter roxo e coque (sem orelhas de gato), porque a
+fantasia de espantalho dela é reservada e vem no kit v2. Os sons novos foram feitos como os outros, mas ainda esperam
+o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
+
+## 1. What was built
+
+| Item | Where | Proof |
+|---|---|---|
+| The loop: data-driven sections (lane start, heart edge with the "Lanterns high!" stop, north sidewalk, the Green's corner, lane south), joined and rounded into one closed path | `Core/LivingStreet/LanternWalk.cs` (`LanternWalkSection`, `LanternWalkRoute`, `LanternWalkLayout`) | Core `LanternWalkTests`: closes where it starts; areas green, east lane, heart edge; a new section joins with `Route.With(section, "heart_edge")` |
+| The clock: a lap of 120 s (walk about 70 s at 0.75 m/s with eased starts and stops, a 6 s stop, a 5 s cheer, the gathering), a pure function of the walk's own time, fixed 1/60 s steps | `Core/LivingStreet/LanternWalkClock.cs` | Core: the same poses and events at 30 and 60 fps; frozen and paused change nothing; no jump in speed; nobody overlaps in the line (closest 1.09 m) |
+| Pip joins (walking up to her spot or Join) and steps out (Step out or a clear push of the stick) on any lap; auto-follow | `LanternWalkClock.Join/Leave`, `LanternWalkFollow`, `StepOutGesture`, `Runtime/LivingStreet/LivingStreetStage.LanternWalk.cs`, `GameInput.PlayerMoveMuted` | Core: joins in every phase of four laps, steps out each time, worst gap to her spot 0.01 m (simulated motor at 30 and 60 fps); the stick only counts after it came back to rest; PlayMode `PipJoinsAndWalksWithTheLineWithNoSteeringThenStepsOut` |
+| The end cheer and the saved spot; waves after the first walk; Amara's invitation | `LanternWalkClock` events, `NeighbourhoodState.Walked` (`lanternWalkDone` in `neighbourhood.json`) | Core `TheEndCheerSavesHerASpotAndTheChildrenWaveAfterwards`, `BeforeHerFirstWalkAmaraInvitesHerAndNobodyWaves`, save round trip; PlayMode `TheEndCheerSavesHerASpot` |
+| A lantern per solved case | `LanternWalkRules.Lanterns(SolvedShown(StreetState.SolvedCases, StreetView.Remembers))`, wired in `CaseDirector.LivingStreet` | Core: 3, 4 after case 01's stamp, capped at 6; a replayed case's lantern rests until its stamp (D29); a new lantern joins at the next lap, never mid-walk |
+| Walkers in the crowd's budget (one tier cap, culling, LOD, 15 Hz band, one capsule each) | `CrowdView.AddWalk` | PlayMode: every walk body built; none ever in the case block |
+| Crowd audio: murmur bed, the walk's footsteps (path or grass), small cheers | `Core/Audio/CrowdAudio.cs` (`CrowdAudioMix`), `GameAudio` (crowd section), `AudioRig.SetEventTrimDb`, `tools/audio/spookyaudio/sounds.py` | Core `TheCrowdIsQuietUnderTheMystery`, `TheWalkSoundsOnThePathAndOnTheGrass`, `AudioWiringTests`; audio tests (every take passes its checks, catalog sync); PlayMode `TheCrowdMurmursUnderTheCaseAndCheersStayUnderIt` |
+| Strings: 9 keys with translator context, en and pt-BR (Pip feminine) | `LocalizationKeys.LanternWalk`, `en.json`, `pt-BR.json` | Core `AmarasLinesAreKeysWithContextInBothLanguages` (same context, no digits, no case words, Portuguese within +35 %); l10n check |
+
+## 2. The route and the case's limits
+
+- The loop never enters the case block (every sample 0.1 m apart is outside the heart): case 01's cap of three
+  walkers in the heart (D34) is untouched. "Heart edges" is the turn just outside the east hedge gap (x = 22.9, the
+  block ends at 22). Closest the walk comes to a case target: 14.5 m.
+- It keeps 0.9 m from every obstacle box, never walks over a door's stoop or the lantern table, and Pip in the line is
+  never offered Ring, Make or Treat (the free-world prompts give way to Step out while she walks).
+- No standing walker faces a hint area (the stop and the gathering are checked every 0.1 s of a lap).
+- The north stretch runs on the sidewalk's slabs (feet at the slab top), the rest is lawn: the footsteps follow.
+- **With the crowd:** the walk is known ahead, so the crowd keeps a door free for it. When the line will pass a door's
+  visiting places (the family's gathering, the children's arc, the grown-up, the hand-over) within the next 55 s, a
+  family coming to that door walks on to the next one, and a family waiting its turn gives up its place
+  (`CrowdInputs.WalkCrosses`, `LanternWalkClock.DoorsCrossedSoon`). In 12 simulated minutes the line never came within
+  0.70 m of a family standing at its door; walkers brush past each other where paths cross in 2.7 % of frames (the
+  turn at the Green and the trips across the sidewalk). Mr. Fogg's and the Abbotts' doors are kept for the line a
+  little over half of each two minutes (Nana Pearl's never), and every door still gets its trick-or-treaters.
+- **Pip in the line's way:** a Pip who stands still is never pulled into the line; whoever comes to her steps 0.75 m
+  round her and back (closest 0.75 m over a lap). Walking up to her spot (toward it or along with it) joins her.
+- A cutscene, the notebook or a conversation steps Pip out of the line (a case question always wins the screen); the
+  walk freezes with the crowd during cutscenes.
+
+## 3. People and looks (placeholders)
+
+- **Coach Amara (placeholder):** the kit's grown-up body, `Body_CatMum` jumper, `Head_CatMum`, `Hair_Bun`, `Hands_T6`,
+  `Shoes_Orange` and the paper lantern, **without** the cat ears or tail. Her scarecrow costume is a reserved look
+  (§3.4 rule 6) and comes with crowd kit v2; the recipe is `LanternWalkLayout.AmaraRecipe`, the one place to swap.
+  It shares the cat mum's jumper and face paint, so a careful eye sees the same grown-up body twice on the lane.
+- **Lantern children:** kit costumes with the kit's `Lantern_Paper` in place of the pail (the same hand bone): skeleton,
+  candy corn and ghost walk from the start; cat, robot and the little queen join one per solved case.
+- Pip has no cheer clip yet: at the end cheer she plays her Interact gesture.
+
+## 4. Crowd audio
+
+| Event | What it is | Bus, level | Plays |
+|---|---|---|---|
+| `amb_crowd_murmur` | far chatter of children and grown-ups, a child's laugh now and then; 3 stereo 12 s loops (Ogg q1: it is low-passed far-off chatter), −31 LUFS | Ambience (effects slider, pause, voice duck, the bed's indoor muffle and cutscene step-back) | always outdoors, its trim from −15 dB (nobody near) to 0 dB (a busy lane) |
+| `street_steps_stone` / `street_steps_grass` | five children's soft shoes at the line's pace; 3 mono 4.8 s loops each (Ogg q3, to keep the imported effects under the 9 MiB lean budget), −29 LUFS | Sfx, 3D at the line's middle | while the line walks within 14 m of Pip, crossfaded at the kerb |
+| `street_kid_cheer` | a small child's "yay!" (two children on even takes); 4 mono takes, −26 LUFS | Sfx, 3D at the child | a sweet drops into a crowd child's pail (door or Pip's porch); the walk's end cheer |
+
+- **Under the mystery** (`CrowdAudioMix`): every clue sound playing (knocks, floor hum, cam, wind wheel) ducks the
+  murmur and the steps by 20 dB within a quarter second, released slowly; while a cutscene, the finale, the cutaway,
+  the notebook or a conversation is on screen, −12 dB; indoors −18 dB on top of the bed's muffle. A cheer is dropped,
+  never delayed, in all three cases. No knock, no three-beat rhythm anywhere (voices and steps are placed at random).
+- **How they are made:** `tools/audio/spookyaudio/sounds.py`, the same pipeline as every effect (seeded, mastered by
+  category, checked: loudness, true peak, seam, DC, sub-bass, duration). The voices are cut from the project's own
+  generated babble sources (`tools/audio/generated/voice`, D20.1), short pieces only, pitch and formants moved well
+  away from the cast (children up 1 to 4 semitones and formants +6 to +16 %, grown-ups down 2 to 5 semitones and
+  formants −7 to −16 %), low-passed by distance and set in a short outdoor space. Nothing is downloaded and no new
+  generation request was made. The steps reuse the footstep models.
+- They ship before the owner's listening review, like the doorbell did (D20.1): preview
+  `docs/evidence/living-street/audio/crowd_preview.mp3` (10 s of murmur, the steps on stone then grass, the four
+  cheers). The spectrograms were looked at; nobody has listened yet.
+
+## 5. Decisions taken (reversible)
+
+- **Auto-follow, not loose follow.** In the line Pip's motor gets a scripted stick toward her moving spot (the spot's
+  own speed plus a pull on the gap, at most 2.4 m/s to catch up); the child's stick is muted, so there is no steering
+  test at all and a child who keeps holding forward does not run ahead. Her real walk clip, collisions and camera play.
+  A loose follow would still ask a 6-year-old to steer.
+- **Stepping out with the stick** needs the stick to come back to rest once after joining, then a clear push for
+  0.3 s: walking up to the line while pushing does not step her straight out again; a nudge does not either.
+- **The start is on the lane's south side by the heart's edge,** not at the Green: the Green's corner is the
+  strollers' turn and look stop, and a line of seven standing for half a minute there walked through them (10 % of
+  frames in the first try). The cheer happens there too.
+- **The saved spot opens while the line walks** (the children behind Amara slow a little), never by shuffling in place.
+  If Pip is at the end of the line when it is saved, she keeps her place at the end for that walk.
+- **The walk's state is not saved** (it starts at every load), only whether Pip has finished a walk.
+- **The cheer is not dialogue:** on the Sfx bus, so it never ducks the music like a voice line.
+
+## 6. Weak points and what is left
+
+- Amara's look is a placeholder (see §3); Pip has no cheer clip and does not carry her own lantern in the line.
+- The walk cannot wait for the crowd: where paths cross (the Green's turn, the door trips across the north sidewalk)
+  walkers brush past each other for a moment (2.7 % of frames in Core's 12 minutes).
+- Two of the three doors see fewer families while the line is near them.
+- The children wave only while the line stands (a wave while walking would slide their feet).
+- The murmur and cheers have not been heard by the owner; the cheer is a pitched babble syllable and may sound thin.
+- The west lane (built in parallel) is not on the route yet: it joins as a section after `heart_edge`, and that
+  route must keep D34's cap if it crosses the heart.
+
+## 7. Evidence
+
+To be filled with the CI run and the frames.

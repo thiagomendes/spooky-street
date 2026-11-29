@@ -30,7 +30,7 @@ namespace SpookyStreet.LivingStreet
     /// pail (or each child's in turn). At Pip's porch she hands one to each child of the group. No treat flies: it rides
     /// the giver's hand and drops into the pail at the clip's release.</para>
     /// </summary>
-    public sealed class LivingStreetStage : MonoBehaviour
+    public sealed partial class LivingStreetStage : MonoBehaviour
     {
         /// <summary>Crowd sounds and calls are heard (and captioned) only this close to Pip.</summary>
         public const float HearingDistance = DoorCalls.HearingDistance;
@@ -158,6 +158,7 @@ namespace SpookyStreet.LivingStreet
             Crowd = CrowdView.Create(transform, game.Materials, new CrowdKitBodyFactory());
             Crowd.Budget = CrowdBudget.For(Tier);
             Crowd.View = game.CameraRig != null ? game.CameraRig.OutputCamera : null;
+            BuildWalk(game);
             LanternScreen = LanternView.Create(canvas);
             LanternScreen.Folded += OnFolded;
             LanternScreen.Closed += () => SetModal?.Invoke(false);
@@ -172,7 +173,7 @@ namespace SpookyStreet.LivingStreet
                     Marker = new Vector3(door.StandX + (door.DoorX - door.StandX) * 0.55f, 1.9f, door.StandZ + (door.DoorZ - door.StandZ) * 0.55f),
                     // Offered whenever the bell would take a ring: between rings the prompt comes back once the bell has
                     // sounded, which itself says "ring again".
-                    Offered = feet => Allowed() && Doors.CanRing(door.Id, Ringer.Pip) && Reach(feet, door.StandX, door.StandZ, LivingStreetLayout.BellReach),
+                    Offered = feet => Allowed() && !InWalk && Doors.CanRing(door.Id, Ringer.Pip) && Reach(feet, door.StandX, door.StandZ, LivingStreetLayout.BellReach),
                     Interact = () => Ring(door),
                 });
             }
@@ -182,7 +183,7 @@ namespace SpookyStreet.LivingStreet
                 VerbKey = Keys.VerbMake,
                 IconName = UiSpriteCatalog.IconExamine,
                 Marker = new Vector3(LivingStreetLayout.TableX, 1.75f, LivingStreetLayout.TableZ),
-                Offered = feet => Allowed() && LivingStreetLayout.TableInReach(feet.x, feet.z),
+                Offered = feet => Allowed() && !InWalk && LivingStreetLayout.TableInReach(feet.x, feet.z),
                 Interact = OpenTable,
             });
             Targets.Add(new ExtraUseTarget
@@ -190,9 +191,10 @@ namespace SpookyStreet.LivingStreet
                 VerbKey = Keys.VerbTreat,
                 IconName = UiSpriteCatalog.IconTalk,
                 Marker = new Vector3(LivingStreetLayout.PorchStandX, 1.7f, LivingStreetLayout.PorchStandZ),
-                Offered = feet => Allowed() && Crowd.Clock.WaitingAtPorch >= 0 && LivingStreetLayout.TreatInReach(feet.x, feet.z),
+                Offered = feet => Allowed() && !InWalk && Crowd.Clock.WaitingAtPorch >= 0 && LivingStreetLayout.TreatInReach(feet.x, feet.z),
                 Interact = () => GiveTreat(),
             });
+            AddWalkTargets();
         }
 
         private bool Allowed() => CanInteract == null || CanInteract();
@@ -220,6 +222,7 @@ namespace SpookyStreet.LivingStreet
             }
 
             Set.ShowLantern(_store.State.Lantern);
+            Walk?.SetHasWalked(_store.State.Walked);
         }
 
         /// <summary>A confirmed New game: the street forgets Pip's lantern and visits (D31).</summary>
@@ -228,6 +231,7 @@ namespace SpookyStreet.LivingStreet
             Try(() => _store?.Reset());
             Set.ShowLantern(null);
             ResetPresentation();
+            ResetWalk(true);
         }
 
         /// <summary>Replay case keeps the free world (D31); only the moment's presentation resets.</summary>
@@ -235,6 +239,7 @@ namespace SpookyStreet.LivingStreet
         {
             _store?.Replay();
             ResetPresentation();
+            ResetWalk(false);
         }
 
         public void ResetPresentation()
@@ -297,7 +302,10 @@ namespace SpookyStreet.LivingStreet
             _doorEvents.Clear();
             Calls.Update(pip.x, pip.z);
             Crowd.HideHeart = frozen;
-            Crowd.Tick(dt, inputs, _events, _doorEvents);
+            var walkInputs = WalkInputs(dt, pip, moved, frozen, ref inputs);
+            Crowd.Tick(dt, inputs, _events, _doorEvents, walkInputs, _walkEvents);
+            AfterWalk(dt, pip);
+            TickPendingWalkLine(dt);
             foreach (var e in _events)
             {
                 OnCrowdEvent(e, pip);
@@ -388,6 +396,7 @@ namespace SpookyStreet.LivingStreet
                 case CrowdEventKind.PipTreatReleased:
                 {
                     Release("pip>" + e.Walker);
+                    Cheer(Crowd.Bodies[e.Walker].Root.position);
                     TreatsGiven++;
                     if (_thanked.Add(e.Group))
                     {
@@ -470,6 +479,7 @@ namespace SpookyStreet.LivingStreet
                             }
 
                             Release(key);
+                            Cheer(child.Root.position);
                             Happened?.Invoke("treat for walker " + walker + " at " + door.Id);
                         }
                     }

@@ -578,9 +578,43 @@ namespace SpookyStreet.Audio
             return first;
         }
 
+        private readonly Dictionary<string, float> eventTrimDb = new Dictionary<string, float>();
+
+        /// <summary>
+        /// A level trim on one event's sources (dB, 0 or below), on top of its bus: the crowd's murmur and footsteps
+        /// follow how many people are near Pip and duck under the case's sounds (<c>CrowdAudioMix</c>). Applies to the
+        /// event's playing sources at once and to its next plays.
+        /// </summary>
+        public void SetEventTrimDb(string eventId, float db)
+        {
+            if (eventId == null)
+            {
+                return;
+            }
+
+            db = Mathf.Min(0f, db);
+            if (eventTrimDb.TryGetValue(eventId, out float old) && Mathf.Approximately(old, db))
+            {
+                return;
+            }
+
+            eventTrimDb[eventId] = db;
+            foreach (var pair in playing)
+            {
+                if (pair.Key != null && pair.Value.Id == eventId)
+                {
+                    float fade = fadeGain.TryGetValue(pair.Key, out var g) ? g : 1f;
+                    pair.Key.volume = VolumeFor(pair.Value) * fade;
+                }
+            }
+        }
+
+        /// <summary>The event's trim (0 when none was set).</summary>
+        public float EventTrimDb(string eventId) => eventId != null && eventTrimDb.TryGetValue(eventId, out float db) ? db : 0f;
+
         private float VolumeFor(AudioEventDef def)
         {
-            float trim = busTrimDb[(int)def.Bus];
+            float trim = busTrimDb[(int)def.Bus] + EventTrimDb(def.Id);
             if (mixer != null && GroupFor(def.Bus) != null)
             {
                 // The mixer applies the bus level; only the trim, shaping and ducking stay on the source.
