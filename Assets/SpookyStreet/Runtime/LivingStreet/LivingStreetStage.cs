@@ -85,6 +85,9 @@ namespace SpookyStreet.LivingStreet
         /// <summary>The three doors (the crowd's clock rings them too, so it owns them).</summary>
         public NeighbourDoors Doors => Crowd.Doors;
 
+        /// <summary>The lane-end culling (living-street §8: the heart plus at most one end draws).</summary>
+        public StreetSectorCulling Culling { get; private set; }
+
         /// <summary>Which neighbours' doors have called while Pip stays near (a door's visit is heard once per stay).</summary>
         public DoorCalls Calls { get; } = new DoorCalls();
 
@@ -158,6 +161,15 @@ namespace SpookyStreet.LivingStreet
             Crowd = CrowdView.Create(transform, game.Materials, new CrowdKitBodyFactory());
             Crowd.Budget = CrowdBudget.For(Tier);
             Crowd.View = game.CameraRig != null ? game.CameraRig.OutputCamera : null;
+            // Each lane end is culled as a whole while the camera stands in the other lane (living-street §8).
+            Culling = StreetSectorCulling.Create(transform);
+            Culling.View = Crowd.View;
+            Culling.Add(Set.transform);
+            if (game.Environment != null)
+            {
+                Culling.Add(game.Environment.Root);
+                Culling.Add(game.Environment.StreetRoot);
+            }
             LanternScreen = LanternView.Create(canvas);
             LanternScreen.Folded += OnFolded;
             LanternScreen.Closed += () => SetModal?.Invoke(false);
@@ -297,6 +309,7 @@ namespace SpookyStreet.LivingStreet
             _doorEvents.Clear();
             Calls.Update(pip.x, pip.z);
             Crowd.HideHeart = frozen;
+            Crowd.Viewer = Culling != null ? Culling.Viewer : StreetSector.Heart;
             Crowd.Tick(dt, inputs, _events, _doorEvents);
             foreach (var e in _events)
             {

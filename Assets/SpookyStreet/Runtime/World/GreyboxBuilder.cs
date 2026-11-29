@@ -262,7 +262,17 @@ namespace SpookyStreet.World
             {
                 BoundaryBox("Hedge_South", new Vector3(0f, 0.7f, -17.5f), new Vector3(44f, 1.4f, 1f));
             }
-            BoundaryBox("Hedge_West", new Vector3(-21.5f, 0.7f, 0f), new Vector3(1f, 1.4f, 36f));
+            // Living street, phase 2: the west hedge opens where the lane runs on into the west lane, which has its own edges
+            // (its north row behind the Hallorans and past the steps' slot, its south row and its west end).
+            float westLow = EnvironmentLayout.WestGapMinZ;
+            float westHigh = EnvironmentLayout.WestGapMaxZ;
+            BoundaryBox("Hedge_West", new Vector3(-21.5f, 0.7f, (-18f + westLow) * 0.5f), new Vector3(1f, 1.4f, westLow + 18f));
+            BoundaryBox("Hedge_WestNorth", new Vector3(-21.5f, 0.7f, (18f + westHigh) * 0.5f), new Vector3(1f, 1.4f, 18f - westHigh));
+            float west = WestLaneLayout.WestEndX;
+            float westSouth = WestLaneLayout.WestSouthZ;
+            BoundaryBox("Hedge_WestLaneNorth", new Vector3((-22f + west) * 0.5f, 0.7f, 17.5f), new Vector3(-22f - west, 1.4f, 1f));
+            BoundaryBox("Hedge_WestLaneSouth", new Vector3((-22f + west) * 0.5f, 0.7f, westSouth + 0.5f), new Vector3(-22f - west, 1.4f, 1f));
+            BoundaryBox("Hedge_WestLaneEnd", new Vector3(west + 0.5f, 0.7f, (westSouth + 18f) * 0.5f), new Vector3(1f, 1.4f, 18f - westSouth));
             // Living street (D34): the east hedge opens where the lane runs through, and the east lane has its own edges.
             float gapLow = EnvironmentLayout.EastGapMinZ;
             float gapHigh = EnvironmentLayout.EastGapMaxZ;

@@ -80,6 +80,11 @@ class Builder:
             return co.striped(c.knit(PAL["orange"]), PAL["plum"], 0.16)
         if key == "plum_stripe":
             return co.striped(c.knit(PAL["plum"]), PAL["orange"], 0.16)
+        # the west lane's people (crowd_kit.NEIGHBOUR_WEST_PARTS)
+        if key == "candy_stripe":  # Mrs. Halloran's party jumper: candy with orange bands
+            return co.striped(c.knit(PAL["candy"]), PAL["orange"], 0.16)
+        if key.endswith("_knit") and key[:-5] in PAL:
+            return c.knit(PAL[key[:-5]])
         return c.felt(PAL[key])
 
     def skin(self, tone):
@@ -654,6 +659,26 @@ class Builder:
         handle.data.bevel_resolution = 1
         return [(body, ("bone", "Pail"), 220), (stripe, ("bone", "Pail"), 96), (sweets, ("bone", "Pail"), 120),
                 (handle, ("bone", "Pail"), 80)]
+
+    def mug(self, name, colour, band):
+        """A glazed mug of cider held by its handle (the hand's grip through the handle's loop), cider on top."""
+        g = self._grip()
+        R = 0.045
+        c = g + Vector((0.0, 0.0, -0.065))
+        bot, top = c.z - 0.05, c.z + 0.045
+        cx = c.x + R + 0.012
+        prof = [(0.001, bot, 1.0), (R * 0.95, bot, 1.0), (R, bot + 0.006, 1.0), (R, top - 0.004, 1.0), (R * 1.02, top, 1.0)]
+        body = co.ell_lathe(name, self.felt(colour), prof, segments=20, thickness=0.004)
+        body.modifiers["Smooth"].levels = 1
+        body.location = (cx, c.y, 0)
+        stripe = pm.torus(name + "Band", self.felt(band), Vector((cx, c.y, c.z + 0.012)), R * 1.01, 0.008,
+                          segments=20, sides=6, squash=2.0)
+        cider = pm.ellipsoid(name + "Cider", self.craft.smooth(PAL["kraft"], 0.3), Vector((cx, c.y, top - 0.01)),
+                             (R * 0.9, R * 0.9, 0.008), segments=14, rings=6, subsurf=0)
+        handle = pm.torus(name + "Handle", self.felt(colour), Vector((c.x + 0.006, c.y, c.z)), 0.022, 0.0065,
+                          rotation=(math.pi / 2, 0, 0), segments=12, sides=6)
+        return [(body, ("bone", "Pail"), 200), (stripe, ("bone", "Pail"), 80), (cider, ("bone", "Pail"), 80),
+                (handle, ("bone", "Pail"), 60)]
 
     def basket(self, name):
         """A woven basket of sweets with a hoop handle through the hand."""

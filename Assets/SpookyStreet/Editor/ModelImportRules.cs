@@ -45,7 +45,7 @@ namespace SpookyStreet.EditorTools
             return System.Array.IndexOf(EnvironmentLayout.StreetSetModels, BaseName(path)) >= 0;
         }
 
-        /// <summary>The east lane's porch houses (<see cref="LaneHouseArt.House"/>): a near and a far mesh in one LOD group.</summary>
+        /// <summary>The lanes' porch houses (<see cref="LaneHouseArt.House"/>, east and west): a near and a far mesh in one LOD group.</summary>
         public static bool IsLaneHousePath(string path)
         {
             if (!IsGameModelPath(path) || !path.Contains("/Environment/"))
@@ -53,7 +53,7 @@ namespace SpookyStreet.EditorTools
                 return false;
             }
 
-            foreach (string id in LaneHouseArt.Houses)
+            foreach (string id in LaneHouseArt.AllHouses)
             {
                 if (BaseName(path) == LaneHouseArt.House(id))
                 {

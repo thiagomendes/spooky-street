@@ -191,17 +191,26 @@ namespace SpookyStreet.Core.World
         public const float WallInnerEastX = LivingStreet.LivingStreetLayout.EastEndX;
         public const float WallInnerEastLaneSouthZ = LivingStreet.LivingStreetLayout.EastSouthZ;
 
+        /// <summary>The west lane's inner faces (living-street §2.2, phase 2): its west end and its south edge.</summary>
+        public const float WallInnerWestX = LivingStreet.WestLaneLayout.WestEndX;
+        public const float WallInnerWestLaneSouthZ = LivingStreet.WestLaneLayout.WestSouthZ;
+
         /// <summary>
         /// True when (x, z) lies inside the walls, at least <paramref name="margin"/> from every outer face: the heart
-        /// (44 × 36 m) or the east lane beyond its hedge gap.
+        /// (44 × 36 m), the east lane beyond its hedge gap, or the west lane and its bend beyond the west gap (short of the
+        /// wall behind the cider table, which closes the steps' slot in the north hedge).
         /// </summary>
         public static bool InsideWalls(float x, float z, float margin)
         {
-            bool heart = x > -WallInnerHalfX + margin && x <= WallInnerHalfX && z > -WallInnerHalfZ + margin &&
+            bool heart = x >= -WallInnerHalfX && x <= WallInnerHalfX && z > -WallInnerHalfZ + margin &&
                          z < WallInnerHalfZ - margin;
             bool lane = x >= WallInnerHalfX - margin && x < WallInnerEastX - margin && z > WallInnerEastLaneSouthZ + margin &&
                         z < WallInnerHalfZ - margin;
-            return heart || lane;
+            bool west = x <= -WallInnerHalfX + margin && x > WallInnerWestX + margin && z > WallInnerWestLaneSouthZ + margin &&
+                        z < WallInnerHalfZ - margin &&
+                        !(x > LivingStreet.WestLaneLayout.SlotWestX - margin && x < LivingStreet.WestLaneLayout.SlotEastX + margin &&
+                          z > LivingStreet.WestLaneLayout.TableWallZ - margin);
+            return heart || lane || west;
         }
 
         /// <summary>
@@ -476,14 +485,26 @@ namespace SpookyStreet.Core.World
             float z = WallInnerHalfZ;
             float t = WallThickness;
             // Living street (D34): the east side opens into the east lane, which has its own south and east walls; a
-            // short stub closes the heart's south-east corner between the two south edges.
+            // short stub closes the heart's south-east corner between the two south edges. Phase 2: the west side opens the
+            // same way into the west lane and its bend; behind the cider table a wall closes the steps' slot in the north
+            // hedge (with a side wall each side of it up to the north wall).
             float east = WallInnerEastX;
             float laneSouth = WallInnerEastLaneSouthZ;
+            float west = WallInnerWestX;
+            float westSouth = WallInnerWestLaneSouthZ;
+            float slotW = LivingStreet.WestLaneLayout.SlotWestX;
+            float slotE = LivingStreet.WestLaneLayout.SlotEastX;
+            float table = LivingStreet.WestLaneLayout.TableWallZ;
             return new[]
             {
-                ColliderPart.Span("Wall_North", -x - t, WallBottom, z, east + t, WallTop, z + t),
+                ColliderPart.Span("Wall_North", west - t, WallBottom, z, east + t, WallTop, z + t),
                 ColliderPart.Span("Wall_South", -x - t, WallBottom, -z - t, x + t, WallTop, -z),
-                ColliderPart.Span("Wall_West", -x - t, WallBottom, -z - t, -x, WallTop, z + t),
+                ColliderPart.Span("Wall_WestCorner", -x - t, WallBottom, -z - t, -x, WallTop, westSouth),
+                ColliderPart.Span("Wall_WestLaneSouth", west - t, WallBottom, westSouth - t, -x, WallTop, westSouth),
+                ColliderPart.Span("Wall_West", west - t, WallBottom, westSouth - t, west, WallTop, z + t),
+                ColliderPart.Span("Wall_StepsBack", slotW, WallBottom, table, slotE, WallTop, table + t),
+                ColliderPart.Span("Wall_StepsWest", slotW, WallBottom, table, slotW + t, WallTop, z),
+                ColliderPart.Span("Wall_StepsEast", slotE - t, WallBottom, table, slotE, WallTop, z),
                 ColliderPart.Span("Wall_EastCorner", x, WallBottom, -z - t, x + t, WallTop, laneSouth),
                 ColliderPart.Span("Wall_EastLaneSouth", x, WallBottom, laneSouth - t, east + t, WallTop, laneSouth),
                 ColliderPart.Span("Wall_East", east, WallBottom, laneSouth - t, east + t, WallTop, z + t),

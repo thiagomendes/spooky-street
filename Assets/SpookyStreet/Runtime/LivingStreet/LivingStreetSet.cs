@@ -244,6 +244,7 @@ namespace SpookyStreet.LivingStreet
 
             BuildGreenCorner();
             BuildPorchPost();
+            BuildWestLane(env, street, models, streetSet, correction);
 
             foreach (var r in StaticRoot.GetComponentsInChildren<Renderer>(true))
             {
@@ -252,6 +253,152 @@ namespace SpookyStreet.LivingStreet
             }
 
             StaticBatchingUtility.Combine(StaticRoot.gameObject);
+        }
+
+        /// <summary>The two Bramble Row grown-ups chatting behind the cider table (kit bodies; null entries fell back to nothing).</summary>
+        public IReadOnlyList<CrowdBody> Chatters => _chatters;
+
+        private readonly List<CrowdBody> _chatters = new List<CrowdBody>();
+        private float _chatClock;
+
+        /// <summary>The bend's models (BendSteps, CiderTable, BrambleRowSkyline) when their art is committed.</summary>
+        public IReadOnlyList<Transform> BendArt => _bendArt;
+
+        private readonly List<Transform> _bendArt = new List<Transform>();
+
+        /// <summary>The bend's colliders (WestLaneLayout.Colliders).</summary>
+        public Transform BendColliders { get; private set; }
+
+        /// <summary>
+        /// The west lane (phase 2 "Scale A", docs/living-street-west-lane.md): its hedges, sidewalk and fallen leaves, its
+        /// lamps, pumpkins and the bend's maple, then the bend itself (the stone ramp, steps and landing, the cider table,
+        /// Bramble Row's skyline) with its colliders from Core, and the two Bramble Row grown-ups chatting behind the table.
+        /// Its houses and doors are built with the east lane's (<see cref="LivingStreetLayout.Doors"/> holds them all).
+        /// </summary>
+        private void BuildWestLane(ModelKit env, ModelKit street, bool models, bool streetSet, float correction)
+        {
+            if (streetSet && street != null)
+            {
+                foreach (var p in WestLaneLayout.Hedges)
+                {
+                    Spawned += street.Spawn(p.Model, StaticRoot, new Vector3(p.X, p.Y, p.Z), p.Yaw + correction, p.Scale) != null ? 1 : 0;
+                }
+
+                foreach (var p in WestLaneLayout.SidewalkTiles)
+                {
+                    Spawned += street.Spawn(p.Model, StaticRoot, new Vector3(p.X, p.Y, p.Z), p.Yaw + correction, p.Scale) != null ? 1 : 0;
+                }
+
+                foreach (var p in WestLaneLayout.Leaves)
+                {
+                    Spawned += street.Spawn(p.Model, StaticRoot, new Vector3(p.X, p.Y, p.Z), p.Yaw + correction, p.Scale) != null ? 1 : 0;
+                }
+            }
+            else
+            {
+                foreach (var p in WestLaneLayout.Hedges)
+                {
+                    Box(StaticRoot, "LaneHedge", new Vector3(p.X, 0.65f, p.Z), new Vector3(p.HalfX * 2f, 1.3f, p.HalfZ * 2f), Palette.Hedge, false);
+                }
+            }
+
+            if (models && env != null)
+            {
+                foreach (var p in WestLaneLayout.Props)
+                {
+                    var prop = env.Spawn(p.Model, StaticRoot, new Vector3(p.X, p.Y, p.Z), p.Yaw + correction, p.Scale);
+                    if (prop == null)
+                    {
+                        continue;
+                    }
+
+                    Spawned++;
+                    if (p.Collider == PlacementCollider.Pole)
+                    {
+                        var pole = prop.AddComponent<BoxCollider>();
+                        pole.center = new Vector3(0f, 1.55f, 0f);
+                        pole.size = new Vector3(0.3f, 3.1f, 0.3f);
+                    }
+                    else if (p.Collider == PlacementCollider.Trunk)
+                    {
+                        var trunk = prop.AddComponent<BoxCollider>();
+                        trunk.center = new Vector3(0f, 1.6f, 0f);
+                        trunk.size = new Vector3(0.7f, 3.2f, 0.7f);
+                    }
+                    else if (p.Collider == PlacementCollider.Bounds)
+                    {
+                        ModelKit.AddBoundsCollider(prop);
+                    }
+                }
+            }
+
+            // The bend: its models on their own atlas (or plain stone boxes without them) and Core's colliders.
+            var bend = models && _materials != null
+                ? new ModelKit(_materials, LaneHouseArt.Folder) { FallbackAtlas = WestLaneLayout.BendAtlas }
+                : null;
+            foreach (var p in WestLaneLayout.Bend)
+            {
+                var art = bend != null ? bend.Spawn(p.Model, StaticRoot, new Vector3(p.X, p.Y, p.Z), p.Yaw + correction, p.Scale) : null;
+                if (art != null)
+                {
+                    Spawned++;
+                    _bendArt.Add(art.transform);
+                }
+            }
+
+            BendColliders = new GameObject("WestBend_Colliders").transform;
+            BendColliders.SetParent(transform, false);
+            bool drawn = _bendArt.Count > 0;
+            foreach (var part in WestLaneLayout.Colliders)
+            {
+                var go = new GameObject(part.Name);
+                go.transform.SetParent(BendColliders, false);
+                go.transform.localPosition = new Vector3(part.AX, part.AY, part.AZ);
+                go.transform.localRotation = Quaternion.Euler(part.Pitch, 0f, 0f);
+                go.AddComponent<BoxCollider>().size = new Vector3(part.BX, part.BY, part.BZ);
+                if (!drawn)
+                {
+                    // Greybox: the colliders' own boxes stand in for the stonework.
+                    var shape = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Destroy(shape.GetComponent<Collider>());
+                    shape.name = part.Name + "_Shape";
+                    shape.transform.SetParent(go.transform, false);
+                    shape.transform.localScale = new Vector3(part.BX, part.BY, part.BZ);
+                    _materials?.Apply(shape.GetComponent<Renderer>(), Palette.Path);
+                }
+            }
+
+            // The two Bramble Row grown-ups chatting behind the table (beyond the wall, out of reach).
+            foreach (var (x, z, yaw, recipe) in WestLaneLayout.Chatters)
+            {
+                var look = new WalkerLook(recipe);
+                var body = _kitBodies.Create(look, transform, _materials) ?? _placeholders.Create(look, transform, _materials);
+                if (body == null)
+                {
+                    continue;
+                }
+
+                body.Root.SetPositionAndRotation(new Vector3(x, WestLaneLayout.LandingY, z), Quaternion.Euler(0f, yaw, 0f));
+                body.SetDetail(WalkerDetail.Full);
+                _chatters.Add(body);
+            }
+        }
+
+        /// <summary>The chatters talk on (each on its own beat), every frame the street is shown.</summary>
+        private void AnimateChatters(float dt)
+        {
+            _chatClock += dt;
+            for (int i = 0; i < _chatters.Count; i++)
+            {
+                var body = _chatters[i];
+                var root = body.Root;
+                var pose = new WalkerPose
+                {
+                    X = root.position.x, Z = root.position.z, Y = root.position.y, Yaw = root.eulerAngles.y, Speed = 0f,
+                    Clip = WalkerClip.Talk, ClipTime = _chatClock + i * 1.7f,
+                };
+                body.Animate(_chatClock + i * 1.7f, pose, dt);
+            }
         }
 
         /// <summary>Paper lanterns on the table and string lights between three posts over it (the Green's first corner).</summary>
@@ -641,6 +788,8 @@ namespace SpookyStreet.LivingStreet
         /// </summary>
         public void ApplyDoors(NeighbourDoors doors, float dt)
         {
+            AnimateChatters(dt);
+
             if (_bellButton != null)
             {
                 _bellPress = Mathf.MoveTowards(_bellPress, 0f, dt * 3f);

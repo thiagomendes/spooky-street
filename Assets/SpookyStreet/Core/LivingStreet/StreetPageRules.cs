@@ -35,6 +35,9 @@ namespace SpookyStreet.Core.LivingStreet
         public static int FaceRgb(NeighbourDoor door) =>
             door == null ? 0x5B3A7A
             : door.Id == LivingStreetLayout.Abbotts ? 0xB5602A
-            : door.Id == LivingStreetLayout.Pearl ? 0x5B3A7A : 0x7A3E6E;
+            : door.Id == LivingStreetLayout.Pearl ? 0x5B3A7A
+            : door.Id == LivingStreetLayout.Hallorans ? 0xD9A23E
+            : door.Id == LivingStreetLayout.Saltbox ? 0x6F8F5A
+            : door.Id == LivingStreetLayout.Cedar ? 0x3E7A52 : 0x7A3E6E;
     }
 }
