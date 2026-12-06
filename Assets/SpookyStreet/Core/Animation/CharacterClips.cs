@@ -56,6 +56,31 @@ namespace SpookyStreet.Core.Animation
         /// ("So, detective, what happened here?"). She asks; she never tells.</summary>
         public const string Ponder = "Ponder";
 
+        /// <summary>Case 01, June, standing: a shy hello (hands folded, a small wave at her shoulder, a toe scuff). No prop
+        /// and no direction, so it may play before the deductions (D26). Starts and ends on Idle frame 0.</summary>
+        public const string ShyHello = "ShyHello";
+
+        /// <summary>Case 01, June, SEATED loop (on the round window's low seat): the star paper in both hands on her
+        /// knees, looked over and lifted to her face. It shows the answer to "who", so it belongs to the reveal only.
+        /// Placement: <c>Core.World.Case01PoseArt</c>.</summary>
+        public const string StarPaper = "StarPaper";
+
+        /// <summary>Case 01, June, seated: she looks up from the star paper at whoever came. Starts and ends on
+        /// <see cref="StarPaper"/> frame 0.</summary>
+        public const string StarPaperLookUp = "StarPaperLookUp";
+
+        /// <summary>Case 01, June, standing: she hangs the bat lantern on a hook (up on her toes), clasps her hands and
+        /// bounces. Starts and ends on Idle frame 0; hook point and release in <c>Core.World.Case01PoseArt</c>.</summary>
+        public const string HangLantern = "HangLantern";
+
+        /// <summary>Case 01, Aunt Kit: she kneels behind Pip, shows the badge high and pins it on the back of Pip's cape,
+        /// pats it, opens her arms and rises (theatrical). Starts and ends on Idle frame 0; staging in
+        /// <c>Core.World.Case01PoseArt</c>.</summary>
+        public const string PinBadge = "PinBadge";
+
+        /// <summary>The case 01 clips of June and Aunt Kit, all staged in place (none turns toward a cue point).</summary>
+        public static readonly string[] Case01 = { ShyHello, StarPaper, StarPaperLookUp, HangLantern, PinBadge };
+
         /// <summary>The S003a testimony gestures, one per cast member, all one-shots that start and end on the
         /// character's rest loop (frame 0). None of them points at a clue.</summary>
         public static readonly string[] TestimonyGestures = { ShadeEyes, CheckWatch, Listen, Ponder };
@@ -80,7 +105,8 @@ namespace SpookyStreet.Core.Animation
         /// True when a gesture is aimed along the character's forward, so the body turns to the cue's point while it
         /// plays (Point, ShadeEyes, a wave at someone). False for the gestures that are about the speaker and aim
         /// nowhere (CheckWatch, Listen, Ponder): turning for those would point a non-pointing gesture at a place,
-        /// and would spin Mr. Vale on his bench.
+        /// and would spin Mr. Vale on his bench. False too for the case 01 clips (<see cref="Case01"/>): each is staged
+        /// in place (June on her seat or at the hook, Kit behind Pip), so turning would break the staging.
         /// </summary>
         public static bool TurnsToAim(string clipName)
         {
@@ -89,6 +115,11 @@ namespace SpookyStreet.Core.Animation
                 case CheckWatch:
                 case Listen:
                 case Ponder:
+                case ShyHello:
+                case StarPaper:
+                case StarPaperLookUp:
+                case HangLantern:
+                case PinBadge:
                     return false;
                 default:
                     return true;
@@ -96,7 +127,7 @@ namespace SpookyStreet.Core.Animation
         }
 
         /// <summary>Witness clips that cycle; <see cref="Wave"/> plays once.</summary>
-        public static readonly string[] WitnessLooping = { Talk, SitIdle, SitTalk, KneeTap };
+        public static readonly string[] WitnessLooping = { Talk, SitIdle, SitTalk, KneeTap, StarPaper };
 
         public static readonly WitnessClipSet Standing = new WitnessClipSet(Idle, Talk, Wave);
         public static readonly WitnessClipSet Seated = new WitnessClipSet(SitIdle, SitTalk, Wave);

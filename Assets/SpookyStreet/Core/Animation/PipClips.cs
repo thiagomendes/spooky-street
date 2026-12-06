@@ -43,6 +43,15 @@ namespace SpookyStreet.Core.Animation
         /// Idle frame 0; plays once.</summary>
         public const string HandTreat = "HandTreat";
 
+        /// <summary>Case 01 "The Lantern on Pip's Porch": she sets her left boot beside a print and compares the two,
+        /// leaning, looking from one to the other (it compares; it never concludes, D26). Staging and markers:
+        /// <c>Core.World.Case01PoseArt</c>. Starts and ends on Idle frame 0; plays once.</summary>
+        public const string Measure = "Measure";
+
+        /// <summary>Case 01: at the lantern table, her pail stood on it, she folds a paper bat lantern, holds it up beside
+        /// her and lays it down (<c>Core.World.Case01PoseArt</c>). Starts and ends on Idle frame 0; plays once.</summary>
+        public const string FoldLantern = "FoldLantern";
+
         /// <summary>How far her face turns from straight ahead in a glance clip, degrees (pip_anims.GLANCE_TURN).</summary>
         public const float GlanceTurn = 89f;
 
@@ -53,7 +62,7 @@ namespace SpookyStreet.Core.Animation
         public static readonly string[] All =
         {
             Idle, Walk, Run, JumpStart, JumpAir, Fall, Land, Glide, WallSlide, LedgeHang, Roll, Interact,
-            WallKick, LedgeGrab, LedgeClimb, GlanceLeft, GlanceRight, HandTreat,
+            WallKick, LedgeGrab, LedgeClimb, GlanceLeft, GlanceRight, HandTreat, Measure, FoldLantern,
         };
 
         /// <summary>True for the two hint glance clips (exporter take prefixes are ignored).</summary>
