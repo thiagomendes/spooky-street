@@ -282,14 +282,14 @@ namespace SpookyStreet.Tests.Core
             // hidden only when it lies outside the frame the game really uses (its eye, its held width, the narrowest and
             // the widest screen) or the house's volume or the hedge, at their real heights, blocks every sample of it
             // (D43: the case 01 lantern shots look over Pip's house, so the visibility rule checks occlusion).
-            foreach (var shot in LanternShots.All)
+            foreach (var shot in LanternShots.Checked)
             {
                 foreach (float aspect in new[] { LanternShots.NarrowestAspect, LanternShots.WidestAspect })
                 {
                     foreach (var p in BackyardsLayout.Placements)
                     {
                         Assert.IsFalse(Seen(shot, aspect, p.X, p.Z, p.Y, PieceTop(p), p.HalfX, p.HalfZ),
-                            $"{p.Model} at ({p.X}, {p.Z}) shows in the {shot.Name} shot on a {aspect:F2} screen");
+                            $"{p.Model} at ({p.X}, {p.Z}) shows in the {shot.Name} shot (looking at {shot.LookAt.X:F2}, {shot.LookAt.Y:F2}, {shot.LookAt.Z:F2}) on a {aspect:F2} screen");
                     }
 
                     foreach (float z in BackyardsLayout.Festoons)
@@ -314,16 +314,29 @@ namespace SpookyStreet.Tests.Core
         public void TheShotVisibilityCheckCatchesAPieceInOpenView()
         {
             // The check above passes pieces the house or the hedge hides, so it must still catch one that nothing hides: a
-            // garden lantern on the spot each shot looks at is seen, on both screens; the same lantern straight behind Pip's
+            // garden lantern on the spot each shot looks at (each sample of the bench pan) is seen, on both screens; the same
+            // lantern straight behind Pip's
             // house from the loft, or low behind the hedge from the bench, is hidden; one well off to the side is out of frame.
             float top = BackyardsLayout.LanternPostTop;
-            foreach (var shot in LanternShots.All)
+            foreach (var shot in LanternShots.Checked)
             {
                 foreach (float aspect in new[] { LanternShots.NarrowestAspect, LanternShots.WidestAspect })
                 {
+                    // A shot tipped down at the ground (the bench pan looks below the path, keeping the far yards under its
+                    // top) gets a small lantern where its centre meets the ground.
                     float floor = Math.Max(0f, shot.LookAt.Y - 0.5f);
-                    Assert.IsTrue(Seen(shot, aspect, shot.LookAt.X, shot.LookAt.Z, floor, floor + top, 0.15f, 0.15f),
-                        $"a lantern in open view in the {shot.Name} shot on a {aspect:F2} screen");
+                    float x = shot.LookAt.X, z = shot.LookAt.Z, height = top;
+                    if (shot.LookAt.Y < 0f)
+                    {
+                        float k = shot.Eye.Y / (shot.Eye.Y - shot.LookAt.Y);
+                        x = shot.Eye.X + (shot.LookAt.X - shot.Eye.X) * k;
+                        z = shot.Eye.Z + (shot.LookAt.Z - shot.Eye.Z) * k;
+                        height = 0.3f;
+                    }
+
+                    Assert.IsTrue(Seen(shot, aspect, x, z, floor, floor + height, 0.15f, 0.15f),
+                        $"a lantern in open view in the {shot.Name} shot (looking at {shot.LookAt.X:F2}, {shot.LookAt.Y:F2}, " +
+                        $"{shot.LookAt.Z:F2}) on a {aspect:F2} screen");
                     Assert.IsFalse(Seen(shot, aspect, shot.LookAt.X + 60f, shot.LookAt.Z, 0f, top, 0.15f, 0.15f), "out of frame");
                 }
             }

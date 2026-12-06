@@ -156,6 +156,9 @@ namespace SpookyStreet.UI
         /// <summary>The words under the vignette (tests check that a long line is drawn to its end).</summary>
         public Text BubbleLine => _bubbleLine;
 
+        /// <summary>The text that carries the current line's words: the bubble's under a vignette, else the v1 card's.</summary>
+        public Text ShownLine => ShowsVignette ? _bubbleLine : _line;
+
         public Button SkipButton { get; private set; }
 
         /// <summary>Text size hook (dialogue line 26 pt, large 31 pt). No settings screen yet.</summary>

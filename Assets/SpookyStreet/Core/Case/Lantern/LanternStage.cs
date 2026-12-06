@@ -52,11 +52,12 @@ namespace SpookyStreet.Core.Case
         public static readonly StagePoint StarLanternSpot = new StagePoint(LanternArt.PorchHookX, LanternArt.PorchHookY, LanternArt.PorchHookZ);
 
         /// <summary>
-        /// "Look up": on Pip's porch deck east of the door's line, facing up the lane to the round window. Settled by the
+        /// "Look up": on Pip's porch deck west of the door's line, facing up the lane to the round window. Settled by the
         /// world package (WP4): off the middle of the steps, where the trick-or-treat groups stand to ring her bell
-        /// (<c>LivingStreetLayout.PorchStand*</c>), so no group ever stands within 1.5 m of it, and ≥ 1.5 m from bat 01.
+        /// (<c>LivingStreetLayout.PorchStand*</c>), so no group ever stands within 1.5 m of it, ≥ 1.5 m from bats 01 and 02, and
+        /// out of reach of the dress-up trunk's spot, so the trunk keeps its own Use target.
         /// </summary>
-        public static readonly StagePoint WindowLookSpot = new StagePoint(0.9f, 0.9f, -14.4f);
+        public static readonly StagePoint WindowLookSpot = new StagePoint(-1.0f, 0.9f, -13.6f);
 
         /// <summary>
         /// The decoy on the lawn beside Pip's front path, ≥ 1.5 m from bat 04 and from the groups walking up the path to
@@ -86,9 +87,10 @@ namespace SpookyStreet.Core.Case
         /// <summary>
         /// June's lookout in the attic loft, east of the round window in the front gable, by the craft corner: settled
         /// by the world package (WP4) on the loft's walkable floor, ≥ 1.5 m from bat 09 (which sits over the floor in
-        /// front of the window), from the window view and from the dormer's arrival point (Pip never lands on June).
+        /// front of the window), from the window view and from the dormer's arrival point (Pip never lands on June), and
+        /// far enough from the east knee wall that the roof leaves room for Pip over June's head.
         /// </summary>
-        public static readonly StagePoint JuneLookoutSpot = new StagePoint(2.8f, CaseRouteLayout.LoftY, Ifz + 1.7f);
+        public static readonly StagePoint JuneLookoutSpot = new StagePoint(1.5f, CaseRouteLayout.LoftY, Ifz + 3.4f);
 
         /// <summary>At the round window in the loft's front gable, looking down the lane to Pip's porch (settled by WP4).</summary>
         public static readonly StagePoint WindowViewSpot = new StagePoint(-0.4f, CaseRouteLayout.LoftY, Ifz + 0.45f);

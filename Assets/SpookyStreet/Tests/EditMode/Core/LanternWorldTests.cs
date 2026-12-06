@@ -292,5 +292,47 @@ namespace SpookyStreet.Tests.Core
             Assert.IsTrue(LivingStreetRules.CaseOpen(LanternState.Empty));
             Assert.IsFalse(LivingStreetRules.CaseOpen(LanternPlay.Canonical().State));
         }
+    
+        [Test]
+        public void TheDressUpTrunkKeepsItsOwnUseTargetOnThePorch()
+        {
+            // Standing at the trunk to dress up, no case target is in reach (Look up stands west of the door's line), so the
+            // Use disc offers the trunk, whatever the case state.
+            var spot = KeepsakePorch.DressingSpot;
+            foreach (var point in LanternWorld.Points)
+            {
+                float d = (float)Math.Sqrt((point.Position.X - spot.X) * (point.Position.X - spot.X) +
+                                           (point.Position.Z - spot.Z) * (point.Position.Z - spot.Z));
+                bool reachable = d <= point.Reach && Math.Abs(point.Position.Y - spot.Y) <= LanternWorld.MaxHeightDifference;
+                Assert.IsFalse(reachable, point.Id + " is in reach of the dress-up trunk's spot (" + d.ToString("F2") + " m)");
+            }
+
+            Assert.AreEqual(-1, LanternWorld.Pick(spot.X, spot.Y, spot.Z, 0f, -1f, LanternWorld.Points));
+        }
+
+        [Test]
+        public void JunesLookoutLeavesRoomUnderTheRoofForPipOverHerHead()
+        {
+            // A child who lands on June's head (a jump from the trunk) slides off onto the loft floor: the roof leaves room
+            // for Pip standing over June there, so the safety net never has to move her.
+            var june = LanternStage.JuneLookoutSpot;
+            float feet = june.Y + InteriorRescue.CharacterHeight + 0.05f;
+            foreach (float dx in new[] { -0.3f, 0f, 0.3f })
+            {
+                Assert.IsTrue(InteriorSafety.InsideShell(june.X + dx, feet + 1.1f, june.Z), "Pip's head under the roof at dx " + dx);
+            }
+        }
+
+        [Test]
+        public void ANewGameAsksFirstOnlyWhenTheChildHasDoneSomething()
+        {
+            Assert.IsFalse(LanternProgress.HasProgress(null));
+            Assert.IsFalse(LanternProgress.HasProgress(LanternState.Empty));
+            var intro = LanternState.Empty.Apply(LanternAction.Of(LanternActionKind.Intro)).State;
+            Assert.IsTrue(intro.Has(LanternFact.LanternGift));
+            Assert.IsFalse(LanternProgress.HasProgress(intro), "the intro's star lantern is the game's, not the child's");
+            var looked = intro.Apply(LanternAction.Of(LanternActionKind.LookAtLantern)).State;
+            Assert.IsTrue(LanternProgress.HasProgress(looked));
+        }
     }
 }

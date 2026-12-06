@@ -133,7 +133,25 @@ namespace SpookyStreet.Tests.Core
             var hook = LanternStage.StarLanternSpot;
             foreach (float aspect in new[] { LanternShots.NarrowestAspect, 16f / 9f, LanternShots.WidestAspect })
             {
+                // The bench pans along the whole front path, from where it leaves the sidewalk to the steps (Mr. Vale's
+                // "nobody came up your path"): every half metre of it is in some frame of the pan, and it starts at the
+                // sidewalk end.
+                Assert.IsTrue(LanternShots.BenchAt(0f).InFrame(aspect, 0f, 0.02f, EnvironmentLayout.SidewalkFrontZ),
+                    $"the pan starts where the path leaves the sidewalk ({aspect:F2})");
+                for (float z = EnvironmentLayout.PathStartZ; z <= EnvironmentLayout.SidewalkFrontZ + 1e-3f; z += 0.5f)
+                {
+                    bool shown = false;
+                    foreach (var sample in LanternShots.BenchPan)
+                    {
+                        shown |= sample.InFrame(aspect, 0f, 0.02f, z) && sample.InFrame(aspect, -EnvironmentLayout.PathHalfWidth, 0.02f, z) &&
+                                 sample.InFrame(aspect, EnvironmentLayout.PathHalfWidth, 0.02f, z);
+                    }
+
+                    Assert.IsTrue(shown, $"the path at z {z} is in the bench pan, side to side ({aspect:F2})");
+                }
+
                 var bench = LanternShots.Bench;
+                Assert.AreEqual(bench.LookAt.Z, LanternShots.BenchAt(1f).LookAt.Z, 1e-4f, "the pan comes to rest on the porch");
                 Assert.IsTrue(bench.InFrame(aspect, 0f, 0f, -12f), $"the path's last stretch ({aspect:F2})");
                 Assert.IsTrue(bench.InFrame(aspect, 0f, 0f, EnvironmentLayout.PathStartZ), $"the path at the steps ({aspect:F2})");
                 Assert.IsTrue(bench.InFrame(aspect, 0f, 1.2f, PipHouseArt.FrontZ), $"Pip's door ({aspect:F2})");

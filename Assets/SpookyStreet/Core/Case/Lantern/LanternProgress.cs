@@ -93,6 +93,13 @@ namespace SpookyStreet.Core.Case
         /// </summary>
         public static bool JuneWaitsAtPorch(LanternState state) => state != null && state.Has(LanternFact.JuneMet) && !state.Stamped;
 
+        /// <summary>
+        /// True when the save holds something the child did: any fact beyond the intro's star lantern on the hook, which
+        /// the game gives by itself. A New game asks before it forgets such a save, never for the intro alone.
+        /// </summary>
+        public static bool HasProgress(LanternState state) =>
+            state != null && state.Count > (state.Has(LanternFact.LanternGift) ? 1 : 0);
+
         /// <summary>The trick-or-treat groups ring Pip's bell once the star lantern is lit (the opening's last beat on).</summary>
         public static bool GroupsRingPip(LanternState state) => StarLanternOnHook(state);
     }

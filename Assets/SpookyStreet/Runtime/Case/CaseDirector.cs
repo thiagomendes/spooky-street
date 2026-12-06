@@ -619,7 +619,7 @@ namespace SpookyStreet.Case
 
         private void OnNewGame()
         {
-            if (Lantern.Count > 0 || !Keepsakes.State.IsEmpty || (Living != null && !Living.State.IsEmpty))
+            if (LanternProgress.HasProgress(Lantern) || !Keepsakes.State.IsEmpty || (Living != null && !Living.State.IsEmpty))
             {
                 Notice.Show(null, UiKeys.NewGameConfirm, UiKeys.NewGameConfirmYes, StartNewGameConfirmed,
                     UiKeys.NewGameConfirmNo, null);
@@ -814,10 +814,18 @@ namespace SpookyStreet.Case
                 }
             }
 
-            if (action.Kind == LanternActionKind.Talk && nameKeys == null)
+            if (action.Kind == LanternActionKind.Talk)
             {
-                // A friend notices a keepsake piece Pip wears, once ever (S004 A2).
+                // A friend notices a keepsake piece Pip wears, once ever (S004 A2); an unnamed June keeps her name tab.
                 lines = WithCostumeRemark(LanternWorld.SpeakerOf(action.Witness), lines);
+                if (nameKeys != null)
+                {
+                    string last = nameKeys.Count > 0 ? nameKeys[nameKeys.Count - 1] : null;
+                    while (nameKeys.Count < lines.Count)
+                    {
+                        nameKeys.Add(last);
+                    }
+                }
             }
 
             PlayLines(action, lines, nameKeys);
@@ -883,12 +891,12 @@ namespace SpookyStreet.Case
                     break;
                 case LanternActionKind.LookUp:
                     // A telephoto look up the lane: the pointy hat ducks at the round window, every time (§8).
-                    Bench.Begin(LanternShots.LookUp, BenchView.HoldSeconds + 1.5f);
+                    Bench.Begin(LanternShots.LookUp, BenchView.ShotHoldSeconds);
                     Props?.DuckHat();
                     _shotHeld = true;
                     break;
                 case LanternActionKind.LookOutWindow:
-                    Bench.Begin(LanternShots.WindowView, BenchView.HoldSeconds + 1.5f);
+                    Bench.Begin(LanternShots.WindowView, BenchView.ShotHoldSeconds);
                     _shotHeld = true;
                     break;
                 case LanternActionKind.Talk:

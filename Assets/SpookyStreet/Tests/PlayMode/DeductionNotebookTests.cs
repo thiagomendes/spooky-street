@@ -235,10 +235,25 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Do(Talk(LanternWitness.June));
             Assert.IsTrue(director.LastStep.StampedCase && director.Lantern.Stamped);
             yield return Wait(0.5f);
-            for (int guard = 0; guard < 8 && director.Dialogue.IsOpen; guard++)
+            // Her reveal lines, then the reveal and the ending (skipped: the cutscene tests watch them), until the screen
+            // is free.
+            float freeUntil = Time.time + 60f;
+            int free = 0;
+            while (free < 6 && Time.time < freeUntil)
             {
-                director.Dialogue.Skip();
-                yield return Wait(0.3f);
+                bool busy = director.Dialogue.IsOpen || director.Cutscenes.Playing || director.Cutscenes.RevealPending ||
+                            director.RevealLinesWaiting || director.ModalOpen;
+                free = busy ? 0 : free + 1;
+                if (director.Cutscenes.Playing)
+                {
+                    director.Cutscenes.Player.SkipNow();
+                }
+                else if (director.Dialogue.IsOpen)
+                {
+                    director.Dialogue.Skip();
+                }
+
+                yield return Wait(busy ? 0.3f : 0f);
             }
 
             director.OpenNotebook();

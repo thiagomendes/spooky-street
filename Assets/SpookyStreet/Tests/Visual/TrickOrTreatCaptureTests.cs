@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using SpookyStreet.App;
 using SpookyStreet.Case;
+using SpookyStreet.Core.Case;
 using SpookyStreet.Core.Keepsakes;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.LivingStreet;
@@ -260,6 +261,14 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(NeighbourDoors.RingBeat + 0.1f);
             Stage.Ring(fogg);
             yield return Until(() => Stage.Doors.Phase(fogg.Id) == DoorPhase.Closed, 20f);
+
+            // Case 01's radio points at Pip's porch until the child has looked at the star lantern and up at the round
+            // window (a crowd at her steps would point there, §3.4 rule 2); after that the groups may turn in.
+            Director.Do(LanternAction.Of(LanternActionKind.LookAtLantern));
+            Director.Do(LanternAction.Of(LanternActionKind.LookUp));
+            yield return Wait(0.3f);
+            Director.Bench.End();
+            Assert.IsTrue(LanternWorld.PorchOpen(Director.Lantern), "the radio points away from her porch now");
 
             // 115: Pip's lantern hangs; a family rings her bell and she hands a treat to each child.
             Stage.MakeLantern(new PipLantern(LanternShape.Bat, LanternColour.Orange));

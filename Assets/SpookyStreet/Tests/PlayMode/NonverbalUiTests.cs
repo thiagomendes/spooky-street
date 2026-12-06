@@ -119,7 +119,8 @@ namespace SpookyStreet.Tests.PlayMode
                     for (int i = 0; i < lines.Length; i++)
                     {
                         yield return Wait(0.25f);
-                        var text = dialogue.BubbleLine;
+                        Assert.IsTrue(dialogue.TextLineVisible, locale + " " + lines[i].Key + ": its words are on screen");
+                        var text = dialogue.ShownLine;
                         Assert.AreEqual(Localizer.Get(lines[i].Key), text.text, locale + " " + lines[i].Key);
                         int visible = text.cachedTextGenerator.characterCountVisible;
                         Assert.GreaterOrEqual(visible, text.text.Length - 1,

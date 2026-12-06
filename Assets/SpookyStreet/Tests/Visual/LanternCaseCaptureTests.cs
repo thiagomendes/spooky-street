@@ -163,18 +163,39 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(BenchView.BlendSeconds + 0.5f);
             Director.Captions.Clear();
             Assert.IsTrue(Director.Bench.Active, "121: the shot still holds");
+            Assert.IsTrue(Director.Bench.PipHidden, "121: Pip's own eyes: she is not in front of the lens");
             yield return Shot("121_look_up_window");
             SkipTalk();
             Director.Bench.End();
             yield return Wait(BenchView.BlendSeconds + 0.2f);
 
-            // 122: on Mr. Vale's bench: the whole front path to Pip's porch is in view.
+            // 122: on Mr. Vale's bench the view pans along Pip's whole front path: (a) where it leaves the sidewalk,
+            // (b) halfway, then (122) her steps, deck and door. Nobody on it anywhere.
             var bench = Target(LanternStage.Bench);
             yield return Stand(bench + new Vector3(1.0f, 0.1f, -1.0f), bench, 0.8f);
             Director.Do(LanternAction.Of(LanternActionKind.SitOnBench));
             Assert.AreEqual(BenchView.BenchShot, Director.Bench.Shot, "122: the bench view");
-            yield return Wait(BenchView.BlendSeconds + 0.5f);
+            Assert.IsTrue(Director.Bench.PipHidden, "122: the view is Pip's own eyes");
+            yield return Wait(BenchView.BlendSeconds + 0.1f);
             SkipTalk();
+            Assert.Less(Director.Bench.PanProgress, 0.05f, "122a: still at the sidewalk end");
+            yield return Shot("122a_bench_pan_sidewalk");
+            float panUntil = Time.time + BenchView.HoldSeconds;
+            while (Director.Bench.Active && Director.Bench.PanProgress < 0.5f && Time.time < panUntil)
+            {
+                yield return null;
+            }
+
+            Assert.IsTrue(Director.Bench.Active, "122b: the pan is under way");
+            yield return Shot("122b_bench_pan_middle");
+            while (Director.Bench.Active && Director.Bench.PanProgress < 1f && Time.time < panUntil)
+            {
+                yield return null;
+            }
+
+            yield return Wait(0.3f);
+            Assert.IsTrue(Director.Bench.Active, "122: it rests on the porch");
+            Assert.AreEqual(1f, Director.Bench.PanProgress, 1e-4f);
             yield return Shot("122_bench_view");
             Director.Bench.End();
             yield return Wait(BenchView.BlendSeconds + 0.2f);

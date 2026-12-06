@@ -95,12 +95,34 @@ namespace SpookyStreet.Tests.PlayMode
         }
 
         /// <summary>Closes every card the last step opened (lines advance one by one, as a child taps through them).</summary>
+        private static bool ScreenBusy =>
+            Director.Dialogue.IsOpen || Director.Notebook.IsOpen || Director.Cutscenes.Playing || Director.Cutscenes.RevealPending ||
+            Director.RevealLinesWaiting;
+
+        /// <summary>
+        /// Reads the cards to their end and closes the notebook; after the stamp, June's reveal lines, the reveal and the
+        /// ending play on (skipped here: their own tests watch them) until the screen is free for a few frames.
+        /// </summary>
         private static IEnumerator CloseCards()
         {
-            for (int guard = 0; guard < 40 && (Director.Dialogue.IsOpen || Director.Notebook.IsOpen); guard++)
+            float until = Time.time + 60f;
+            int free = 0;
+            while (free < 6 && Time.time < until)
             {
+                if (!ScreenBusy)
+                {
+                    free++;
+                    yield return null;
+                    continue;
+                }
+
+                free = 0;
                 yield return Wait(0.25f);
-                if (Director.Dialogue.IsOpen)
+                if (Director.Cutscenes.Playing)
+                {
+                    Director.Cutscenes.Player.SkipNow();
+                }
+                else if (Director.Dialogue.IsOpen)
                 {
                     Director.Dialogue.Advance();
                 }
@@ -112,6 +134,7 @@ namespace SpookyStreet.Tests.PlayMode
 
             yield return Frames(3);
             Assert.IsFalse(Director.Dialogue.IsOpen || Director.Notebook.IsOpen, "the cards close");
+            Assert.IsFalse(Director.Cutscenes.Playing, "nothing plays on");
         }
 
         private static Vector3 Of(StagePoint p) => new Vector3(p.X, p.Y, p.Z);
@@ -214,7 +237,8 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(set.StarLanternShown, "it hangs on her hook");
             Assert.IsTrue(File.Exists(LanternSaveStore.PathsFor(_saves).Latest), "the gift autosaves");
             yield return Wait(0.5f);
-            Assert.IsTrue(Director.Living.PorchOpen || Director.Living == null, "with the lantern lit, the groups ring Pip's bell");
+            Assert.IsTrue(Director.Living == null || !Director.Living.PorchOpen,
+                "while the radio points at her porch, no group turns in at her steps (a crowd there would point)");
 
             // Pip's porch: the lantern on the hook, then "Look up" at the rail (the hat ducks at the round window).
             yield return UseTarget(LanternStage.StarLantern);
@@ -225,6 +249,10 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(Director.Lantern.Has(LanternFact.WindowGirl));
             Assert.AreEqual(CaseDirector.LookUpShot, Director.Bench.Shot, "the camera frames the round window up the lane");
             yield return CloseCards();
+            yield return Wait(0.3f);
+            Assert.IsTrue(LanternWorld.PorchOpen(Director.Lantern), "the radio now points away from her porch");
+            Assert.IsTrue(Director.Living == null || Director.Living.PorchOpen,
+                "with the star lantern lit and the radio pointing away, the groups ring Pip's bell");
 
             // Mr. Vale on the bench, then the side gate and the prints (looked at, then measured with Pip's boot).
             yield return UseTarget(LanternStage.Vale);
@@ -433,6 +461,46 @@ namespace SpookyStreet.Tests.PlayMode
                 Assert.AreEqual(stamped, Director.Props.BadgeShown, $"stage {s}: the badge only after the stamp");
                 Assert.AreEqual(Director.Lantern.Count, facts.Count, "Continue gains nothing by itself");
             }
+        }
+
+        // ------------------------------------------------------------------------------------------------ the bench
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator TheBenchViewPansAlongTheWholeFrontPathThenRestsOnThePorch()
+        {
+            // "Nobody came up your path": sitting on the bench, the view starts where the path leaves the sidewalk, pans
+            // along all of it and rests on Pip's steps and door; the camera is Pip's own eyes, so she is not drawn.
+            yield return StartGame();
+            yield return UseTarget(LanternStage.Bench);
+            var view = Director.Bench;
+            Assert.IsTrue(view.Active);
+            Assert.AreEqual(BenchView.BenchShot, view.Shot);
+            Assert.IsTrue(view.PipHidden, "Pip is not drawn in her own view");
+            Assert.Less(view.PanProgress, 0.05f, "it starts at the sidewalk end");
+            Assert.Less(Vector3.Distance(view.LookingAt, Of(LanternShots.BenchAt(0f).LookAt)), 0.2f, "looking at the path's sidewalk end");
+            var forward0 = view.CameraTransform.forward;
+
+            float until = Time.time + BenchView.HoldSeconds;
+            while (view.Active && view.PanProgress < 1f && Time.time < until)
+            {
+                if (Director.Dialogue.IsOpen)
+                {
+                    Director.Dialogue.Skip();
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(view.Active, "the pan ends before the hold");
+            Assert.AreEqual(1f, view.PanProgress, 1e-4f);
+            Assert.Less(Vector3.Distance(view.LookingAt, Of(LanternShots.Bench.LookAt)), 0.05f, "it rests on Pip's porch");
+            Assert.Greater(Vector3.Angle(forward0, view.CameraTransform.forward), 30f, "the view really turned along the path");
+            Assert.AreEqual(LanternShots.Bench.VerticalFov(view.Aspect), view.FieldOfView, 0.05f, "the rest shot's own lens");
+
+            yield return Wait(BenchView.HoldSeconds);
+            Assert.IsFalse(view.Active, "the hold ends by itself");
+            Assert.IsFalse(view.PipHidden, "Pip is drawn again");
         }
 
         // ------------------------------------------------------------------------------------------- side passage

@@ -6,17 +6,23 @@ namespace SpookyStreet.Core.Case
 {
     /// <summary>
     /// One of case 01's held shots: an eye, the point it looks at, and its horizontal half-angle. The width is held on
-    /// every screen (the vertical angle follows the screen's aspect), so a wider phone never widens what the shot shows.
+    /// every screen (the vertical angle follows the screen's aspect), so a wider phone never widens what the shot shows. A
+    /// shot may also cap its height (<see cref="MaxVerticalDegrees"/>): a tall screen then shows less width instead of
+    /// more sky, so it never sees over what hides the yards.
     /// </summary>
     public readonly struct LanternShot
     {
-        public LanternShot(string name, StagePoint eye, StagePoint lookAt, float halfWidthDegrees)
+        public LanternShot(string name, StagePoint eye, StagePoint lookAt, float halfWidthDegrees, float maxVerticalDegrees = 0f)
         {
             Name = name;
             Eye = eye;
             LookAt = lookAt;
             HalfWidthDegrees = halfWidthDegrees;
+            MaxVerticalDegrees = maxVerticalDegrees;
         }
+
+        /// <summary>The most vertical angle the shot shows on any screen, in degrees; 0 for no cap.</summary>
+        public float MaxVerticalDegrees { get; }
 
         public string Name { get; }
         public StagePoint Eye { get; }
@@ -29,7 +35,8 @@ namespace SpookyStreet.Core.Case
         public float VerticalFov(float aspect)
         {
             double half = Math.Atan(Math.Tan(HalfWidthDegrees * Math.PI / 180.0) / Math.Max(0.1f, aspect));
-            return (float)(2.0 * half * 180.0 / Math.PI);
+            float full = (float)(2.0 * half * 180.0 / Math.PI);
+            return MaxVerticalDegrees > 0f ? Math.Min(full, MaxVerticalDegrees) : full;
         }
 
         /// <summary>
@@ -60,8 +67,8 @@ namespace SpookyStreet.Core.Case
 
             float across = dx * rx + dz * rz;
             float up = dx * ux + dy * uy + dz * uz;
-            float tanHalfWidth = (float)Math.Tan(HalfWidthDegrees * Math.PI / 180.0);
             float tanHalfHeight = (float)Math.Tan(VerticalFov(aspect) * 0.5 * Math.PI / 180.0);
+            float tanHalfWidth = Math.Min((float)Math.Tan(HalfWidthDegrees * Math.PI / 180.0), tanHalfHeight * Math.Max(0.1f, aspect));
             return Math.Abs(across / depth) <= tanHalfWidth && Math.Abs(up / depth) <= tanHalfHeight;
         }
     }
@@ -86,9 +93,54 @@ namespace SpookyStreet.Core.Case
         /// <summary>
         /// The bench: from the free end of the seat, low along the last stretch of Pip's front path to her porch steps, the
         /// deck and her door, with Pip's house filling the background; its left edge stays east of the shed west of the house
-        /// (and so of the west lane's alley).
+        /// (and so of the west lane's alley). It is where the bench view comes to rest (<see cref="BenchAt"/>).
         /// </summary>
         public static readonly LanternShot Bench = BuildBench();
+
+        /// <summary>
+        /// Where the bench view starts: the near end of Pip's front path, where it leaves the sidewalk. From the seat the
+        /// whole path spans about 75 degrees, far more than a telephoto holds, so the view pans along it (Mr. Vale's watch:
+        /// "nobody came up your path") from here to <see cref="Bench"/>'s porch steps and door.
+        /// </summary>
+        public static readonly StagePoint BenchPanStart = new StagePoint(0f, 0f, EnvironmentLayout.SidewalkFrontZ - 0.5f);
+
+        /// <summary>
+        /// The pan's tilt below the horizon until the lift (degrees): with the bench shots' capped height, the frame's top
+        /// stays under the far lane and the yards west of Pip's house, and the path stays in the frame's upper half.
+        /// </summary>
+        public const float PanTiltDegrees = 7.5f;
+
+        /// <summary>The bench shots' height cap (degrees): about a 19.5:9 phone's, so a 4:3 screen shows no more sky.</summary>
+        public const float BenchMaxVertical = 9.5f;
+
+        /// <summary>A cap above any screen's own vertical angle for this width: the rest shot (<see cref="Bench"/>) has none.</summary>
+        private const float UncappedVertical = 40f;
+
+        /// <summary>
+        /// The bench view <paramref name="t"/> of the way along its pan (0 the path's sidewalk end, 1 <see cref="Bench"/>):
+        /// the same eye and width, the look moving along the path. It stays tipped down (the far lane and the yards west of
+        /// Pip's house stay under the frame's top) until Pip's house is behind the path, then lifts to the porch and door.
+        /// </summary>
+        public static LanternShot BenchAt(float t)
+        {
+            t = Math.Max(0f, Math.Min(1f, t));
+            var a = BenchPanStart;
+            var b = Bench.LookAt;
+            float x = a.X + (b.X - a.X) * t, z = a.Z + (b.Z - a.Z) * t;
+            var eye = Bench.Eye;
+            float distance = (float)Math.Sqrt((x - eye.X) * (x - eye.X) + (z - eye.Z) * (z - eye.Z));
+            float tipped = eye.Y - distance * (float)Math.Tan(PanTiltDegrees * Math.PI / 180.0);
+            float lift = t <= PanLiftFrom ? 0f : (t - PanLiftFrom) / (1f - PanLiftFrom);
+            float y = tipped + (b.Y - tipped) * lift;
+            return new LanternShot(Bench.Name, eye, new StagePoint(x, y, z), Bench.HalfWidthDegrees,
+                BenchMaxVertical + (UncappedVertical - BenchMaxVertical) * lift);
+        }
+
+        /// <summary>How far along the pan the look starts to lift from the path to the porch.</summary>
+        public const float PanLiftFrom = 0.9f;
+
+        /// <summary>The bench pan sampled finely enough that every frame it passes through lies between two samples.</summary>
+        public static IReadOnlyList<LanternShot> BenchPan { get; } = BuildPan(41);
 
         /// <summary>Look up: Pip's eye at the porch rail, a telephoto up to the round window.</summary>
         public static readonly LanternShot LookUp = new LanternShot("look_up",
@@ -102,6 +154,44 @@ namespace SpookyStreet.Core.Case
             new StagePoint(RoundWindow.X, RoundWindow.Y + 0.15f, RoundWindow.Z - 0.7f), new StagePoint(-0.15f, 1.6f, -14f), 6.3f);
 
         public static readonly IReadOnlyList<LanternShot> All = new[] { Bench, LookUp, WindowView };
+
+        /// <summary>
+        /// Mr. Vale's memory replay (the nonverbal layer): from the bench at a seated eye, on the owl house's front door. Its
+        /// width is held at what a 4:3 screen shows through its old 45-degree lens, so a wide phone no longer sees west down
+        /// to the side alley's mouth.
+        /// </summary>
+        public static readonly LanternShot ValeMemory = BuildValeMemory();
+
+        /// <summary>
+        /// Every held camera of the case the backyards must stay out of: the bench pan at each sample, Look up, the window
+        /// view and Mr. Vale's memory replay.
+        /// </summary>
+        public static readonly IReadOnlyList<LanternShot> Checked = BuildChecked();
+
+        private static IReadOnlyList<LanternShot> BuildPan(int samples)
+        {
+            var list = new List<LanternShot>(samples);
+            for (int i = 0; i < samples; i++)
+            {
+                list.Add(BenchAt(i / (float)(samples - 1)));
+            }
+
+            return list;
+        }
+
+        private static IReadOnlyList<LanternShot> BuildChecked()
+        {
+            var list = new List<LanternShot>(BenchPan) { LookUp, WindowView, ValeMemory };
+            return list;
+        }
+
+        private static LanternShot BuildValeMemory()
+        {
+            var seat = CaseStage.Find(CaseStage.PointBench).Position;
+            var door = CaseStage.FrontDoor;
+            return new LanternShot("vale_memory", new StagePoint(seat.X, CaseStage.BenchEyeHeight + 0.1f, seat.Z),
+                new StagePoint(door.X, door.Y + 1.05f, door.Z - 0.12f), 29f);
+        }
 
         private static LanternShot BuildBench()
         {

@@ -216,8 +216,11 @@ namespace SpookyStreet.Tests.Visual
             Release();
             yield return CloseTalk();
 
-            // 67: nobody came up the front path, so the hint leads to the side passage. Pip north of it facing west; the
-            // radio's first press: the breeze leaves her and she glances left, toward the passage (0.55 s in: peering).
+            // 67: nobody came up the front path (and Nana Pearl's pointy hat answers "who"'s last idea), so the hint leads to
+            // the side passage. Pip north of it facing west; the radio's first press: the breeze leaves her and she
+            // glances left, toward the passage (0.55 s in: peering).
+            Director.Do(LanternAction.Talk(LanternWitness.Nana));
+            yield return CloseTalk();
             Assert.AreEqual(LanternObjective.SidePassage, LanternHints.ObjectiveFor(Director.Lantern));
             var passage = LanternHints.AreaFor(LanternObjective.SidePassage).Centre;
             var pipAt = new Vector3(passage.X, 0.1f, passage.Z + 6f);

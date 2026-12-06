@@ -108,8 +108,9 @@ namespace SpookyStreet.Tests.Visual
             var notebook = Director.Notebook;
 
             // 45: "Who hung the lantern?" with two stickers placed and the shared tray (found stickers + "?" outlines).
+            // (The prints wait until after 47: "Which way did they come?" still misses its side clue there.)
             yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp), A(LanternActionKind.LookAtScrap),
-                Talk(LanternWitness.Nana), Talk(LanternWitness.Vale), A(LanternActionKind.LookAtPrints));
+                Talk(LanternWitness.Nana), Talk(LanternWitness.Vale));
             yield return OpenOn(N.QuestionWho);
             Place(N.WindowGirl, N.StarLantern);
             yield return Wait(0.4f);
@@ -143,9 +144,11 @@ namespace SpookyStreet.Tests.Visual
             Assert.IsNotNull(notebook.PlaceBadge, "47_deduction_musing: the place badge should show");
             yield return Shot("47_deduction_musing");
 
-            // 48: the right set: the comic from the child's stickers, after it has played and holds.
+            // 48: the right set: the comic from the child's stickers, after it has played and holds (Pip has found the
+            // small prints in the side passage meanwhile).
             notebook.Close();
             yield return Wait(0.3f);
+            yield return Do(A(LanternActionKind.LookAtPrints));
             yield return OpenOn(N.QuestionWho);
             Place(N.SmallPrints, N.WindowGirl, N.StarLantern);
             until = Time.time + 4f;

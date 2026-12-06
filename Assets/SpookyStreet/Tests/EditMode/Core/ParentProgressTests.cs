@@ -184,5 +184,39 @@ namespace SpookyStreet.Tests.Core
                 }
             }
         }
+
+        // ------------------------------------------------------------------------------- case 01 "Lantern" (played)
+
+        private static ParentProgressPage BuildLantern(LanternState state, LanternAnswers answers = null, StreetState street = null) =>
+            ParentProgress.Build(state, answers ?? LanternAnswers.Empty, street, null, null, Now);
+
+        [Test]
+        public void TheLanternCaseShowsOnlyTheSolvedQuestionsComicAndThePlacesAndFriendsMet()
+        {
+            Assert.AreEqual(ParentCaseStatus.NotStarted, BuildLantern(LanternState.Empty).CaseStatus);
+            Assert.AreEqual(SpookyStreet.Core.Localization.LocalizationKeys.Lantern.CaseName, BuildLantern(LanternState.Empty).CaseNameKey);
+
+            var play = new LanternPlay();
+            play.Do(LanternActionKind.Intro);
+            play.Do(LanternActionKind.LookAtLantern);
+            play.Do(LanternActionKind.LookUp);
+            play.Talk(LanternWitness.Vale);
+            play.Do(LanternActionKind.LookAtGate);
+            var way = new[] { LanternNotebook.ValeWatch, LanternNotebook.SideGate };
+            play.Solve(LanternNotebook.QuestionWay, way);
+            var answers = LanternAnswers.Empty.With(LanternNotebook.QuestionWay, way);
+            var page = BuildLantern(play.State, answers);
+            Assert.AreEqual(ParentCaseStatus.InProgress, page.CaseStatus);
+            Assert.AreEqual(1, page.Solved.Count, "one question solved: its comic");
+            Assert.AreEqual(LanternNotebook.QuestionWay, page.Solved[0].QuestionId);
+            CollectionAssert.AreEquivalent(way, page.Solved[0].ComicStickers);
+            CollectionAssert.AreEqual(new[] { ParentProgress.PlaceLane }, page.Places.Select(p => p.Id).ToArray());
+            CollectionAssert.AreEqual(new[] { "friend.vale" }, page.Friends.Select(f => f.Id).ToArray());
+
+            var stamped = BuildLantern(LanternPlay.Canonical().State);
+            Assert.AreEqual(ParentCaseStatus.Solved, stamped.CaseStatus);
+            CollectionAssert.Contains(stamped.Places.Select(p => p.Id).ToArray(), ParentProgress.PlaceHouse);
+            CollectionAssert.IsSubsetOf(new[] { "friend.june", "friend.kit" }, stamped.Friends.Select(f => f.Id).ToArray());
+        }
     }
 }

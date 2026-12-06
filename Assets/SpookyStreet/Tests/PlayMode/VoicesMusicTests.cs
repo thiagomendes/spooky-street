@@ -306,19 +306,26 @@ namespace SpookyStreet.Tests.PlayMode
             float until = Time.unscaledTime + 5f;
             while (!Director.Dialogue.IsOpen && !Director.Cutscenes.Playing && Time.unscaledTime < until) yield return null;
             Assert.AreEqual(0, Plays(VoiceMusicEvents.MusicCaseClosed), "not over the reveal");
-            for (int guard = 0; guard < 8 && (Director.Dialogue.IsOpen || Director.Cutscenes.Playing); guard++)
+            // Her reveal lines, then the reveal and the ending (skipped), until the screen is free for a few frames.
+            float freeUntil = Time.unscaledTime + 60f;
+            int free = 0;
+            while (free < 6 && Time.unscaledTime < freeUntil)
             {
+                bool busy = Director.Dialogue.IsOpen || Director.Cutscenes.Playing || Director.Cutscenes.RevealPending ||
+                            Director.RevealLinesWaiting || Director.ModalOpen;
+                free = busy ? 0 : free + 1;
                 if (Director.Cutscenes.Playing)
                 {
                     Director.Cutscenes.Player.SkipNow();
                 }
-                else
+                else if (Director.Dialogue.IsOpen)
                 {
                     Director.Dialogue.Skip();
                 }
 
                 yield return Frames(2);
             }
+
 
             // The child opens the notebook: the Case closed card, and the sting with it.
             Director.OpenNotebook();

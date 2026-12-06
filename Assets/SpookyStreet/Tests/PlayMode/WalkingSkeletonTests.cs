@@ -208,7 +208,7 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsNotNull(title);
             StringAssert.StartsWith("[", title.text);
             Localizer.TogglePseudo();
-            Assert.AreEqual("Three Knocks on Lantern Lane", title.text);
+            Assert.AreEqual("The Lantern on Pip's Porch", title.text);
         }
 
         /// <summary>

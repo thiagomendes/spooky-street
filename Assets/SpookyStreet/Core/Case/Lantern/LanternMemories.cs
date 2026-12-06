@@ -15,6 +15,9 @@ namespace SpookyStreet.Core.Case
         /// <summary>Every memory starts this far from its place and drifts in to <see cref="NearDistance"/>.</summary>
         public const float FarDistance = 3.2f;
 
+        /// <summary>The star lantern hangs this far under the hook arm's hang point (the world package's set).</summary>
+        public const float StarHangDrop = 0.25f;
+
         public const float NearDistance = 2.4f;
 
         /// <summary>The lens stands this high over the place it looks at (a child's look, a little from above).</summary>
@@ -51,7 +54,8 @@ namespace SpookyStreet.Core.Case
             var window = new StagePoint(EnvironmentLayout.HouseX, 4.3f, EnvironmentLayout.HouseZ - 2f);
             var list = new List<StickerMemory>
             {
-                Toward(LanternNotebook.StarLantern, hook),
+                Toward(LanternNotebook.StarLantern, new StagePoint(hook.X - LanternArt.HangX,
+                    hook.Y + LanternArt.HangHeight - StarHangDrop, hook.Z)),
                 // From the porch rail up the lane, as the child looked up (a long lens on the round window).
                 new StickerMemory(LanternNotebook.WindowGirl, NoteOf(LanternNotebook.WindowGirl),
                     new CamPose(Rail(), window, 20f), new CamPose(Rail(), window, 16f), MemoryLook.None),

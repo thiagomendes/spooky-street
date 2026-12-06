@@ -177,8 +177,10 @@ namespace SpookyStreet.Tests.Visual
             yield return Shot("58_gate_swing");
             Release(brain);
 
-            // 59: Mr. Vale says nobody came up the front path, so the hint leads to the side passage. From the plaza side
-            // of Pip's house, tier 1: leaves ride a breeze toward it and a warm glow rises over it; nothing picks out a thing.
+            // 59: Mr. Vale says nobody came up the front path (and Nana Pearl saw a pointy hat, so "who" has a clue for
+            // each idea), so the hint leads to the side passage. From the plaza side of Pip's house, tier 1: leaves ride a
+            // breeze toward it and a warm glow rises over it; nothing picks out a thing.
+            Do(LanternAction.Talk(LanternWitness.Nana));
             Assert.AreEqual(LanternObjective.SidePassage, LanternHints.ObjectiveFor(director.Lantern));
             var yard = LanternHints.AreaFor(LanternObjective.SidePassage);
             var yardAt = new Vector3(yard.Centre.X, yard.Centre.Y, yard.Centre.Z);

@@ -28,6 +28,15 @@ namespace SpookyStreet.Core.Parent
             ComicStickers = comic;
         }
 
+        internal ParentSolvedQuestion(LanternQuestion question, IReadOnlyList<string> comic)
+        {
+            QuestionId = question.Id;
+            QuestionKey = question.QuestionKey;
+            AnswerKey = question.AnswerKey;
+            Pictures = question.MusingParts;
+            ComicStickers = comic;
+        }
+
         public string QuestionId { get; }
 
         public string QuestionKey { get; }
@@ -194,6 +203,86 @@ namespace SpookyStreet.Core.Parent
             page.PiecesTotal = CostumePieces.All.Count;
             page.Week = playtime.Week(localNow);
             return page;
+        }
+
+        private static readonly (Speaker Speaker, string Key, LanternFact Fact)[] LanternFriendTable =
+        {
+            (Speaker.Bea, CaseKeys.SpeakerBea, LanternFact.BeaSpoke),
+            (Speaker.Vale, CaseKeys.SpeakerVale, LanternFact.ValeSpoke),
+            (Speaker.June, CaseKeys.SpeakerJune, LanternFact.JuneMet),
+            (Speaker.Kit, CaseKeys.SpeakerKit, LanternFact.CaseStamped),
+        };
+
+        /// <summary>
+        /// The page for case 01 "Lantern" (the case the game plays): the same page, read from the lantern save. A comic
+        /// exists only for a question the child solved; the places are the lane (any progress) and the owl house's loft
+        /// (June met, or the round window's view); friends are the ones Pip has talked with.
+        /// </summary>
+        public static ParentProgressPage Build(LanternState state, LanternAnswers answers, StreetState street,
+            KeepsakeState keepsakes, PlaytimeLedger playtime, DateTime localNow)
+        {
+            state = state ?? LanternState.Empty;
+            street = street ?? StreetState.Empty;
+            keepsakes = keepsakes ?? KeepsakeState.Empty;
+            playtime = playtime ?? new PlaytimeLedger();
+
+            var page = new ParentProgressPage { CaseNameKey = Localization.LocalizationKeys.Lantern.CaseName };
+            bool solved = state.Stamped || street.HasSolved(LanternCase.CaseId);
+            page.CaseStatus = solved ? ParentCaseStatus.Solved
+                : state.Count > 0 ? ParentCaseStatus.InProgress : ParentCaseStatus.NotStarted;
+            page.CaseStatusKey = page.CaseStatus == ParentCaseStatus.Solved ? Keys.CaseSolved
+                : page.CaseStatus == ParentCaseStatus.InProgress ? Keys.CaseInProgress : Keys.CaseNotStarted;
+
+            var notebook = LanternNotebook.Build(state, answers ?? LanternAnswers.Empty);
+            var solvedQuestions = new List<ParentSolvedQuestion>();
+            foreach (var question in notebook.Questions)
+            {
+                if (question.Solved && question.AnswerStickers != null)
+                {
+                    solvedQuestions.Add(new ParentSolvedQuestion(question.Definition, question.AnswerStickers));
+                }
+            }
+
+            page.Solved = solvedQuestions;
+
+            var places = new List<ParentChip>();
+            if (state.Count > 0)
+            {
+                places.Add(new ParentChip(PlaceLane, Keys.PlaceLane, "pg.lamp"));
+            }
+
+            if (state.Has(LanternFact.JuneMet) || state.Has(LanternFact.ViewExamined))
+            {
+                places.Add(new ParentChip(PlaceHouse, Keys.PlaceHouse, "pg.house_cut"));
+            }
+
+            page.Places = places;
+
+            var friends = new List<ParentChip>();
+            foreach (var row in LanternFriendTable)
+            {
+                if (state.Has(row.Fact))
+                {
+                    friends.Add(new ParentChip("friend." + row.Speaker.ToString().ToLowerInvariant(), row.Key,
+                        PortraitOf(row.Speaker)));
+                }
+            }
+
+            page.Friends = friends;
+            FillKeepsakesAndWeek(page, keepsakes, playtime, localNow);
+            return page;
+        }
+
+        private static void FillKeepsakesAndWeek(ParentProgressPage page, KeepsakeState keepsakes, PlaytimeLedger playtime,
+            DateTime localNow)
+        {
+            page.BatsFound = keepsakes.BatCount;
+            page.BatsTotal = KeepsakeRules.TotalBats;
+            page.PagesEarned = keepsakes.Pages.Count;
+            page.PagesTotal = SketchPages.All.Count;
+            page.PiecesEarned = keepsakes.EarnedPieces.Count;
+            page.PiecesTotal = CostumePieces.All.Count;
+            page.Week = playtime.Week(localNow);
         }
 
         private static bool AnyOf(CaseState state, CaseFact[] facts)

@@ -28,8 +28,9 @@ namespace SpookyStreet.Tests.PlayMode
                 case LanternStage.SmallPrints:
                     return new Vector3(EnvironmentLayout.SideGateX, 0.1f, p.z + 0.9f);
                 case LanternStage.LanternTable:
-                    LanternWorld.TryGetAnchor(LanternAnchors.Green, out var green);
-                    return new Vector3(green.X, 0.1f, green.Z);
+                    // At its lane side, where a child stands to fold (the Green's anchor is too far to reach it).
+                    return new Vector3(SpookyStreet.Core.LivingStreet.LivingStreetLayout.TableUseX, 0.1f,
+                        SpookyStreet.Core.LivingStreet.LivingStreetLayout.TableUseZ);
                 case LanternStage.JuneLookout:
                     return new Vector3(p.x - 1f, p.y + 0.05f, p.z);
                 case LanternStage.WindowView:

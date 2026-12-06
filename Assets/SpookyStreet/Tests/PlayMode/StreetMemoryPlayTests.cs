@@ -167,7 +167,10 @@ namespace SpookyStreet.Tests.PlayMode
             }
 
             Assert.IsTrue(director.Props.BadgeShown, where + ": Pip wears her detective badge");
-            Assert.IsFalse(LanternWorld.IsOffered(LanternStage.LanternTable, director.Lantern, false), where + ": the table is no clue");
+            var lantern = director.Lantern;
+            Assert.AreEqual(!lantern.Stamped || !lantern.Has(LanternFact.ScrapsExamined),
+                LanternWorld.IsOffered(LanternStage.LanternTable, lantern, false),
+                where + ": the table is a clue only while its star scraps are still to find (they stay findable after the stamp)");
         }
 
         private static void AssertStreetResting(string where)

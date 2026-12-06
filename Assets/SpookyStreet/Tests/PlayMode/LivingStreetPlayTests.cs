@@ -867,6 +867,19 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsNotNull(paper, "the porch lantern is the lantern art's bat (its paper child)");
             Assert.AreEqual(new PipLantern(LanternShape.Bat, LanternColour.Green), Stage.Set.ShownLantern.Value);
 
+            // Case 01's radio points at her porch until the child has looked at the star lantern and up at the round window
+            // (a crowd at her steps would point there, §3.4 rule 2); after that the groups may turn in.
+            Director.Do(LanternAction.Of(LanternActionKind.LookAtLantern));
+            Director.Do(LanternAction.Of(LanternActionKind.LookUp));
+            for (int guard = 0; guard < 20 && Director.Dialogue.IsOpen; guard++)
+            {
+                Director.Dialogue.Skip();
+                yield return null;
+            }
+
+            Director.Bench.End();
+            Assert.IsTrue(LanternWorld.PorchOpen(Director.Lantern), "the radio points away from her porch now");
+
             // Pip waits on her porch; a group comes through the heart and rings her bell.
             PlacePip(new Vector3(0f, 0.62f, -13.4f), new Vector3(0f, 0f, 0f));
             yield return Wait(0.3f);

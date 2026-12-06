@@ -81,6 +81,7 @@ namespace SpookyStreet.Case
         private CinemachineBlenderSettings _blends;
         private CinemachineCamera _treehouseCamera;
         private CinemachineCamera _doorCamera;
+        private Camera _output;
         private readonly System.Collections.Generic.Dictionary<ReplayPlace, ReplayStaging> _staging =
             new System.Collections.Generic.Dictionary<ReplayPlace, ReplayStaging>();
         private ReplayStaging _current;
@@ -166,8 +167,8 @@ namespace SpookyStreet.Case
         {
             if (place == ReplayPlace.FrontDoor)
             {
-                var seat = CaseStage.Find(CaseStage.PointBench).Position;
-                var benchEye = new Vector3(seat.X, CaseStage.BenchEyeHeight + 0.1f, seat.Z);
+                var shot = LanternShots.ValeMemory;
+                var benchEye = new Vector3(shot.Eye.X, shot.Eye.Y, shot.Eye.Z);
                 return new ReplayStaging(benchEye, FrontDoorCentre, null, FrontDoorCentre + Vector3.right * 0.2f);
             }
 
@@ -194,6 +195,7 @@ namespace SpookyStreet.Case
             go.transform.SetParent(parent, false);
             var view = go.AddComponent<MemoryReplayView>();
             view._input = input;
+            view._output = output;
             view._brain = output != null ? output.GetComponent<CinemachineBrain>() : null;
 
             view._treehouseCamera = MakeCamera(go.transform, TreehouseCameraName);
@@ -290,6 +292,7 @@ namespace SpookyStreet.Case
             _active.transform.SetPositionAndRotation(_current.Eye,
                 Quaternion.LookRotation(_current.LookAt - _current.Eye, Vector3.up));
             _active.gameObject.SetActive(true);
+            FitDoorLens();
             _route = _current.HasGhost ? _current.Route : null;
             _streakPath = _current.HasStreak ? _current.Streak : null;
             StreakShown = false;
@@ -348,6 +351,7 @@ namespace SpookyStreet.Case
                 return;
             }
 
+            FitDoorLens();
             float dt = Time.deltaTime;
             if (dt > 0f && Time.unscaledTime - _started > SkipGraceSeconds && SkipPressed())
             {
@@ -355,6 +359,20 @@ namespace SpookyStreet.Case
             }
 
             Step(dt);
+        }
+
+        /// <summary>The bench's memory holds its width on every screen (<see cref="LanternShots.ValeMemory"/>).</summary>
+        private void FitDoorLens()
+        {
+            if (_active == null || _active != _doorCamera)
+            {
+                return;
+            }
+
+            float aspect = _output != null && _output.aspect > 0f ? _output.aspect : LanternShots.NarrowestAspect;
+            var lens = _doorCamera.Lens;
+            lens.FieldOfView = LanternShots.ValeMemory.VerticalFov(aspect);
+            _doorCamera.Lens = lens;
         }
 
         private bool SkipPressed()

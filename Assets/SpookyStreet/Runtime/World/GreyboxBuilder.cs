@@ -256,7 +256,12 @@ namespace SpookyStreet.World
                 float gap = EnvironmentLayout.SouthGapHalfX;
                 float span = 22f - gap;
                 BoundaryBox("Hedge_South", new Vector3(-(gap + span * 0.5f), 0.7f, -17.5f), new Vector3(span, 1.4f, 1f));
-                BoundaryBox("Hedge_SouthEast", new Vector3(gap + span * 0.5f, 0.7f, -17.5f), new Vector3(span, 1.4f, 1f));
+                // Case 01 "Lantern": the side passage's gate opens the line east of the house (its posts and the short
+                // hedge modules either side block, LanternSet); the collider stops at the opening and goes on past it.
+                float open0 = EnvironmentLayout.SideGateX - EnvironmentLayout.SideGateOpening * 0.5f;
+                float open1 = EnvironmentLayout.SideGateX + EnvironmentLayout.SideGateOpening * 0.5f;
+                BoundaryBox("Hedge_SouthEast", new Vector3((gap + open0) * 0.5f, 0.7f, -17.5f), new Vector3(open0 - gap, 1.4f, 1f));
+                BoundaryBox("Hedge_SouthEastPassage", new Vector3((open1 + 22f) * 0.5f, 0.7f, -17.5f), new Vector3(22f - open1, 1.4f, 1f));
             }
             else
             {
