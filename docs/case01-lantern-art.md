@@ -37,8 +37,8 @@ heart's night light. The gameplay tiles use the play camera (3.8 m behind Pip, F
 | Window lamp card | `WindowLampCard` (Props) | 63 | `_window_tele.png`, `_window_close.png` | 4 in a close shot, tiny at 1x |
 | Side gate (shut / open, latch down / up) | `SideGate` (Yard) | 1,265 | `_gate_phone.png`, `_gate_states.png`, `_passage.png` | 4 |
 | Hedge module | `SidePassageHedge` (Yard) | 2,251 | `_gate_phone.png`, `_passage.png` | 4 |
-| Pumpkin bed | `PumpkinBed` (Yard) | 1,899 | `_passage.png`, `_measure.png` | 3.5 (dark) |
-| Pointy prints | `PointyPrints` (Yard) | 414 | `_measure.png` | 3.5 (dark) |
+| Pumpkin bed | `PumpkinBed` (Yard) | 1,899 | `_passage.png`, `_measure.png`; CI frame `134d` | 4 in the game's light, dark in the Blender moon |
+| Pointy prints | `PointyPrints` (Yard) | 414 | `_measure.png`; CI frame `134d` | 4 as pale marks at play distance; the pointy shape needs the close Measure shot |
 | Pip's boot print | `PipBootPrint` (Yard) | 218 | `_measure.png`, `_props.png` | 4 |
 
 Greyscale tiles in the overview (porch and gate) check that the star and the gate read by value, not only by hue.
@@ -116,4 +116,12 @@ tested them; WP4 owns the final placement.
 
 ## 5. CI
 
-Filled in after the validation run (below).
+- **Run 1** (commit `6c81757`, run 47634444598): green; Case01Art Core 9/9, import 9/9, capture 1/1. Frames 134, 134b,
+  134c, 134e, 134f and 134g looked at: the star reads on Pip's hook from the porch and the path; the string stays out of
+  the porch view and shows as small lights over the valance from the path; the gate stands open between the two hedge
+  modules with the bed seen through it; the round window shows the lamp and the hat; June's drawing, the star paper and
+  the badge read on the path. Frame 134d failed as a picture: the camera collided with the east yard's north fence
+  and closed in on Pip's head. The gate's open sign (-72 about forward) is confirmed by the import test.
+- **Run 2** (commit `46fb223`, run 47644432811): green; the same tests pass. Frame 134d now shows Pip in the east yard
+  with the bed against the house wall on her left. The trail reads as three small pale marks on the dark soil, the
+  boot print beside them. The pointy shape is for the close Measure shot. The other frames are unchanged.
