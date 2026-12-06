@@ -1,0 +1,269 @@
+{
+ "StarLantern": {
+  "triangles": 564,
+  "children": {
+   "PaperLanternStar_Glow": {
+    "triangles": 352,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Case01Props",
+  "px_per_m": 667
+ },
+ "OrangeScrap": {
+  "triangles": 326,
+  "children": {},
+  "atlas": "Case01Props",
+  "px_per_m": 833
+ },
+ "LanternTableStarScraps": {
+  "triangles": 579,
+  "children": {},
+  "atlas": "Case01Props",
+  "px_per_m": 667
+ },
+ "LanternString": {
+  "triangles": 4348,
+  "children": {
+   "PaperLanternString1_Glow": {
+    "triangles": 288,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "parent": "StringLantern1"
+   },
+   "PaperLanternString2_Glow": {
+    "triangles": 288,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "parent": "StringLantern2"
+   },
+   "PaperLanternString3_Glow": {
+    "triangles": 336,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "parent": "StringLantern3"
+   },
+   "PaperLanternString4_Glow": {
+    "triangles": 288,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "parent": "StringLantern4"
+   },
+   "PaperLanternString5_Glow": {
+    "triangles": 288,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "parent": "StringLantern5"
+   },
+   "StringLantern1": {
+    "triangles": 464,
+    "pivot": [
+     -1.68,
+     0.0,
+     -0.0108
+    ]
+   },
+   "StringLantern2": {
+    "triangles": 464,
+    "pivot": [
+     -0.84,
+     0.0,
+     -0.0252
+    ]
+   },
+   "StringLantern3": {
+    "triangles": 556,
+    "pivot": [
+     0.0,
+     0.0,
+     -0.03
+    ]
+   },
+   "StringLantern4": {
+    "triangles": 464,
+    "pivot": [
+     0.84,
+     0.0,
+     -0.0252
+    ]
+   },
+   "StringLantern5": {
+    "triangles": 464,
+    "pivot": [
+     1.68,
+     0.0,
+     -0.0108
+    ]
+   }
+  },
+  "atlas": "Case01Props",
+  "px_per_m": 445
+ },
+ "DetectiveBadge": {
+  "triangles": 972,
+  "children": {
+   "BadgeRibbon": {
+    "triangles": 32,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BadgeRim": {
+    "triangles": 320,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BadgeStar1": {
+    "triangles": 56,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BadgeStar2": {
+    "triangles": 56,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "BadgeStar3": {
+    "triangles": 56,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Case01Props",
+  "px_per_m": 1667
+ },
+ "JuneStarPaper": {
+  "triangles": 181,
+  "children": {},
+  "atlas": "Case01Props",
+  "px_per_m": 833
+ },
+ "JuneOldDrawing": {
+  "triangles": 240,
+  "children": {
+   "CrestSignDrawing_Glow": {
+    "triangles": 192,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Case01Props",
+  "px_per_m": 1389
+ },
+ "WindowLampCard": {
+  "triangles": 63,
+  "children": {
+   "PaperLanternWindowLamp_Glow": {
+    "triangles": 2,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "WindowHat": {
+    "triangles": 22,
+    "pivot": [
+     0.17,
+     -0.0835,
+     -0.27
+    ]
+   }
+  },
+  "atlas": "Case01Props",
+  "px_per_m": 139
+ },
+ "SideGate": {
+  "triangles": 1265,
+  "children": {
+   "SideGateLatch": {
+    "triangles": 104,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "parent": "SideGateLeaf"
+   },
+   "SideGateLatchUp": {
+    "triangles": 76,
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "parent": "SideGateLeaf"
+   },
+   "SideGateLeaf": {
+    "triangles": 678,
+    "pivot": [
+     0.488,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "atlas": "Case01Yard",
+  "px_per_m": 228
+ },
+ "SidePassageHedge": {
+  "triangles": 2251,
+  "children": {},
+  "atlas": "Case01Yard",
+  "px_per_m": 133
+ },
+ "PumpkinBed": {
+  "triangles": 1899,
+  "children": {},
+  "atlas": "Case01Yard",
+  "px_per_m": 247
+ },
+ "PointyPrints": {
+  "triangles": 414,
+  "children": {},
+  "atlas": "Case01Yard",
+  "px_per_m": 569
+ },
+ "PipBootPrint": {
+  "triangles": 218,
+  "children": {},
+  "atlas": "Case01Yard",
+  "px_per_m": 569
+ }
+}
