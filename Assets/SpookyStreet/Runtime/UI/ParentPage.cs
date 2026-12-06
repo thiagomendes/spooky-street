@@ -209,7 +209,7 @@ namespace SpookyStreet.UI
                     img.preserveAspect = true;
                 }
 
-                AccessibleName.Set(cell.gameObject, CaseNotebook.Sticker(stickers[p])?.TagKey);
+                AccessibleName.Set(cell.gameObject, LanternNotebook.Sticker(stickers[p])?.TagKey);
                 if (p < stickers.Count - 1)
                 {
                     var arrow = UiFactory.Sprite(cell, "Arrow", UiFactory.Baked(UiSpriteCatalog.IconArrow), Palette.HauntedPurple,

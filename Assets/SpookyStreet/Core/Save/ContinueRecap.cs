@@ -21,11 +21,17 @@ namespace SpookyStreet.Core.Save
 
         private ContinueRecap(string placeAnchor, CaseQuestion open, IReadOnlyList<string> stickers, int total,
             bool closed, int chapter)
+            : this(placeAnchor, open?.Id, open?.QuestionKey, stickers, total, closed, chapter)
+        {
+        }
+
+        private ContinueRecap(string placeAnchor, string openId, string openKey, IReadOnlyList<string> stickers, int total,
+            bool closed, int chapter)
         {
             PlaceAnchor = placeAnchor;
-            OpenQuestionId = open?.Id;
-            QuestionKey = open?.QuestionKey;
-            Chips = open != null ? QuestionChips(open.Id) : Array.Empty<string>();
+            OpenQuestionId = openId;
+            QuestionKey = openKey;
+            Chips = openId != null ? QuestionChips(openId) : Array.Empty<string>();
             Stickers = stickers;
             TotalStickers = total;
             CaseClosed = closed;
@@ -90,6 +96,35 @@ namespace SpookyStreet.Core.Save
                 stickers, total, closed, ChapterOf(state));
         }
 
+        /// <summary>
+        /// The recap of the lantern case (case 01, D36): where Pip was (a <see cref="LanternAnchors"/> ID, validated), the
+        /// first open question, the tray stickers found in order and the soft chapter (1 + solved questions).
+        /// </summary>
+        public static ContinueRecap Build(LanternState state, string anchorId)
+        {
+            if (state == null)
+            {
+                throw new ArgumentNullException(nameof(state));
+            }
+
+            bool closed = state.Stamped;
+            var stickers = new List<string>();
+            foreach (var sticker in LanternNotebook.Found(state))
+            {
+                stickers.Add(sticker.Id);
+            }
+
+            int solved = 0;
+            foreach (var question in LanternNotebook.Questions)
+            {
+                solved += question.IsSolved(state) ? 1 : 0;
+            }
+
+            var open = closed ? null : LanternNotebook.FirstOpen(state);
+            return new ContinueRecap(LanternAnchors.Resolve(anchorId), open?.Id, open?.QuestionKey, stickers,
+                LanternNotebook.Stickers.Count, closed, Math.Min(ChapterCount, 1 + solved));
+        }
+
         /// <summary>The soft chapter of <paramref name="state"/>: 1 + solved questions, capped at <see cref="ChapterCount"/>.</summary>
         public static int ChapterOf(CaseState state)
         {
@@ -114,6 +149,13 @@ namespace SpookyStreet.Core.Save
                     return new[] { "pg.june", "pg.question", "pg.house" };
                 case CaseNotebook.QuestionSource:
                     return new[] { "pg.knock3", "pg.question", "pg.house" };
+                // The lantern case: the lantern, the way to Pip's porch, Pip herself, each with a "?" (never the answer).
+                case LanternNotebook.QuestionWho:
+                    return new[] { "pg.star", "pg.question", "pg.porch" };
+                case LanternNotebook.QuestionWay:
+                    return new[] { "pg.pointer", "pg.question", "pg.porch" };
+                case LanternNotebook.QuestionWhy:
+                    return new[] { "pg.star", "pg.question", "pg.pip" };
                 default:
                     return new[] { "pg.knock_ring", "pg.question" };
             }

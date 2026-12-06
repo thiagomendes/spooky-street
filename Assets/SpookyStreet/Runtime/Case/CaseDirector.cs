@@ -15,6 +15,7 @@ using SpookyStreet.UI;
 using SpookyStreet.World;
 using UnityEngine;
 using UnityEngine.UI;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 using NoteKeys = SpookyStreet.Core.Localization.LocalizationKeys.Notebook;
 using SaveKeys = SpookyStreet.Core.Localization.LocalizationKeys.Save;
 using UiKeys = SpookyStreet.Core.Localization.LocalizationKeys.CaseUi;
@@ -22,13 +23,17 @@ using UiKeys = SpookyStreet.Core.Localization.LocalizationKeys.CaseUi;
 namespace SpookyStreet.Case
 {
     /// <summary>
-    /// Runs case 01 in the world (S002 wiring, exterior half). Owns the <see cref="CaseState"/>; every change goes
-    /// through <see cref="Perform"/>, which applies the pure reducer, autosaves when facts were gained, stages the
-    /// world's reaction (knocks, bench view, witnesses talking) and plays the step's lines: captions in the
-    /// <see cref="CaptionStrip"/>, everything else on the <see cref="DialogueView"/> card.
-    /// On boot it loads the save and rebuilds the world from <see cref="CaseWorldView"/> before any control is
-    /// enabled (spec §7); Continue places Pip at the saved safe anchor. Pause freezes captions, the knock beat, the
-    /// bench view and dialogue input; opening the notebook or a conversation suspends gameplay input and hides the HUD.
+    /// Runs case 01 "The Lantern on Pip's Porch" in the world (D36). Owns the <see cref="LanternState"/>; every change
+    /// goes through <see cref="Do"/>, which applies the pure reducer, autosaves when facts were gained, stages the
+    /// world's reaction (the hat at the round window, the bench and window shots, June's way down, the lantern
+    /// string) and plays the step's lines: captions in the <see cref="CaptionStrip"/>, everything else on the
+    /// <see cref="DialogueView"/> card. Nana Pearl answers through the street's own doorbell (never a knock).
+    /// On boot it retires a knocks save, loads the lantern save and rebuilds the world from its facts before any
+    /// control is enabled (spec §7); Continue places Pip at the saved safe anchor. Pause freezes captions, the shots
+    /// and dialogue input; opening the notebook or a conversation suspends gameplay input and hides the HUD.
+    /// <para>The knocks members (<see cref="State"/>, <see cref="Answers"/>, <see cref="View"/>, <see cref="Stepped"/>)
+    /// stay as an inert surface for the cutscene package until it moves to the lantern case: the knocks case never
+    /// runs, so they never change.</para>
     /// </summary>
     public sealed partial class CaseDirector : MonoBehaviour
     {
@@ -44,23 +49,17 @@ namespace SpookyStreet.Case
         private GameUi _ui;
         private Camera _camera;
         private CanvasGroup _hudGroup;
-        private CaseSaveStore _store;
-        private HintSession _hints;
+        private LanternSaveStore _store;
+        private LanternHintSession _hints;
         private Witness _talking;
         private bool _modal;
         private int _reenableFrame = -1;
         private float _cooldown;
         private bool _continuing;
-        private float _walkedAtStart;
-        private bool _onPorch;
-        private bool _inAtticEntry;
-        private bool _inFoyer;
+        private bool _newMystery;
         private bool _juneWalkPending;
-        private bool _finaleLines;
-        private float _finaleHold = -1f;
-        private float _nookPeek = -1f;
-        private float _finaleIntro = -1f;
-        private IReadOnlyList<ScriptLine> _finaleIntroLines;
+        private bool _shotHeld;
+        private IReadOnlyList<ScriptLine> _revealAfterNotebook;
         private readonly List<Renderer> _hiddenPip = new List<Renderer>();
         private int _baseObstacles;
         private int _indoorObstacles;
@@ -85,22 +84,32 @@ namespace SpookyStreet.Case
         public const float TeleportCutDistance = 6f;
         private CaseWorldView _view = CaseWorldView.From(CaseState.Empty);
 
-        public CaseState State { get; private set; } = CaseState.Empty;
+        /// <summary>The lantern case's facts (the one source of truth; saved).</summary>
+        public LanternState Lantern { get; private set; } = LanternState.Empty;
 
         /// <summary>The child's own right sticker sets per solved question (saved beside the facts; D26).</summary>
-        public CaseAnswers Answers { get; private set; } = CaseAnswers.Empty;
+        public LanternAnswers LanternAnswers { get; private set; } = LanternAnswers.Empty;
+
+        /// <summary>Knocks surface for the cutscene package: always empty (the knocks case is retired, D36).</summary>
+        public CaseState State => CaseState.Empty;
+
+        /// <summary>Knocks surface for the cutscene package: always empty.</summary>
+        public CaseAnswers Answers => CaseAnswers.Empty;
 
         /// <summary>What the boot load found.</summary>
-        public CaseResume Resume { get; private set; }
+        public LanternResume Resume { get; private set; }
+
+        /// <summary>A knocks save was retired and the lantern case has not started: Continue offers the new mystery (§11).</summary>
+        public bool NewMysteryWaiting => _newMystery;
 
         /// <summary>A case save exists on disk (Continue is offered on the title).</summary>
         public bool HasSave { get; private set; }
 
         /// <summary>The last safe anchor written or restored.</summary>
-        public string AnchorId { get; private set; } = CaseAnchors.Start;
+        public string AnchorId { get; private set; } = LanternAnchors.Start;
 
         /// <summary>The last step applied (tests and debugging).</summary>
-        public CaseStep LastStep { get; private set; }
+        public LanternStep LastStep { get; private set; }
 
         public string SaveDirectory { get; private set; }
 
@@ -112,7 +121,9 @@ namespace SpookyStreet.Case
         public InteractionPrompt Prompt { get; private set; }
         public Button NotebookButton { get; private set; }
         public BenchView Bench { get; private set; }
-        public KnockBeat Knocks { get; private set; }
+
+        /// <summary>The lantern case's props: the star lantern, the window card, the side passage, the string, the badge.</summary>
+        public LanternSet Props { get; private set; }
 
         /// <summary>The interior half's set: route and interior models, colliders, interior on or off, door (null without models).</summary>
         public OwlHouseStage House { get; private set; }
@@ -147,7 +158,7 @@ namespace SpookyStreet.Case
         /// <summary>The witness in the current conversation (null otherwise).</summary>
         public Witness Talking => _talking;
 
-        /// <summary>The world view the stage shows (derived from the facts).</summary>
+        /// <summary>The knocks world view with the street's memories laid over it (the booth show, D42; cutscene package).</summary>
         public CaseWorldView View => _view;
 
         /// <summary>True while the finale's framing holds (lines, then a beat before the notebook).</summary>
@@ -165,8 +176,21 @@ namespace SpookyStreet.Case
         /// <summary>True while a conversation or the notebook is open.</summary>
         public bool ModalOpen => _modal;
 
-        /// <summary>Raised after every applied step.</summary>
-        public event Action<CaseStep> Stepped;
+        /// <summary>Raised after every applied lantern step.</summary>
+        public event Action<LanternStep> LanternStepped;
+
+        /// <summary>Knocks surface for the cutscene package: never raised (the knocks case never runs).</summary>
+        public event Action<CaseStep> Stepped
+        {
+            add { }
+            remove { }
+        }
+
+        /// <summary>
+        /// The reveal's stage (§5, the cutscene package): given a stamping step, returns true when it plays the reveal
+        /// itself. Null or false: June's reveal lines play on the dialogue card (after the notebook for a notebook stamp).
+        /// </summary>
+        public Func<LanternStep, bool> PlayReveal { get; set; }
 
         /// <summary>
         /// Points saves at a fresh temporary folder (PlayMode and visual tests; call before loading the scene). A new
@@ -197,20 +221,20 @@ namespace SpookyStreet.Case
             _pip = game.Pip;
             _ui = game.Ui;
             _camera = game.CameraRig.OutputCamera;
-            _hints = new HintSession { MoveAt = HintMoveAt };
+            _hints = new LanternHintSession { MoveAt = HintMoveAt };
 
             BuildUi();
             int sightMask = Physics.DefaultRaycastLayers & ~(1 << _pip.gameObject.layer);
             bool models = game.Environment != null && game.Environment.UsesModels;
-            Targets = new CaseUseTargets(models ? CaseStage.AllPoints : CaseStage.ExteriorPoints, Interact, sightMask)
+            // Without the owl house models there is no loft: only the outdoor targets exist.
+            var points = models ? LanternWorld.Points : LanternWorld.Points.Where(p => !p.Inside).ToList();
+            Targets = new CaseUseTargets(points, Interact, sightMask)
             {
                 Filter = IsOffered,
-                VerbFor = point => IsBoothKnock(point) ? SpookyStreet.Core.Localization.LocalizationKeys.Verbs.Knock : null,
+                VerbFor = point => LanternWorld.VerbKey(point.Id, Lantern),
             };
             _pip.UseTargets = Targets;
             Bench = BenchView.Create(transform, _pip, game.Controls, _camera);
-            var anchors = game.Environment != null ? game.Environment.Anchors : default;
-            Knocks = KnockBeat.Create(transform, game.Materials, anchors.AtticLight, models);
             if (models)
             {
                 House = OwlHouseStage.Create(transform, game.Environment, game.Materials);
@@ -241,6 +265,12 @@ namespace SpookyStreet.Case
             Keepsakes.CanCollect = () => _flow.State == GameState.Playing && !_modal && !(Cutscenes != null && Cutscenes.Playing);
             BuildKeepsakePlay(game);
             BuildLivingStreet(game);
+            BuildBoothKnock();
+            var hook = LanternStage.StarLanternSpot;
+            Vector3? hang = Living != null && Living.Set != null && Living.Set.PorchLantern != null
+                ? Living.Set.PorchLantern.position
+                : new Vector3(hook.X, hook.Y, hook.Z);
+            Props = LanternSet.Create(transform, game.Materials, _pip.transform, hang);
             Recap = ContinueRecapView.Create(_ui);
             LoadSave();
             Nonverbal = NonverbalLayer.Create(this, game);
@@ -259,12 +289,12 @@ namespace SpookyStreet.Case
             Dialogue.CanAdvance = () => _flow.State == GameState.Playing;
             Dialogue.Finished += OnDialogueFinished;
             Notebook = NotebookView.Create(root);
-            Notebook.State = () => State;
-            Notebook.Answers = () => Answers;
+            Notebook.State = () => Lantern;
+            Notebook.Answers = () => LanternAnswers;
             Notebook.Solve = SolveQuestion;
             Notebook.RequestHint = RequestHint;
             Notebook.ReplayRequested = ConfirmReplay;
-            Notebook.Closed += () => SetModal(false);
+            Notebook.Closed += OnNotebookClosed;
             Notebook.Keepsakes = () => Keepsakes != null ? Keepsakes.State : null;
             Notebook.KeepsakePages = _keepsakePages;
             var safe = UiFactory.Stretch(UiFactory.Rect(root, "CaptionSafeArea"));
@@ -311,7 +341,13 @@ namespace SpookyStreet.Case
         private void LoadSave()
         {
             SaveDirectory = SaveDirectoryOverride ?? Application.persistentDataPath;
-            _store = new CaseSaveStore(new DiskSaveFileSystem(), SaveDirectory);
+            var fs = new DiskSaveFileSystem();
+            // §11: a knocks save from before the lantern case is set aside first (once), so neither the case, the street
+            // nor the cutscenes ever read it; the title then offers the new mystery.
+            TryStore(() => KnocksCaseRetirement.Run(fs, SaveDirectory));
+            _newMystery = false;
+            TryStore(() => _newMystery = KnocksCaseRetirement.NewMysteryWaiting(fs, SaveDirectory));
+            _store = new LanternSaveStore(fs, SaveDirectory);
             try
             {
                 Resume = _store.Load();
@@ -323,11 +359,11 @@ namespace SpookyStreet.Case
             }
 
             HasSave = Resume != null && Resume.CanContinue;
-            State = HasSave ? Resume.State : CaseState.Empty;
-            Answers = HasSave ? Resume.Answers : CaseAnswers.Empty;
-            AnchorId = HasSave ? Resume.AnchorId : CaseAnchors.Start;
+            Lantern = HasSave ? Resume.State : LanternState.Empty;
+            LanternAnswers = HasSave ? Resume.Answers : LanternAnswers.Empty;
+            AnchorId = HasSave ? LanternAnchors.Resolve(Resume.AnchorId) : LanternAnchors.Start;
             // The street beside the case save (D29); a stamped save without a street file teaches it now.
-            Street.Load(SaveDirectory, State);
+            Street.Load(SaveDirectory, Lantern);
             Keepsakes.Load(SaveDirectory);
             Living?.Load(SaveDirectory);
             RefreshKeepsakes();
@@ -336,7 +372,8 @@ namespace SpookyStreet.Case
             RefreshTitle();
             if (Debug.isDebugBuild)
             {
-                Debug.Log($"[CaseDirector] Save {Resume?.Status} in {SaveDirectory}: {State}, anchor {AnchorId}");
+                Debug.Log($"[CaseDirector] Save {Resume?.Status} in {SaveDirectory}: {Lantern}, anchor {AnchorId}" +
+                          (_newMystery ? ", a new mystery is waiting" : string.Empty));
             }
 
             if (Resume != null && Resume.NoticeBodyKey != null)
@@ -360,19 +397,22 @@ namespace SpookyStreet.Case
             RefreshTitle();
         }
 
-        /// <summary>Continue and its picture recap (only with a case in progress or closed), New game's style.</summary>
+        /// <summary>
+        /// Continue and its picture recap (only with a case in progress or closed, or the new mystery's card after a
+        /// retired knocks save), New game's style.
+        /// </summary>
         private void RefreshTitle()
         {
-            bool canContinue = HasSave && State.Count > 0;
-            _ui.SetHasSave(canContinue);
-            RefreshContinueDetail(canContinue);
-            Recap?.Show(canContinue ? ContinueRecap.Build(State, AnchorId) : null);
+            bool inProgress = HasSave && Lantern.Count > 0;
+            _ui.SetHasSave(inProgress || _newMystery);
+            RefreshContinueDetail(inProgress);
+            Recap?.Show(inProgress ? ContinueRecap.Build(Lantern, AnchorId) : null);
         }
 
-        /// <summary>The case's world view with what the street remembers laid over it (D29).</summary>
+        /// <summary>The knocks world view with what the street remembers laid over it (the booth, D29, D42).</summary>
         private CaseWorldView ComposeView()
         {
-            var view = CaseWorldView.From(State);
+            var view = CaseWorldView.From(CaseState.Empty);
             return Street != null ? Street.Compose(view) : view;
         }
 
@@ -381,13 +421,14 @@ namespace SpookyStreet.Case
         {
             var tracker = _pip.GetComponent<SafeGroundTracker>();
             Vector3 safe = tracker != null && tracker.HasAnchor ? tracker.Anchor : _pip.transform.position;
-            string anchor = CaseStage.NearestAnchor(safe.x, safe.y, safe.z);
+            string anchor = LanternWorld.NearestAnchor(safe.x, safe.y, safe.z);
             bool written = false;
-            TryStore(() => written = _store.Save(State, anchor, Answers));
+            TryStore(() => written = _store.Save(Lantern, anchor, LanternAnswers));
             if (written)
             {
                 AnchorId = anchor;
                 HasSave = true;
+                _newMystery = false;
             }
 
             return written;
@@ -406,86 +447,96 @@ namespace SpookyStreet.Case
             }
         }
 
+        /// <summary>The street remembers the lantern case (its stamp is in the street's file and not resting in a replay).</summary>
+        private bool StreetRemembersCase => Street != null && Street.Live.Remembers(LanternCase.CaseId);
+
         /// <summary>Rebuilds every staged prop from facts (resume, new game, replay).</summary>
         private void ApplyWorld()
         {
-            Street?.Rebuild(State);
+            Street?.Rebuild(Lantern);
             var view = ComposeView();
             _view = view;
-            Knocks.SetHeard(view.PaperBatFallen);
             _juneWalkPending = false;
-            _finaleLines = false;
-            _finaleHold = -1f;
-            _finaleIntro = -1f;
-            _finaleIntroLines = null;
-            _nookPeek = -1f;
+            _shotHeld = false;
+            _revealAfterNotebook = null;
             Cutaway.End(false);
             Finale.End();
             Travel?.Cancel();
             Travel?.ResetTracker();
             if (House != null)
             {
+                // The lantern case never opens the owl house's front door: the loft is reached by the treehouse way.
                 House.SetDoor(view.FrontDoor == DoorState.Open);
                 House.NookWallHidden = false;
             }
 
             if (Workshop != null)
             {
+                // Only the street's memories move the workshop now: the owl show stays after the stamp (D42).
                 Workshop.SetState(view.ServicePanelOpen, view.ArmLinked, view.Owl == OwlState.Bowing);
-                Workshop.WindEnabled = view.PaperBatFallen;
+                Workshop.WindEnabled = view.Owl == OwlState.Bowing;
             }
 
-            Cast?.Apply(view);
-            if (Workshop != null && view.Owl == OwlState.Bowing)
-            {
-                // The street's owl keeps bowing with the wind once a case has woken it (D29).
-                Workshop.WindEnabled = true;
-            }
+            Cast?.ApplyLantern(Lantern);
+            Props?.Apply(Lantern, StreetRemembersCase);
         }
 
-        /// <summary>Whether a Use target exists in the world right now (June's mark, the panel, the latch...).</summary>
-        private bool IsOffered(InteractionPoint point)
+        /// <summary>Whether a lantern target exists in the world right now (June's spots, the table until the stamp...).</summary>
+        private bool IsOffered(LanternPoint point)
         {
             Vector3 pip = _pip.transform.position;
             bool inside = CaseRouteLayout.Inside(pip.x, pip.z);
-            if (IsBoothKnock(point))
+            if (Cast != null && Cast.JuneWalking &&
+                (point.Id == LanternStage.JuneLookout || point.Id == LanternWorld.JunePorch))
             {
-                // After case 01 the owl-booth spot is the booth's shutter to knock on (the clue's Use is done).
-                return !inside;
+                // June is on her way down: she answers once she has reached her mark.
+                return false;
             }
 
-            return CaseStage.IsOffered(point, _view, inside, Cast != null && Cast.JuneWalking);
+            return LanternWorld.IsOffered(point.Id, Lantern, inside);
         }
 
         /// <summary>
-        /// The owl-booth spot once the street remembers case 01 (the show clock runs): Use knocks on the shutter (three
-        /// knocks, the owl bows, S004). Before the stamp and while a replay rests the memories it stays the clue.
+        /// After the stamp the owl booth's shutter is a free-world target again (S004, D42): Use knocks three times and the
+        /// owl bows. It is never a clue of the lantern case.
         /// </summary>
-        private bool IsBoothKnock(InteractionPoint point) =>
-            point != null && point.Id == CaseStage.PointOwlBooth && Street != null && Street.ShowClock.Running;
+        private void BuildBoothKnock()
+        {
+            var booth = CaseStage.AllPoints.First(p => p.Id == CaseStage.PointOwlBooth);
+            var at = new Vector3(booth.Position.X, booth.Position.Y, booth.Position.Z);
+            BoothKnock = new ExtraUseTarget
+            {
+                VerbKey = SpookyStreet.Core.Localization.LocalizationKeys.Verbs.Knock,
+                Marker = at + Vector3.up * 1.1f,
+                Offered = feet =>
+                {
+                    float dx = feet.x - at.x, dz = feet.z - at.z;
+                    return _flow.State == GameState.Playing && Street != null && Street.ShowClock.Running &&
+                           !CaseRouteLayout.Inside(feet.x, feet.z) && dx * dx + dz * dz <= booth.Reach * booth.Reach;
+                },
+                Interact = () => Street.KnockShutter(Workshop),
+            };
+            Targets.AddExtra(BoothKnock);
+        }
+
+        /// <summary>The owl booth's shutter (after the stamp; tests).</summary>
+        public ExtraUseTarget BoothKnock { get; private set; }
 
         /// <summary>Use on <paramref name="point"/>, as the Use button does on the selected target (tests).</summary>
-        public void Use(InteractionPoint point) => Interact(point);
+        public void Use(LanternPoint point) => Interact(point);
 
-        private void Interact(InteractionPoint point)
+        private void Interact(LanternPoint point)
         {
-            if (IsBoothKnock(point))
-            {
-                Street.KnockShutter(Workshop);
-                return;
-            }
-
-            Perform(point.Action);
+            Do(LanternWorld.ActionFor(point.Id, Lantern));
         }
 
         private void ResetCase()
         {
-            State = CaseState.Empty;
-            Answers = CaseAnswers.Empty;
+            Lantern = LanternState.Empty;
+            LanternAnswers = LanternAnswers.Empty;
             Notebook.Session.Reset();
-            AnchorId = CaseAnchors.Start;
-            _hints = new HintSession { MoveAt = HintMoveAt };
-            _askAfterDialogue = false;
+            AnchorId = LanternAnchors.Start;
+            _hints = new LanternHintSession { MoveAt = HintMoveAt };
             CloseModals();
             Captions.Clear();
             Bench.End();
@@ -497,17 +548,17 @@ namespace SpookyStreet.Case
         /// <summary>The radio (HUD disc or notebook): the next hint for the current objective (returns its key).</summary>
         public string RequestHint()
         {
-            var tier = _hints.NextTier(State);
-            string key = _hints.Request(State);
-            Nonverbal?.OnHintGiven(tier, State);
+            var tier = _hints.NextTier(Lantern);
+            string key = _hints.Request(Lantern);
+            Nonverbal?.OnHintGiven(tier, Lantern);
             return key;
         }
 
         /// <summary>The tier the radio gives next.</summary>
-        public HintTier NextHintTier => _hints.NextTier(State);
+        public HintTier NextHintTier => _hints.NextTier(Lantern);
 
         /// <summary>The move that blocks Pip where she stands (tier 3 exists only then, D26 §6), or None.</summary>
-        public HintMove HintMoveAt(CaseObjective objective)
+        public HintMove HintMoveAt(LanternObjective objective)
         {
             var p = _pip.transform.position;
             return HintMoves.For(objective, p.x, p.y, p.z);
@@ -517,6 +568,16 @@ namespace SpookyStreet.Case
 
         private void OnContinue()
         {
+            if (_newMystery && !(HasSave && Lantern.Count > 0))
+            {
+                // "A new mystery is waiting": Continue starts the lantern case on Pip's porch (§11).
+                TryStore(() => _store.StartFresh());
+                ResetCase();
+                _continuing = false;
+                _flow.StartNewGame();
+                return;
+            }
+
             _continuing = true;
             _flow.StartNewGame();
             // S004: the first load after the stamp plays "the street remembers" before control (once per save).
@@ -525,7 +586,7 @@ namespace SpookyStreet.Case
 
         private void OnNewGame()
         {
-            if (State.Count > 0 || !Keepsakes.State.IsEmpty || (Living != null && !Living.State.IsEmpty))
+            if (Lantern.Count > 0 || !Keepsakes.State.IsEmpty || (Living != null && !Living.State.IsEmpty))
             {
                 Notice.Show(null, UiKeys.NewGameConfirm, UiKeys.NewGameConfirmYes, StartNewGameConfirmed,
                     UiKeys.NewGameConfirmNo, null);
@@ -538,7 +599,7 @@ namespace SpookyStreet.Case
         /// <summary>A confirmed New game starts Pip over as the new kid: the street forgets (D29), keepsakes go (decision 4).</summary>
         private void StartNewGameConfirmed()
         {
-            Street?.OnNewGame(CaseState.Empty);
+            Street?.OnNewGame(LanternState.Empty);
             Keepsakes?.OnNewGame();
             Living?.OnNewGame();
             _keepsakePages.Reset();
@@ -567,7 +628,7 @@ namespace SpookyStreet.Case
                 // GameBootstrap has already placed Pip on the arrival porch; Continue moves Pip to the saved anchor.
                 if (_continuing)
                 {
-                    var point = CaseStage.RestorePoint(AnchorId, State, out string resolved);
+                    var point = LanternWorld.RestorePoint(AnchorId, out string resolved);
                     AnchorId = resolved;
                     _pip.Teleport(new Vector3(point.X, point.Y, point.Z));
                     _continuing = false;
@@ -576,8 +637,6 @@ namespace SpookyStreet.Case
                 // A resume in the interior starts there, with the camera already in the room.
                 CutCamera();
                 Travel?.ResetTracker();
-                _walkedAtStart = _pip.DistanceWalked;
-                _onPorch = CaseStage.OnArrivalPorch(_pip.transform.position.x, _pip.transform.position.z);
                 _cooldown = InteractCooldown;
             }
 
@@ -604,19 +663,17 @@ namespace SpookyStreet.Case
             Captions.Clear();
             Bench.End();
             Finale.End();
-            _finaleLines = false;
-            _finaleHold = -1f;
-            _finaleIntro = -1f;
-            _finaleIntroLines = null;
+            _shotHeld = false;
+            _revealAfterNotebook = null;
         }
 
         /// <summary>The character Pip is talking to, or the one the Use prompt offers to talk to (kept in the camera's view).</summary>
         private Vector3? FocusPoint()
         {
             var witness = _talking;
-            if (witness == null && Targets.HasTarget && Targets.Current != null && Targets.Current.Action.Kind == CaseActionKind.Talk)
+            if (witness == null && Targets.HasTarget && Targets.Current != null && Targets.Current.IsTalk)
             {
-                witness = WitnessFor(Targets.Current.Action.Speaker);
+                witness = WitnessFor(LanternWorld.SpeakerOf(LanternWorld.ActionFor(Targets.Current.Id, Lantern).Witness));
             }
 
             return witness != null && witness.gameObject.activeInHierarchy ? witness.transform.position : (Vector3?)null;
@@ -639,6 +696,7 @@ namespace SpookyStreet.Case
             float yaw = _pip.transform.eulerAngles.y;
             bool inside = CaseRouteLayout.Inside(pip.x, pip.z);
             rig.ObstacleLayers = inside ? _indoorObstacles : _baseObstacles;
+            Bench?.End();
             House?.Tick(pip, pip);
             HideSkyIndoors(pip, pip);
             rig.Orbit.Snap(yaw);
@@ -672,63 +730,25 @@ namespace SpookyStreet.Case
                 var rig = _game.CameraRig;
                 rig.ObstacleLayers = inside ? _indoorObstacles : _baseObstacles;
                 Framing.Tick(pip, House.DoorOpen, FocusPoint(), dt);
-                if (_nookPeek >= 0f && dt > 0f)
-                {
-                    _nookPeek -= dt;
-                    if (_nookPeek < 0f && !Cutaway.Active)
-                    {
-                        House.NookWallHidden = false;
-                    }
-                }
             }
 
-            if (_finaleIntro >= 0f && dt > 0f)
-            {
-                _finaleIntro -= dt;
-                if (_finaleIntro < 0f)
-                {
-                    var lines = _finaleIntroLines;
-                    _finaleIntroLines = null;
-                    if (lines != null && lines.Count > 0)
-                    {
-                        PlayLines(CaseAction.Of(CaseActionKind.ArriveAtPorch), lines);
-                    }
-                    else
-                    {
-                        SetModal(false);
-                        _finaleLines = false;
-                        _finaleHold = FinaleView.HoldAfterLines;
-                    }
-                }
-            }
-
-            if (_finaleHold >= 0f && dt > 0f && !_modal)
-            {
-                _finaleHold -= dt;
-                if (_finaleHold < 0f)
-                {
-                    Finale.End();
-                    OpenNotebook();
-                }
-            }
         }
 
         // ----------------------------------------------------------------------------------------------- the case
 
         /// <summary>
-        /// Applies <paramref name="action"/> to the case: the one way the world changes it. Autosaves on gained facts,
-        /// stages the reaction and plays the lines. Returns the step.
+        /// Applies <paramref name="action"/> to the lantern case: the one way the world changes it. Autosaves on gained
+        /// facts, stages the reaction and plays the lines. Returns the step.
         /// </summary>
-        public CaseStep Perform(CaseAction action)
+        public LanternStep Do(LanternAction action)
         {
-            var step = State.Apply(action);
-            State = step.State;
-            _view = ComposeView();
+            var step = Lantern.Apply(action);
+            Lantern = step.State;
             LastStep = step;
-            if (action.Kind == CaseActionKind.Solve && step.Outcome == CaseOutcome.Progressed)
+            if (action.Kind == LanternActionKind.Solve && step.Outcome == LanternOutcome.Progressed)
             {
-                // The comic is drawn from the child's own set: keep it with the solved fact (case save schema 2).
-                Answers = Answers.With(action.Question, action.Stickers);
+                // The comic is drawn from the child's own set: keep it with the solved fact.
+                LanternAnswers = LanternAnswers.With(action.Question, action.Stickers);
             }
 
             if (GainedNotebookNews(step))
@@ -743,179 +763,176 @@ namespace SpookyStreet.Case
 
             if (step.StampedCase)
             {
-                // "Case closed": the street remembers (its lamp and Bea's sticker at once, the rest on the next load).
-                Street?.Observe(State);
+                // "Case closed": the street remembers (the badge, the string's big lantern, the groups at Pip's porch).
+                Street?.Observe(Lantern);
             }
 
+            Props?.Apply(Lantern, StreetRemembersCase);
             Stage(action, step);
-            if (step.ClosedCase && _finaleIntro >= 0f)
+            var lines = ToScript(step.Lines, out var nameKeys);
+            if (action.Kind == LanternActionKind.Talk && Street != null)
             {
-                // The reopening first plays without the card; its lines follow (TickStage).
-                _finaleIntroLines = step.Lines;
-            }
-            else
-            {
-                // A friend who remembers case 01 greets Pip with a changed line (S003a; rests during a replay).
-                var lines = action.Kind == CaseActionKind.Talk && Street != null
-                    ? Street.Retell(action.Speaker, step.Lines)
-                    : step.Lines;
-                if (action.Kind == CaseActionKind.Talk)
+                // A friend who remembers an earlier case greets Pip with a changed line (S003a; rests during a replay).
+                var retold = Street.Retell(LanternWorld.SpeakerOf(action.Witness), lines);
+                if (!ReferenceEquals(retold, lines))
                 {
-                    // A friend notices a keepsake piece Pip wears, once ever (S004 A2).
-                    lines = WithCostumeRemark(action.Speaker, lines);
+                    lines = retold;
+                    nameKeys = null;
                 }
-
-                PlayLines(action, lines);
             }
-            Stepped?.Invoke(step);
+
+            if (action.Kind == LanternActionKind.Talk && nameKeys == null)
+            {
+                // A friend notices a keepsake piece Pip wears, once ever (S004 A2).
+                lines = WithCostumeRemark(LanternWorld.SpeakerOf(action.Witness), lines);
+            }
+
+            PlayLines(action, lines, nameKeys);
+            if (step.StampedCase)
+            {
+                StageReveal(step);
+            }
+
+            LanternStepped?.Invoke(step);
             return step;
         }
 
-        private void Stage(CaseAction action, CaseStep step)
+        /// <summary>Lantern lines as dialogue lines, with the name tab each needs (June unnamed before her reveal, Nana Pearl).</summary>
+        private static IReadOnlyList<ScriptLine> ToScript(IReadOnlyList<LanternLine> lines, out List<string> nameKeys)
         {
-            switch (action.Kind)
+            var script = new List<ScriptLine>(lines.Count);
+            nameKeys = null;
+            for (int i = 0; i < lines.Count; i++)
             {
-                case CaseActionKind.HearKnocks:
-                    if (step.Gained.Count > 0)
+                var line = lines[i];
+                script.Add(new ScriptLine(LanternWorld.IsCaption(line) ? Speaker.Caption : LanternWorld.SpeakerOf(line.Voice), line.Key));
+                string name = LanternWorld.NameKeyOverride(line);
+                if (name != null)
+                {
+                    nameKeys ??= new List<string>(new string[lines.Count]);
+                }
+
+                if (nameKeys != null)
+                {
+                    while (nameKeys.Count < i)
                     {
-                        Knocks.Play();
+                        nameKeys.Add(null);
                     }
 
-                    break;
-                case CaseActionKind.SitOnBench:
-                    Bench.Begin();
-                    break;
-                case CaseActionKind.Talk:
-                    if (action.Speaker == Speaker.June && step.Gained.Contains(CaseFact.FoundJune))
+                    if (nameKeys.Count == i)
                     {
-                        // She walks down to her mark once her lines are done.
+                        nameKeys.Add(name);
+                    }
+                    else
+                    {
+                        nameKeys[i] = name;
+                    }
+                }
+            }
+
+            return script;
+        }
+
+        /// <summary>The eye of the "Look up" shot: Pip's eye at the porch rail.</summary>
+        public static Vector3 LookUpEye => new Vector3(LanternStage.WindowLookSpot.X, 1.65f, LanternStage.WindowLookSpot.Z);
+
+        /// <summary>The loft's view out of the round window: just outside the glass, down the lane to Pip's porch hook.</summary>
+        public static Vector3 WindowViewEye => LanternSet.RoundWindow + new Vector3(0f, 0.15f, -0.7f);
+
+        public const string LookUpShot = "look_up";
+        public const string WindowViewShot = "window_view";
+
+        private void Stage(LanternAction action, LanternStep step)
+        {
+            _shotHeld = false;
+            switch (action.Kind)
+            {
+                case LanternActionKind.SitOnBench:
+                    Bench.Begin();
+                    _shotHeld = true;
+                    break;
+                case LanternActionKind.LookUp:
+                    // A telephoto look up the lane: the pointy hat ducks at the round window, every time (§8).
+                    Bench.Begin(LookUpShot, LookUpEye, LanternSet.RoundWindow, 16f, BenchView.HoldSeconds + 1.5f);
+                    Props?.DuckHat();
+                    _shotHeld = true;
+                    break;
+                case LanternActionKind.LookOutWindow:
+                    var hook = LanternStage.StarLanternSpot;
+                    Bench.Begin(WindowViewShot, WindowViewEye, new Vector3(hook.X, hook.Y, hook.Z), 24f, BenchView.HoldSeconds + 1.5f);
+                    _shotHeld = true;
+                    break;
+                case LanternActionKind.Talk:
+                    if (action.Witness == LanternWitness.June && step.Gains(LanternFact.JuneMet) && !step.State.Stamped)
+                    {
+                        // She follows Pip down once her lines are done, and waits by Pip's porch (§8).
                         _juneWalkPending = true;
                     }
 
-                    foreach (var line in step.Lines)
-                    {
-                        // "So, detective, what happened here?": the notebook opens on the open question after the line.
-                        _askAfterDialogue |= line.Key == SpookyStreet.Core.Localization.LocalizationKeys.CaseLines.KitAsk;
-                    }
-
                     break;
-                case CaseActionKind.LiftLatch:
-                    if (step.Gained.Contains(CaseFact.FrontOpen))
-                    {
-                        House?.OpenDoor();
-                    }
-
-                    break;
-                case CaseActionKind.ExamineGrille:
-                case CaseActionKind.ExamineOwlPanel:
-                    // Through the grille the follower visibly lifts three times; seeing it opens the service panel.
-                    if (Workshop != null)
-                    {
-                        Workshop.OpenPanel();
-                        if (!Workshop.Playing)
-                        {
-                            Workshop.PlayCycle();
-                        }
-
-                        PeekIntoNook(MechanismMotion.CycleSeconds + 0.4f);
-                    }
-
-                    break;
-                case CaseActionKind.LinkArm:
-                    if (step.Gained.Contains(CaseFact.LinkedArm))
-                    {
-                        Workshop?.LinkArm();
-                        PeekIntoNook(1.2f);
-                    }
-
-                    break;
-                case CaseActionKind.TurnCrank:
-                    StageCrank(step);
-                    break;
-                case CaseActionKind.ArriveAtPorch:
-                    if (step.ClosedCase)
-                    {
-                        StartFinale();
-                    }
-
-                    break;
-            }
-
-            if (step.Gained.Contains(CaseFact.HeardKnocks) && Workshop != null)
-            {
-                Workshop.WindEnabled = true;
             }
         }
 
-        private void StageCrank(CaseStep step)
+        /// <summary>
+        /// The stamp's payoff (§5): the cutscene package plays the reveal when it can; otherwise June's lines play on the
+        /// dialogue card, after the notebook closes when the child stamped the case there.
+        /// </summary>
+        private void StageReveal(LanternStep step)
         {
-            if (Workshop == null)
+            if (PlayReveal != null && PlayReveal(step))
             {
                 return;
             }
 
-            if (step.Outcome == CaseOutcome.CrankGap)
+            var lines = ToScript(LanternReducer.RevealLines, out _);
+            if (step.Reveal == RevealStage.Notebook && Notebook.IsOpen)
             {
-                // One tap and a visible gap where the arm should connect; no fact.
-                Workshop.PlayGap();
-                PeekIntoNook(MechanismMotion.GapCycleSeconds + 0.6f);
+                _revealAfterNotebook = lines;
                 return;
             }
 
-            Workshop.PlayCycle();
-            if (step.Gained.Contains(CaseFact.TestedOwl))
+            _revealAfterNotebook = lines;
+            if (!Dialogue.IsOpen)
             {
-                Workshop.SetBowing();
-            }
-
-            if (step.PlayCutaway)
-            {
-                PlayCutaway();
-            }
-            else
-            {
-                PeekIntoNook(MechanismMotion.CycleSeconds + 0.4f);
+                PlayRevealLines();
             }
         }
 
-        /// <summary>Hides the workshop's near wall for a moment so the mechanism reads from where Pip stands.</summary>
-        private void PeekIntoNook(float seconds)
+        private void PlayRevealLines()
         {
-            if (House == null)
+            var lines = _revealAfterNotebook;
+            _revealAfterNotebook = null;
+            if (lines == null || lines.Count == 0)
             {
                 return;
             }
 
-            House.NookWallHidden = true;
-            _nookPeek = Mathf.Max(_nookPeek, seconds);
+            Cast?.ApplyLantern(Lantern);
+            PlayLines(LanternAction.Talk(LanternWitness.June), lines, null);
         }
 
-        /// <summary>The crank cutaway's eye and look-at (house v3 §3.4, interior builder (0.30, 4.90, 2.10) → (2.90, 4.50, 1.50)).</summary>
-        public static Vector3 CutawayEye => new Vector3(0.3f, 2.1f, CaseRouteLayout.InteriorFrontZ + 4.9f);
+        private bool _gateCreaking;
 
-        public static Vector3 CutawayLookAt => new Vector3(2.9f, 1.5f, CaseRouteLayout.InteriorFrontZ + 4.5f);
-
-        /// <summary>The 4 s skippable cutaway: cam, taps and linkage in the nook, the owl bowing in the inset.</summary>
-        private void PlayCutaway()
+        /// <summary>
+        /// The lantern case's sound attraction: near the side gate it swings in the breeze and its creak is captioned
+        /// once per approach, with the caption's cue pointing at the gate (§7). A place to look, never an answer.
+        /// </summary>
+        private void TickAttractions(Vector3 pip)
         {
-            if (House == null || Workshop == null)
+            bool creaks = !_modal && LanternWorld.GateCreaks(Lantern, pip.x, pip.z);
+            if (Props != null)
             {
-                return;
+                Props.GateBreeze = creaks;
             }
 
-            // House v3 §3.4: from the hall, over the partition into the nook with its near wall hidden.
-            Vector3 eye = CutawayEye;
-            Vector3 mechanism = CutawayLookAt;
-            // The inset still looks at the rooftop owl on the street: the interior is a separate place (D24.1).
-            Vector3 owl = Workshop.Owl != null ? ModelKit.RendererBounds(Workshop.Owl.gameObject).center
-                : new Vector3(0f, 7f, CaseRouteLayout.FrontZ);
-            Vector3 owlEye = owl + new Vector3(1.8f, -0.6f, -4.2f);
-            House.NookWallHidden = true;
-            _nookPeek = -1f;
-            Bench.End();
-            SetModal(true);
-            SetPipHidden(true);
-            Cutaway.Play(eye, mechanism, owlEye, owl, OnCutawayEnded);
+            if (creaks && !_gateCreaking)
+            {
+                var gate = LanternStage.SideGateSpot;
+                var at = new Vector3(gate.X, 0.8f, gate.Z);
+                Captions.ShowKey(LanternKeys.CaptionGateCreak, () => at);
+            }
+
+            _gateCreaking = creaks;
         }
 
         private void SetPipHidden(bool hidden)
@@ -945,51 +962,35 @@ namespace SpookyStreet.Case
             _hiddenPip.Clear();
         }
 
-        private void OnCutawayEnded()
+        private void OnNotebookClosed()
         {
-            SetPipHidden(false);
-            if (House != null)
-            {
-                House.NookWallHidden = false;
-            }
-
             SetModal(false);
+            if (_revealAfterNotebook != null)
+            {
+                PlayRevealLines();
+            }
         }
 
-        /// <summary>The reopening (spec §3 Resolve): Kit at her booth, June beside her, the owl bowing, the arrival view.</summary>
-        private void StartFinale()
-        {
-            // The reopening starts clean: no caption from an earlier beat carries over into the finale shot.
-            Captions.Clear();
-            Cutaway.End();
-            Cast?.StageReopening();
-            Workshop?.PlayCycle();
-            Bench.End();
-            Finale.Begin();
-            _finaleLines = true;
-            _finaleHold = -1f;
-            _finaleIntro = FinaleView.IntroSeconds;
-            SetModal(true);
-        }
-
-        private void PlayLines(CaseAction action, IReadOnlyList<ScriptLine> lines)
+        /// <summary>
+        /// Plays a step's lines: captions (the voice <see cref="LanternVoice.Caption"/>, given no name key) in the strip,
+        /// the rest on the dialogue card with their name tabs. Nana Pearl speaks as a caption speaker with her own name.
+        /// </summary>
+        private void PlayLines(LanternAction action, IReadOnlyList<ScriptLine> lines, IReadOnlyList<string> nameKeys)
         {
             var spoken = new List<ScriptLine>(lines.Count);
-            foreach (var line in lines)
+            var spokenNames = new List<string>(lines.Count);
+            for (int i = 0; i < lines.Count; i++)
             {
-                if (CaseSpeakers.IsCaption(line.Speaker))
+                var line = lines[i];
+                string name = nameKeys != null && i < nameKeys.Count ? nameKeys[i] : null;
+                if (line.Speaker == Speaker.Caption && name == null)
                 {
-                    // Only a sound from somewhere (the knocks, the hum) gets a direction cue; what Pip sees does not.
-                    // Captions describe what Pip perceives where she is (D26): indoors the knocks come up through the
-                    // floor from the workshop, never "from the blue house" off to one side.
-                    Vector3 at = _pip.transform.position;
-                    bool indoors = CaptionPerception.Indoors(at.x, at.z);
-                    string key = CaptionPerception.KeyFor(line.Key, indoors);
-                    Captions.ShowKey(key, CaptionDirection.IsDirectionalSound(key) ? SourceOf(action, indoors) : null);
+                    Captions.ShowKey(line.Key, null);
                 }
                 else
                 {
                     spoken.Add(line);
+                    spokenNames.Add(name);
                 }
             }
 
@@ -998,44 +999,24 @@ namespace SpookyStreet.Case
                 return;
             }
 
-            _talking = action.Kind == CaseActionKind.Talk ? WitnessFor(action.Speaker) : null;
+            _talking = action.Kind == LanternActionKind.Talk ? WitnessFor(LanternWorld.SpeakerOf(action.Witness)) : null;
             if (_talking != null)
             {
                 _talking.Conversing = true;
                 FacePip(_talking.transform.position);
             }
 
-            Bench.End();
+            if (!_shotHeld)
+            {
+                Bench.End();
+            }
+
+            _shotHeld = false;
             SetModal(true);
             Captions.Raised = true;
+            bool overrides = nameKeys != null;
+            Dialogue.NameKeyAt = overrides ? i => i >= 0 && i < spokenNames.Count ? spokenNames[i] : null : (Func<int, string>)null;
             Dialogue.Play(spoken);
-        }
-
-        /// <summary>World position a caption's direction cue points at (the attic window for the knocks on the street,
-        /// the workshop under the floor for the knocks heard indoors).</summary>
-        private Func<Vector3?> SourceOf(CaseAction action, bool indoors)
-        {
-            if (action.Kind == CaseActionKind.HearKnocks && !indoors && _game.Environment != null)
-            {
-                Vector3 attic = _game.Environment.Anchors.AtticWindow;
-                return () => attic;
-            }
-
-            var workshop = new Vector3(CaseRouteLayout.MechanismX + 0.5f, 0.9f, CaseRouteLayout.MechanismZ);
-            switch (action.Kind)
-            {
-                case CaseActionKind.HearKnocks:
-                case CaseActionKind.EnterFoyer:
-                case CaseActionKind.ExamineGrille:
-                case CaseActionKind.ExamineOwlPanel:
-                case CaseActionKind.LinkArm:
-                    return () => workshop;
-                case CaseActionKind.TurnCrank:
-                    var owl = Workshop != null ? Workshop.Owl : null;
-                    return () => owl != null ? owl.position : workshop;
-                default:
-                    return null;
-            }
         }
 
         /// <summary>The witness or cast member who speaks as <paramref name="speaker"/> (null for Pip and captions).</summary>
@@ -1080,27 +1061,18 @@ namespace SpookyStreet.Case
                 _talking = null;
             }
 
+            Dialogue.NameKeyAt = null;
             SetModal(false);
             if (_juneWalkPending)
             {
                 _juneWalkPending = false;
-                Cast?.WalkJuneToFoyer();
+                Cast?.WalkJuneDownToPorch();
             }
 
-            if (_askAfterDialogue)
+            if (_revealAfterNotebook != null && !Notebook.IsOpen)
             {
-                _askAfterDialogue = false;
-                if (!_finaleLines)
-                {
-                    OpenNotebook();
-                }
-            }
-
-            if (_finaleLines)
-            {
-                // The reopening lines are done: hold the restored view a beat, then the notebook's final card.
-                _finaleLines = false;
-                _finaleHold = FinaleView.HoldAfterLines;
+                // A stamp by talking to June: her reveal follows her lines.
+                PlayRevealLines();
             }
         }
 
@@ -1150,30 +1122,29 @@ namespace SpookyStreet.Case
         public const float NotebookDiscWobbleSeconds = 0.9f;
 
         private float _discWobble;
-        private bool _askAfterDialogue;
 
         /// <summary>The disc wobbled for this step: a new sticker or a newly raised question.</summary>
-        private static bool GainedNotebookNews(CaseStep step)
+        private static bool GainedNotebookNews(LanternStep step)
         {
             foreach (var fact in step.Gained)
             {
-                if (CaseNotebook.StickerFor(fact) != null)
+                if (LanternNotebook.StickerFor(fact) != null)
                 {
                     return true;
                 }
             }
 
-            return CaseNotebook.Raised(step.State).Count > CaseNotebook.Raised(step.Before).Count;
+            return LanternNotebook.Raised(step.State).Count > LanternNotebook.Raised(step.Before).Count;
         }
 
         /// <summary>
         /// The notebook's right set (D26): the reducer checks it again and records the solved fact; the set is saved
         /// with it. Returns the step (null when nothing was recorded).
         /// </summary>
-        public CaseStep SolveQuestion(string questionId, IReadOnlyList<string> stickers)
+        public LanternStep SolveQuestion(string questionId, IReadOnlyList<string> stickers)
         {
-            var step = Perform(CaseAction.Solve(questionId, stickers));
-            return step.Outcome == CaseOutcome.Progressed ? step : null;
+            var step = Do(LanternAction.Solve(questionId, stickers));
+            return step.Outcome == LanternOutcome.Progressed ? step : null;
         }
 
         public void OpenNotebook()
@@ -1185,15 +1156,7 @@ namespace SpookyStreet.Case
 
             Bench.End();
             SetModal(true);
-            if (State.Has(CaseFact.CaseClosed) && !State.Has(CaseFact.CaseStamped))
-            {
-                // After the show, Kit's "So, detective?": the notebook opens on the first open question.
-                Notebook.OpenOnFirstOpenQuestion();
-            }
-            else
-            {
-                Notebook.Open();
-            }
+            Notebook.Open();
         }
 
         private void ConfirmReplay()
@@ -1210,13 +1173,11 @@ namespace SpookyStreet.Case
             RefreshKeepsakes();
             HasSave = true;
             ResetCase();
-            CaseStage.TryGetAnchor(CaseAnchors.ArrivalPorch, out var porch);
+            LanternWorld.TryGetAnchor(LanternAnchors.Porch, out var porch);
             _pip.Teleport(new Vector3(porch.X, porch.Y, porch.Z));
             _pip.transform.rotation = Quaternion.identity;
             CutCamera();
             Travel?.ResetTracker();
-            _walkedAtStart = _pip.DistanceWalked;
-            _onPorch = true;
         }
 
         // ------------------------------------------------------------------------------------------------ modal
@@ -1259,9 +1220,6 @@ namespace SpookyStreet.Case
             }
 
             SetModal(false);
-            Vector3 pip = _pip.transform.position;
-            _walkedAtStart = _pip.DistanceWalked;
-            _onPorch = CaseStage.OnArrivalPorch(pip.x, pip.z);
         }
 
         /// <summary>Hides Pip while a cutscene frames the world without Pip (the reveal).</summary>
@@ -1307,7 +1265,7 @@ namespace SpookyStreet.Case
             if (_game.Sky != null)
             {
                 // A cutscene frames the world from its own lens, wherever Pip stands.
-                if (Cutscenes != null && Cutscenes.Playing)
+                if ((Cutscenes != null && Cutscenes.Playing) || (Bench != null && Bench.Active))
                 {
                     pip = lens;
                 }
@@ -1427,42 +1385,16 @@ namespace SpookyStreet.Case
                 pip = _pip.transform.position;
             }
 
-            if (!_modal && !crossing)
+            if (!_modal && !crossing && !Lantern.Has(LanternFact.LanternGift) && (Cutscenes == null || !Cutscenes.Playing))
             {
-                if (CaseStage.ShouldHearKnocks(State, _pip.DistanceWalked - _walkedAtStart, pip.z))
-                {
-                    Perform(CaseAction.Of(CaseActionKind.HearKnocks));
-                }
-
-                if (House != null)
-                {
-                    bool attic = CaseStage.InAtticEntry(pip.x, pip.y, pip.z);
-                    if (attic && !_inAtticEntry)
-                    {
-                        Perform(CaseAction.Of(CaseActionKind.EnterAttic));
-                    }
-
-                    _inAtticEntry = attic;
-                    bool foyer = CaseStage.InFoyer(pip.x, pip.y, pip.z);
-                    if (foyer && !_inFoyer)
-                    {
-                        Perform(CaseAction.Of(CaseActionKind.EnterFoyer));
-                    }
-
-                    _inFoyer = foyer;
-                }
-
-                bool onPorch = CaseStage.OnArrivalPorch(pip.x, pip.z);
-                if (onPorch && !_onPorch)
-                {
-                    Perform(CaseAction.Of(CaseActionKind.ArriveAtPorch));
-                }
-
-                _onPorch = onPorch;
+                // The intro has ended: Pip comes out and the star lantern glows on her hook (§5).
+                Do(LanternAction.Of(LanternActionKind.Intro));
             }
 
+            TickAttractions(pip);
+
             Targets.Suspended = _modal || _cooldown > 0f || crossing;
-            Targets.Tick(pip, _camera.transform.forward);
+            Targets.Tick(pip, Bench.Active ? Bench.CameraTransform.forward : _camera.transform.forward);
             Prompt.Track(_camera, Targets.CurrentMarker, Targets.CurrentIcon);
         }
     }

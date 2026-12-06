@@ -187,6 +187,9 @@ namespace SpookyStreet.Case
         /// <summary>The model <paramref name="id"/> moves (null when it has none or the model is missing).</summary>
         public Transform Model(string id) => _slots.TryGetValue(id, out var slot) && slot.Pose != null ? slot.Pose.Target : null;
 
+        private static readonly CaseState KnocksRested =
+            CaseState.FromFacts((CaseFact[])System.Enum.GetValues(typeof(CaseFact)));
+
         private void LateUpdate()
         {
             var flow = _game.Flow;
@@ -194,7 +197,9 @@ namespace SpookyStreet.Case
             float dt = Time.deltaTime;
             _clock += dt;
             var pip = _game.Pip.transform.position;
-            var state = _director.State;
+            // The knocks case is retired (D36): its props are no clues now, so none of their attractions plays (as if
+            // every one were found). The lantern case's own attractions live on its props (LanternSet, GateCreaks).
+            var state = KnocksRested;
             bool reduced = AmbientMotion.ReducedMotion;
             float motion = ClueAttractions.MotionScale(reduced);
             var cam = Camera.main;

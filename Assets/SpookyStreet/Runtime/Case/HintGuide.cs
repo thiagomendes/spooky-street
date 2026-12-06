@@ -52,7 +52,7 @@ namespace SpookyStreet.Case
         public BatTrailSchedule Schedule { get; } = TrailSchedule();
 
         /// <summary>The objective the trail leads toward (null when idle).</summary>
-        public CaseObjective? Objective { get; private set; }
+        public LanternObjective? Objective { get; private set; }
 
         public bool Active => Objective.HasValue && Schedule.IsActive(Time.time);
 
@@ -89,7 +89,7 @@ namespace SpookyStreet.Case
         public System.Func<System.Collections.Generic.IReadOnlyList<Witness>> Lookers { get; set; }
 
         /// <summary>The objective the breeze points toward (null when idle).</summary>
-        public CaseObjective? BreezeObjective { get; private set; }
+        public LanternObjective? BreezeObjective { get; private set; }
 
         public bool BreezeActive => BreezeObjective.HasValue;
 
@@ -119,10 +119,10 @@ namespace SpookyStreet.Case
         public string PipGlance { get; private set; }
 
         /// <summary>A tier-1 radio press (or the Helper): the breeze and the glow over the objective's area. False in free roam.</summary>
-        public bool StartBreeze(CaseObjective objective)
+        public bool StartBreeze(LanternObjective objective)
         {
             Vector3 pip = _pip != null ? _pip.position : Vector3.zero;
-            if (!HintPresentation.TryArea(objective, pip.x, pip.z, DoorOpen != null && DoorOpen(), out var area))
+            if (!HintPresentation.TryArea(objective, pip.x, pip.z, out var area))
             {
                 StopBreeze();
                 return false;
@@ -357,10 +357,10 @@ namespace SpookyStreet.Case
         }
 
         /// <summary>A tier-2 radio press: (re)starts the trail toward <paramref name="objective"/>'s area.</summary>
-        public bool StartTrail(CaseObjective objective)
+        public bool StartTrail(LanternObjective objective)
         {
             Vector3 pip = _pip != null ? _pip.position : Vector3.zero;
-            if (!HintPresentation.TryArea(objective, pip.x, pip.z, DoorOpen != null && DoorOpen(), out var area))
+            if (!HintPresentation.TryArea(objective, pip.x, pip.z, out var area))
             {
                 Stop();
                 return false;

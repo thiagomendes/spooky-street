@@ -36,8 +36,8 @@ namespace SpookyStreet.Case
         private CanvasGroup _hud;
         private bool _hudHidden;
         private float _stall;
-        private CaseObjective? _autoShownFor;
-        private CaseObjective _objective;
+        private LanternObjective? _autoShownFor;
+        private LanternObjective _objective;
         private Image[] _radioPips;
 
         public NonverbalSettings Settings { get; private set; }
@@ -119,9 +119,9 @@ namespace SpookyStreet.Case
             Guide.Lookers = Lookers;
             BuildSettingsGear();
             ApplySettings();
-            director.Stepped += OnStepped;
+            director.LanternStepped += OnStepped;
             _flow.StateChanged += OnStateChanged;
-            _objective = CaseHints.ObjectiveFor(director.State);
+            _objective = LanternHints.ObjectiveFor(director.Lantern);
         }
 
         private static T Try<T>(Func<T> read, T fallback)
@@ -376,19 +376,19 @@ namespace SpookyStreet.Case
         }
 
         /// <summary>The director tells the layer a hint of <paramref name="tier"/> was just given (HUD radio or notebook).</summary>
-        public void OnHintGiven(HintTier tier, CaseState state)
+        public void OnHintGiven(HintTier tier, LanternState state)
         {
-            var objective = CaseHints.ObjectiveFor(state);
+            var objective = LanternHints.ObjectiveFor(state);
             var move = tier == HintTier.Action ? _director.HintMoveAt(objective) : HintMove.None;
             var shown = tier == HintTier.Action && move == HintMove.None ? HintTier.Location : tier;
             ShowHint(HintPresentation.For(HintTrigger.RadioPress, tier, Settings, 0f, move), objective, move);
-            ShowHintBadge(shown, CaseHints.HintFor(objective, tier, state, move));
+            ShowHintBadge(shown, LanternHints.HintFor(objective, tier, move));
             _stall = 0f;
             RefreshPips();
         }
 
         /// <summary>Plays a hint's pictures (D26 §6: areas and moves only); every other hint picture stops.</summary>
-        private void ShowHint(HintVisuals visuals, CaseObjective objective, HintMove move)
+        private void ShowHint(HintVisuals visuals, LanternObjective objective, HintMove move)
         {
             if (visuals.BatTrail)
             {
@@ -494,7 +494,7 @@ namespace SpookyStreet.Case
         }
 
         /// <summary>The tier-3 move demonstration where Pip stands (never Use, D26 §6).</summary>
-        private void PlayDemo(CaseObjective objective, HintMove move)
+        private void PlayDemo(LanternObjective objective, HintMove move)
         {
             Vector3 pip = _game.Pip.transform.position;
             var spot = HintMoves.SpotFor(objective, pip.x, pip.y, pip.z);
@@ -566,19 +566,15 @@ namespace SpookyStreet.Case
             }
         }
 
-        private void OnStepped(CaseStep step)
+        private void OnStepped(LanternStep step)
         {
-            Try(() =>
-            {
-                _progress.Observe(step.State);
-                return true;
-            }, false);
+            // The lantern case has no witness replays yet: the replay progress store keeps the knocks case's seen set.
             if (step.Gained.Count > 0)
             {
                 _stall = 0f;
             }
 
-            var objective = CaseHints.ObjectiveFor(step.State);
+            var objective = LanternHints.ObjectiveFor(step.State);
             if (objective != _objective)
             {
                 // The objective is met: the trail stops and the radio starts again from the first tier.
@@ -603,7 +599,7 @@ namespace SpookyStreet.Case
             RestoreHud();
             StopHintPictures();
             _director.Notebook.ResetStickers();
-            _objective = CaseHints.ObjectiveFor(_director.State);
+            _objective = LanternHints.ObjectiveFor(_director.Lantern);
             _autoShownFor = null;
             _stall = 0f;
             RefreshPips();
@@ -650,13 +646,13 @@ namespace SpookyStreet.Case
             // Helper (opt-in, off by default): after a long stall it may offer the tier-1 nudge by itself, once per
             // objective; never the trail, a demo or the musing (D26 §6). With the Helper off nothing shows unasked.
             _stall += Time.deltaTime;
-            var objective = CaseHints.ObjectiveFor(_director.State);
+            var objective = LanternHints.ObjectiveFor(_director.Lantern);
             var visuals = HintPresentation.For(HintTrigger.HelperStall, HintTier.Observation, Settings, _stall);
             if (visuals.Any && _autoShownFor != objective)
             {
                 _autoShownFor = objective;
                 _stall = 0f;
-                string key = CaseHints.HintFor(objective, HintTier.Observation, _director.State);
+                string key = LanternHints.HintFor(objective, HintTier.Observation);
                 _director.Captions.ShowNow(key);
                 ShowHint(visuals, objective, HintMove.None);
                 ShowHintBadge(HintTier.Observation, key);

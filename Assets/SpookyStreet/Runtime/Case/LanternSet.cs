@@ -72,6 +72,9 @@ namespace SpookyStreet.Case
         private Light _windowLamp;
         private float _clock;
         private Transform _gateLeaf;
+        private Quaternion _gateOpen;
+        private bool _gateArt;
+        private float _gateSwing;
         private GameObject _bootPrint;
         private GameObject _scrap;
         private readonly List<Renderer> _stringGlows = new List<Renderer>();
@@ -292,6 +295,8 @@ namespace SpookyStreet.Case
                         _gateLeaf.localRotation = art
                             ? _gateLeaf.localRotation * Quaternion.AngleAxis(EnvironmentLayout.SideGateOpenDegrees, Vector3.forward)
                             : Quaternion.Euler(0f, EnvironmentLayout.SideGateOpenDegrees, 0f) * _gateLeaf.localRotation;
+                        _gateOpen = _gateLeaf.localRotation;
+                        _gateArt = art;
                     }
 
                     var latch = ModelKit.FindDeep(piece, GateLatchPart);
@@ -382,6 +387,15 @@ namespace SpookyStreet.Case
         /// <summary>Pip looked up at the round window: the hat ducks out of sight.</summary>
         public void DuckHat() => _hatDuck = 1.6f;
 
+        /// <summary>The side gate swings a little in the breeze (its attraction, §7) while true.</summary>
+        public bool GateBreeze { get; set; }
+
+        /// <summary>Degrees the gate's leaf stands from its open pose this frame (tests).</summary>
+        public float GateSwingDegrees { get; private set; }
+
+        /// <summary>How far the leaf swings in the breeze, either way (reduced motion keeps a third).</summary>
+        public const float GateSwingAmplitude = 7f;
+
         private void Update()
         {
             float dt = Time.deltaTime;
@@ -401,6 +415,18 @@ namespace SpookyStreet.Case
             {
                 // A small flicker, as if someone moved in front of it.
                 _windowLamp.intensity = 1.5f + 0.25f * Mathf.Sin(_clock * 7.1f) * Mathf.Sin(_clock * 1.3f);
+            }
+
+            if (_gateLeaf != null)
+            {
+                // Eases in and out, so the leaf never jumps when the breeze starts or stops.
+                _gateSwing = Mathf.MoveTowards(_gateSwing, GateBreeze ? 1f : 0f, dt * 0.8f);
+                float amplitude = GateSwingAmplitude * (AmbientMotion.ReducedMotion ? 0.33f : 1f);
+                float degrees = _gateSwing * amplitude * Mathf.Sin(_clock * 1.7f) * (0.7f + 0.3f * Mathf.Sin(_clock * 0.53f));
+                GateSwingDegrees = degrees;
+                _gateLeaf.localRotation = _gateArt
+                    ? _gateOpen * Quaternion.AngleAxis(degrees, Vector3.forward)
+                    : Quaternion.Euler(0f, degrees, 0f) * _gateOpen;
             }
 
             if (_hat != null)

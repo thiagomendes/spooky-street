@@ -83,6 +83,10 @@ namespace SpookyStreet.Core.Case
         public static HintMove For(LanternObjective objective, float x, float y, float z) =>
             objective == LanternObjective.MeetJune ? For(CaseObjective.MeetJune, x, y, z) : HintMove.None;
 
+        /// <summary>The lantern case's spot Pip stands in (only on the way up to June's loft), or null.</summary>
+        public static HintMoveSpot SpotFor(LanternObjective objective, float x, float y, float z) =>
+            objective == LanternObjective.MeetJune ? SpotFor(CaseObjective.MeetJune, x, y, z) : null;
+
         /// <summary>The spot Pip stands in for <paramref name="objective"/>, or null.</summary>
         public static HintMoveSpot SpotFor(CaseObjective objective, float x, float y, float z)
         {

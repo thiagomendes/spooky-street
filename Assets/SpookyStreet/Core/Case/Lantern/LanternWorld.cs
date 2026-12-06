@@ -288,6 +288,109 @@ namespace SpookyStreet.Core.Case
             : line.Voice == LanternVoice.Nana ? SpookyStreet.Core.Localization.LocalizationKeys.LivingStreet.SpeakerPearl
             : null;
 
+        // ------------------------------------------------------------------------------------------ attractions
+
+        /// <summary>The side gate's breeze and creak start this close to the gate (plan distance, m).</summary>
+        public const float GateAttractionRadius = 7f;
+
+        /// <summary>
+        /// The side gate creaks and swings in the breeze (§7, its diegetic attraction) while Pip is near it on the street
+        /// and has not looked at it yet. It draws the eye to the gate, never to what it means.
+        /// </summary>
+        public static bool GateCreaks(LanternState state, float x, float z)
+        {
+            if (state == null || state.Has(LanternFact.GateExamined) || state.Stamped || CaseRouteLayout.Inside(x, z))
+            {
+                return false;
+            }
+
+            var gate = LanternStage.SideGateSpot;
+            float dx = gate.X - x, dz = gate.Z - z;
+            return dx * dx + dz * dz <= GateAttractionRadius * GateAttractionRadius;
+        }
+
+        // ------------------------------------------------------------------------------------------- notebook art
+
+        /// <summary>
+        /// The puppet-atlas pictures on a lantern sticker: what was seen or who said it, never what it means (the
+        /// window sticker is a window and an eye, not June). Unknown stickers draw a "?".
+        /// </summary>
+        public static string[] StickerArt(string stickerId)
+        {
+            switch (stickerId)
+            {
+                case LanternNotebook.StarLantern:
+                    return new[] { "pg.star", "pg.porch" };
+                case LanternNotebook.WindowGirl:
+                    return new[] { "pg.window", "pg.eye" };
+                case LanternNotebook.ValeWatch:
+                    return new[] { "pg.vale", "pg.eye" };
+                case LanternNotebook.BenchView:
+                    return new[] { "pg.bench", "pg.eye" };
+                case LanternNotebook.SideGate:
+                    return new[] { "pg.hedge", "pg.latch" };
+                case LanternNotebook.SmallPrints:
+                    return new[] { "pg.feet" };
+                case LanternNotebook.NanaHat:
+                    return new[] { "pg.ear", "pg.hedge" };
+                case LanternNotebook.StarScraps:
+                    return new[] { "pg.star", "pg.sparkle" };
+                case LanternNotebook.DarkPorch:
+                    return new[] { "pg.bea", "pg.moon" };
+                case LanternNotebook.WindowView:
+                    return new[] { "pg.window", "pg.porch" };
+                case LanternNotebook.OrangeScrap:
+                    return new[] { "pg.cloth" };
+                default:
+                    return new[] { "pg.question" };
+            }
+        }
+
+        /// <summary>The picture of a lantern anchor's place (the "?" outline's badge, the Continue recap).</summary>
+        public static string PlacePart(string anchorId)
+        {
+            switch (anchorId)
+            {
+                case LanternAnchors.Plaza:
+                case LanternAnchors.Bench:
+                    return "pg.bench";
+                case LanternAnchors.BeaCorner:
+                    return "pg.bike";
+                case LanternAnchors.Treehouse:
+                case LanternAnchors.SideYard:
+                    return "pg.treehouse";
+                case LanternAnchors.Loft:
+                    return "pg.window";
+                case LanternAnchors.SideGate:
+                    return "pg.hedge";
+                case LanternAnchors.NanaPorch:
+                    return "pg.house";
+                case LanternAnchors.Green:
+                    return "pg.star";
+                default:
+                    return "pg.porch";
+            }
+        }
+
+        /// <summary>
+        /// Continue's text line (D23.1): the first open question, the stamp once closed, or null before any question
+        /// (the title then names the case).
+        /// </summary>
+        public static string ContinueLineKey(LanternState state)
+        {
+            if (state == null)
+            {
+                return null;
+            }
+
+            if (state.Stamped)
+            {
+                return Localization.LocalizationKeys.Notebook.CaseClosedStamp;
+            }
+
+            return LanternNotebook.FirstOpen(state)?.QuestionKey;
+        }
+
         // ------------------------------------------------------------------------------------------------ musing
 
         /// <summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SpookyStreet.Core.Animation;
 using SpookyStreet.Core.Case;
+using SpookyStreet.Core.World;
 
 namespace SpookyStreet.Core.Nonverbal
 {
@@ -132,6 +133,19 @@ namespace SpookyStreet.Core.Nonverbal
         public static bool TryArea(CaseObjective objective, float pipX, float pipZ, bool doorOpen, out HintArea area)
         {
             area = HintAreas.For(objective, pipX, pipZ, doorOpen);
+            return area != null;
+        }
+
+        /// <summary>
+        /// The lantern case's hint area (D36 §6): a place, never the answer. In the loft (Pip already inside) the way up
+        /// has been found: nothing to point at. False in free roam.
+        /// </summary>
+        public static bool TryArea(LanternObjective objective, float pipX, float pipZ, out HintArea area)
+        {
+            var lantern = LanternHints.AreaFor(objective);
+            area = lantern != null && !CaseRouteLayout.Inside(pipX, pipZ)
+                ? new HintArea(lantern.Id, lantern.Centre, lantern.Radius)
+                : null;
             return area != null;
         }
 

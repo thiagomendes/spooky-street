@@ -22,8 +22,7 @@ namespace SpookyStreet.Audio
     /// <list type="bullet">
     /// <item>Pip's motor (<see cref="PipMotor.Stepped"/>): footsteps per stride on the surface under Pip (wood, grass,
     /// stone; <see cref="FootstepSurfaces"/>), jump, land, and the glide's cape snap followed by the flutter loop.</item>
-    /// <item>The case: the arrival knocks as a 3D sound at the attic window, starting on <see cref="KnockBeat.Started"/>
-    /// so the light pulses land on the knocks; the floor hum when the hall's hum caption plays; a cam tap on every
+    /// <item>The case: the sting when the lantern case is stamped; a cam tap on every
     /// knock contact of the workshop mechanism (<see cref="WorkshopView.Knocked"/>) while it can be heard (inside the
     /// house or in the crank cutaway); the wind wheel's whirr at the rooftop wheel on each wind-driven cycle while
     /// Pip is outdoors; the paper page-turn on every threshold crossing.</item>
@@ -215,8 +214,7 @@ namespace SpookyStreet.Audio
                     _director.Cutscenes.Audio = new GameCutsceneAudio(this); // the cutscenes' music and babble (S002.5b)
                 }
 
-                _director.Stepped += OnCaseStep;
-                _director.Knocks.Started += OnKnocks;
+                _director.LanternStepped += OnCaseStep;
                 if (_director.Workshop != null)
                 {
                     _director.Workshop.Knocked += OnMechanismKnock;
@@ -267,7 +265,7 @@ namespace SpookyStreet.Audio
 
             if (_director != null)
             {
-                _director.Stepped -= OnCaseStep;
+                _director.LanternStepped -= OnCaseStep;
                 if (_director.Dialogue != null)
                 {
                     _director.Dialogue.LineShown -= OnLineShown;
@@ -277,11 +275,6 @@ namespace SpookyStreet.Audio
                 if (_director.Cutscenes != null && _director.Cutscenes.Audio is GameCutsceneAudio)
                 {
                     _director.Cutscenes.Audio = null; // back to silent
-                }
-
-                if (_director.Knocks != null)
-                {
-                    _director.Knocks.Started -= OnKnocks;
                 }
 
                 if (_director.Workshop != null)
@@ -435,27 +428,12 @@ namespace SpookyStreet.Audio
 
         // ------------------------------------------------------------------------------------------- the case
 
-        private void OnKnocks()
-        {
-            Rig.PlayAt(AudioEvents.ClueKnocksDistant, _director.Knocks.SoundPosition);
-        }
-
-        private void OnCaseStep(CaseStep step)
+        private void OnCaseStep(LanternStep step)
         {
             if (step.StampedCase)
             {
                 // The sting plays as the notebook's "Case closed" card arrives (it slides in after the comic).
                 _stingWait = StingWaitSeconds;
-            }
-
-            foreach (var line in step.Lines)
-            {
-                if (line.Key == CaseLines.CaptionFoyerHum)
-                {
-                    // The hum comes up through the hall floor all around Pip, so it is not placed.
-                    Rig.Play(AudioEvents.ClueFloorHum);
-                    break;
-                }
             }
         }
 

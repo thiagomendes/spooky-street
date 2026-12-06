@@ -10,6 +10,7 @@ using SpookyStreet.Player;
 using SpookyStreet.UI;
 using SpookyStreet.World;
 using UnityEngine;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 using TitleKeys = SpookyStreet.Core.Localization.LocalizationKeys;
 
 namespace SpookyStreet.Case
@@ -63,7 +64,7 @@ namespace SpookyStreet.Case
             Mobile?.Show(state.BatCount);
             Costume?.Apply(state.WornPieces);
             DressUp?.Refresh(state);
-            RefreshContinueDetail(HasSave && State.Count > 0);
+            RefreshContinueDetail(HasSave && Lantern.Count > 0);
         }
 
         /// <summary>
@@ -78,6 +79,13 @@ namespace SpookyStreet.Case
                 return;
             }
 
+            if (!canContinue && _newMystery)
+            {
+                // A retired knocks save: Continue's card says a new mystery is waiting (§11).
+                craft.SetDetail(KnocksCaseRetirement.NewMysteryCardKey);
+                return;
+            }
+
             var keepsakes = Keepsakes != null ? Keepsakes.State : null;
             if (!canContinue || !KeepsakeTitle.ShowsBatCount(keepsakes))
             {
@@ -86,7 +94,7 @@ namespace SpookyStreet.Case
             }
 
             // The open question (or the closed stamp); before any question, the case's name.
-            string line = ContinueRecap.Build(State, AnchorId).LineKey ?? TitleKeys.TitleCaseName;
+            string line = LanternWorld.ContinueLineKey(Lantern) ?? LanternKeys.CaseName;
             craft.SetDetail(TitleKeys.TitleContinueDetail, () => Keepsakes.State.BatCount,
                 () => new object[] { Localizer.Get(line), Keepsakes.State.BatCount });
         }
@@ -111,7 +119,7 @@ namespace SpookyStreet.Case
                 return lines;
             }
 
-            var remark = CostumeRemarks.Due(Keepsakes.State, speaker, State.Has(CaseFact.CaseStamped));
+            var remark = CostumeRemarks.Due(Keepsakes.State, speaker, Lantern.Stamped);
             if (remark == null)
             {
                 return lines;
