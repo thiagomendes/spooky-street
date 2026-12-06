@@ -257,8 +257,22 @@ every few frames on every bend (the path's heading jumped at each vertex). Fixes
 Decision (budget, reversible): moving walkers past the cap animate at 15 Hz instead of gliding; every-frame animation
 stays within 8 / 6 / 4. Still weak: a family member can hop up to 15 cm in one frame where a lap's path is rebuilt at
 the lane ends (group_west at x = -24.2, the Penns at the gap), as before this fix; a push that changes direction fast
-turns the walker a little late (10 % of give-way frames are more than 60 degrees off). Frames 140a to 140d show a
-family parting as Pip walks into it.
+turns the walker a little late (10 % of give-way frames are more than 60 degrees off); a brisk push plus the walk can
+reach the Walk cycle's 2 m/s ceiling (the robot child in 140a), a quick trot for a moment. The play test measured only
+about 35 windows of 0.3 s per budget (the CI runner's frame rate), on 6 or 7 walkers each.
+
+Evidence: **CI run 47595396683 (`5c329d1`), red as expected**: EditMode 1180/1180 (the crossing test green in Unity),
+PlayMode 203/204, the one failure the new Low-budget steps test (the standee gliding at 1.17 m/s, feet 0.00 m/s);
+Visual 40/40. **CI run 47603160673 (`2694a66`): green**, EditMode 1184/1184, PlayMode 205/205 (steps tests: High 35
+windows on 7 walkers, Medium 34 on 6, Low 35 on 7 with 4 at 15 Hz; 0 sliding), Visual 41/41. Frames (looked at; copies
+in `docs/evidence/living-street/steps/`), a fifth of a second apart, from the side:
+
+| Frame | What it shows |
+|---|---|
+| `ci_140a_walkers_step_aside.jpg` | Pip walking into the robot, queen and skeleton family by the Abbotts' house: the skeleton dad mid-stride, turned across the lane as he steps aside; the strollers walking in front |
+| `ci_140b_walkers_step_aside.jpg` | the skeleton dad in a full stride sideways, the children stepping round Pip |
+| `ci_140c_walkers_step_aside.jpg` | the family parted round Pip, the skeleton dad still striding, legs apart |
+| `ci_140d_walkers_step_aside.jpg` | the family stopping (WalkStop) beside Pip, the dad's last step landing |
 
 ## 7. Decisions taken (reversible)
 
