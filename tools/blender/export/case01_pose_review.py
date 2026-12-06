@@ -57,17 +57,17 @@ CLIPS = {
     "Pip.Measure": dict(rest="Idle", frames=(0, 10, 20, 30, 44, 56, 72, 86), close=(30, 46, 57), follow="Foot_L",
                         cam=((0.95, -0.75, 0.35), 50), yaw1=-35, yaw2=180, look=0.55, dist=4.2),
     "Pip.FoldLantern": dict(rest="Idle", frames=(0, 12, 30, 44, 58, 76, 92, 112), close=(36, 50, 92),
-                            follow="Hand_L", cam=((0.75, -0.55, 0.45), 60), yaw1=-40, yaw2=150, look=0.7, dist=4.6),
+                            follow="Hand_L", cam=((0.75, -0.55, 0.45), 60), yaw1=-75, yaw2=150, look=0.7, dist=4.6),
     "June.ShyHello": dict(rest="Idle", frames=(0, 8, 16, 24, 32, 40, 50, 62), close=(20, 30, 42), follow="Head",
                           cam=((-0.45, -0.95, 0.0), 70), yaw1=-25, yaw2=55, look=0.85, dist=5.6),
     "June.StarPaper": dict(rest="StarPaper", frames=(0, 15, 30, 45, 60, 75, 90, 105), close=(20, 40, 80),
-                           follow="Hand_L", cam=((-0.2, -0.75, 0.45), 60), yaw1=-25, yaw2=60, look=0.6, dist=4.6),
+                           follow="Hand_L", cam=((-0.1, -0.8, 0.2), 55), yaw1=-25, yaw2=60, look=0.6, dist=4.6),
     "June.StarPaperLookUp": dict(rest="StarPaper", frames=(0, 8, 16, 24, 36, 48, 60, 68), close=(10, 30, 50),
                                  follow="Head", cam=((-0.3, -0.9, -0.05), 70), yaw1=-25, yaw2=60, look=0.6, dist=4.6),
     "June.HangLantern": dict(rest="Idle", frames=(0, 12, 26, 40, 52, 62, 76, 94), close=(44, 54, 70), follow="Hand_R",
-                             cam=((-0.6, -0.75, 0.05), 60), yaw1=-30, yaw2=60, look=0.9, dist=5.6),
+                             cam=((0.45, -0.85, -0.1), 60), yaw1=-30, yaw2=60, look=0.9, dist=5.6),
     "Kit.PinBadge": dict(rest="Idle", frames=(0, 14, 28, 42, 54, 76, 100, 126), close=(54, 76, 86), follow="Hand_L",
-                         cam=((0.9, -0.2, 0.15), 60), yaw1=-30, yaw2=90, look=0.75, dist=6.0),
+                         cam=((0.9, -0.2, 0.15), 60), yaw1=-115, yaw2=90, look=0.75, dist=6.0),
 }
 EXISTING = gv.EXISTING
 ARM_BONES = re.compile(r"((UpperArm|LowerArm|Hand|Fingers|Thumb|Index|FingerTips)_[LR]|Pail|Lantern)$")  # held props too
@@ -129,10 +129,10 @@ def stool():
 
 
 def window_ring():
-    """A stand-in round window (radius 0.56, as the owl house's) behind the hook, and the hook."""
+    """A stand-in round window's upper arc (radius 0.56, as the owl house's) beyond the hook, and the hook."""
     bm = bmesh.new()
     c = c01.HANG_POINT + Vector((0.0, -0.1, -0.2))
-    for i in range(48):
+    for i in range(7, 18):  # only the upper arc, so it never hides her in the front shots
         a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
         verts = [bm.verts.new(c + Vector((r * math.cos(a), 0.0, r * math.sin(a))))
                  for r, a in ((0.56, a0), (0.66, a0), (0.66, a1), (0.56, a1))]
@@ -192,7 +192,7 @@ def hand_hits(meshes, extra=()):
     """For each hand side: how many hand triangles intersect a non-arm triangle (any mesh of the character, or the
     extra objects' triangles)."""
     hand = {"L": ([], []), "R": ([], [])}
-    other_v, other_t = [], []
+    other_v, other_t, other_d = [], [], []
     for _name, vs, tris, dom in meshes:
         for t in tris:
             ds = [dom[i] for i in t]
@@ -206,15 +206,23 @@ def hand_hits(meshes, extra=()):
                 base = len(other_v)
                 other_v.extend(vs[i] for i in t)
                 other_t.append((base, base + 1, base + 2))
+                other_d.append(_name + ":" + ds[0])
     for vs, tris in extra:
         base = len(other_v)
         other_v.extend(vs)
         other_t.extend(tuple(i + base for i in t) for t in tris)
+        other_d.extend("extra" for _t in tris)
     other = BVHTree.FromPolygons(other_v, other_t, epsilon=0.0)
     out = {}
     for S, (hv, ht) in hand.items():
         if ht:
-            out[S] = len(BVHTree.FromPolygons(hv, ht, epsilon=0.0).overlap(other))
+            pairs = BVHTree.FromPolygons(hv, ht, epsilon=0.0).overlap(other)
+            out[S] = len(pairs)
+            if pairs and os.environ.get("CASE01_HIT_DETAIL"):  # which parts the hand meets, for tuning
+                seen = {}
+                for _a, b in pairs:
+                    seen[other_d[b]] = seen.get(other_d[b], 0) + 1
+                print("[case01_pose_review] HIT", S, sorted(seen.items(), key=lambda x: -x[1])[:4], flush=True)
     return out
 
 
@@ -249,6 +257,11 @@ def main():
             props[model] = load_prop(model)
         return props[model]
     extras = {}
+
+    def extra(name, build):  # the stand-ins are built once (not on every frame) and hidden by stage()
+        if name not in extras:
+            extras[name] = build()
+        return extras[name]
     tmp = os.path.join(out_dir, "_tile")
     count = [0]
     report = {}
@@ -314,7 +327,7 @@ def main():
         holder, _parts = prop("LanternTable")
         holder.matrix_world = Matrix.Translation((0, -c01.FOLD_EDGE - 0.312, 0)) @ Matrix.Rotation(math.pi, 4, "Z")
         show_prop("LanternTable")
-        paper = extras.setdefault("paper", paper_square())
+        paper = extra("paper", paper_square)
         lant, _lp = prop("PaperLanternBat")
         knuckle = world_bone(m, "Fingers_L")
         tip = knuckle.translation + knuckle.to_3x3() @ Vector((0, 0.03, 0))
@@ -345,7 +358,7 @@ def main():
 
     def stage_paper(frame, clip):
         m = models["June"]
-        s = extras.setdefault("stool", stool())
+        s = extra("stool", stool)
         s.hide_render = False
         holder, parts = prop("JuneStarPaper")
         show_prop("JuneStarPaper")
@@ -363,32 +376,50 @@ def main():
 
     def stage_hang(frame):
         m = models["June"]
-        w = extras.setdefault("window", window_ring())
+        w = extra("window", window_ring)
         w.hide_render = False
         lant, _ = prop("PaperLanternBat")
         show_prop("PaperLanternBat", frame >= c01.HANG_SHOW)
         if frame < c01.HANG_RELEASE:
             k = world_bone(m, "Fingers_R")
-            lant.matrix_world = Matrix.Translation(k.translation + k.to_3x3() @ Vector((0, 0.03, 0)))
+            lant.matrix_world = Matrix.Translation(k.translation - Vector((0, 0, c01.HANG_RING_DROP)))
         else:
             lant.matrix_world = Matrix.Translation(c01.HANG_POINT)
 
     badge_local = {}
+
+    def pip_idle(pip):
+        """Pip loops Idle at the scene's frame (Kit's clip frame): a cyclic copy of the action, so posing Pip never
+        moves the scene frame that Kit is evaluated at."""
+        rig = pip["rig"]
+        rig.animation_data_create()
+        act = pip["actions"]["Idle"]
+        if not any(m.type == "CYCLES" for fc in act.fcurves for m in fc.modifiers):
+            for fc in act.fcurves:
+                fc.modifiers.new("CYCLES")
+        rig.animation_data.action = act
+        scene.frame_set(scene.frame_current)
+        bpy.context.view_layer.update()
 
     def stage_pin(frame):
         pip, kit = models["Pip"], models["Kit"]
         show_model("Pip")
         pip_at = Matrix.Translation((c01.KIT_RIGHT_OF_PIP, -c01.KIT_BEHIND_PIP, 0))
         place_pip(pip_at)
-        set_pose(pip, "Idle", frame % 75)
+        pip_idle(pip)
+        if os.environ.get("CASE01_HIT_DETAIL") and frame in (0, 76):
+            for mm in (pip, kit):
+                for n, vs, _t, _d in evaluated(mm["meshes"]):
+                    print("[case01_pose_review] BBOX", frame, n, [round(min(v[i] for v in vs), 3) for i in range(3)],
+                          [round(max(v[i] for v in vs), 3) for i in range(3)], flush=True)
         holder, parts = prop("DetectiveBadge")
         show_prop("DetectiveBadge")
         for step in ("BadgeStar2", "BadgeRibbon", "BadgeStar3", "BadgeRim"):
             if step in parts:
                 parts[step].hide_render = True
         if "cape" not in badge_local:
-            set_pose(pip, "Idle", c01.PIN_AT % 75)
             set_pose(kit, "PinBadge", c01.PIN_AT)
+            pip_idle(pip)
             capeo = next(o for o in pip["meshes"] if o.name.startswith("Pip_Cape"))
             _n, vs, _t, _d = evaluated([capeo])[0]
             x0 = c01.KIT_RIGHT_OF_PIP
@@ -398,8 +429,8 @@ def main():
             badge_local["cape"] = world_bone(pip, "Cape_M1").inverted() @ M
             badge_local["hand"] = world_bone(kit, "Hand_L").inverted() @ M
             badge_local["spot"] = M.translation.copy()
-            set_pose(pip, "Idle", frame % 75)
             set_pose(kit, "PinBadge", frame)
+            pip_idle(pip)
         if frame >= c01.PIN_AT:
             holder.matrix_world = world_bone(pip, "Cape_M1") @ badge_local["cape"]
         else:
@@ -436,16 +467,27 @@ def main():
             if o.parent is None:
                 bases[o.name] = o.matrix_world.copy()
 
-    def place_pip(M):
+    # Pip rides an empty: her FBX root is animated by each take, so moving the root itself would be undone by the
+    # next frame change; the empty carries her in front of Aunt Kit (and back to the origin for her own clips).
+    pip_place = None
+    if "Pip" in models:
+        pip_place = bpy.data.objects.new("PipPlace", None)
+        scene.collection.objects.link(pip_place)
         for o in models["Pip"]["all"]:
             if o.parent is None:
-                o.matrix_world = M @ bases[o.name]
+                o.parent = pip_place
+                o.matrix_parent_inverse = Matrix.Identity(4)
+                o.matrix_basis = bases[o.name] if not (o.animation_data and o.animation_data.action) else o.matrix_basis
+
+    def place_pip(M):
+        pip_place.matrix_world = M
+        bpy.context.view_layer.update()
 
     # ---- the numeric check ---------------------------------------------------------------------------------------
     def check(key):
         name, clip = key.split(".")
         m = models[name]
-        g = CLIPS[key]
+        g = CLIPS.get(key) or dict(rest=clip)  # a shipped clip (the baseline): against its own frame 0
         act = m["actions"][clip]
         length = int(act.frame_range[1] - act.frame_range[0])
         res = {"frames": length, "hand_hits": {}, "low": {}, "notes": []}
@@ -461,7 +503,9 @@ def main():
             for S, n in hits.items():
                 if n:
                     res["hand_hits"].setdefault(S, []).append((frame, n))
-            low = min((min(v.z for v in vs), n) for n, vs, _t, _d in meshes)
+            low = min(min((v.z, n + ":" + d[i]) for i, v in enumerate(vs)) for n, vs, _t, d in meshes)
+            if low[0] < -0.01:  # more than a centimetre into the floor
+                res.setdefault("below_floor", []).append((frame, round(low[0], 3), low[1]))
             if low[0] < worst_low:
                 worst_low = low[0]
                 res["low_at"] = [frame, low[1]]
@@ -491,7 +535,7 @@ def main():
                     res["pin_tip_to_badge_m"] = round((tipp - badge_local["spot"]).length, 4)
             if clip == "HangLantern" and frame == c01.HANG_RELEASE:
                 k = world_bone(m, "Fingers_R")
-                res["ring_to_hook_m"] = round((k.translation + k.to_3x3() @ Vector((0, 0.03, 0)) - c01.HANG_POINT).length, 4)
+                res["ring_to_hook_m"] = round((k.translation - Vector((0, 0, c01.HANG_RING_DROP)) - c01.HANG_POINT).length, 4)
         res["low"] = round(worst_low, 4)
         # first and last frames against the rest loop's frame 0
         pose(key, 0)
@@ -514,7 +558,7 @@ def main():
     lens = gv.game_lens(gv.PHONE[0] / gv.PHONE[1])
     for key in only:
         name, clip = key.split(".")
-        g, m = CLIPS[key], models[name]
+        g, m = CLIPS.get(key), models[name]
         if clip not in m["actions"]:
             print(f"[case01_pose_review] {name}.fbx has no {clip} take: skipped")
             continue
@@ -522,7 +566,7 @@ def main():
         show_model(name)
         if "--no-check" not in argv:
             report[key] = check(key)
-        if "--no-sheet" in argv:
+        if "--no-sheet" in argv or g is None:  # shipped clips named in --only get the check alone (a baseline)
             continue
         length = int(m["actions"][clip].frame_range[1] - m["actions"][clip].frame_range[0])
         target = Vector((0, -0.2 if name == "Kit" else 0, g["look"]))

@@ -123,6 +123,29 @@ def fresh_witness(name, fresh, new, cache):
     return os.path.join(fresh, name + ".fbx"), report["clips"]
 
 
+def joint_ranges(new):
+    """The extremes of every arm and leg angle in the new clips, against case01_anims.ARM_LIMITS (printed, and in the
+    log for the evidence): an arm outside them is reaching its hand through an impossible joint."""
+    keys = ("arm{S}_fwd", "arm{S}_out", "arm{S}_twist", "elbow{S}", "knee{S}")
+    out = {}
+    for clip in new:
+        name, fn, frames = clip[0], clip[1], clip[2]
+        lo, hi = {}, {}
+        for f in range(frames + 1):
+            p = fn(f / frames)
+            for S in "LR":
+                for k in keys:
+                    k = k.format(S=S)
+                    if k in p:
+                        lo[k] = min(lo.get(k, 1e9), p[k])
+                        hi[k] = max(hi.get(k, -1e9), p[k])
+        out[name] = {k: (round(lo[k], 1), round(hi[k], 1)) for k in sorted(lo)}
+        bad = [k for k in out[name] if any(k == lim.format(S=S) and not (v[0] - 0.5 <= out[name][k][0] and out[name][k][1] <= v[1] + 0.5)
+                                           for lim, v in c01.ARM_LIMITS.items() for S in "LR")]
+        log("RANGES", name, json.dumps(out[name]), "OUT OF RANGE: " + ", ".join(bad) if bad else "all in range")
+    return out
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     name = argv[0]
@@ -140,6 +163,8 @@ def main():
     else:
         path, report = fresh_witness(name, fresh, new, opt("--cache"))
     log("exported", path)
+    if new:
+        joint_ranges(new)
     committed = os.path.join(opt("--base", os.path.join(CHARACTERS, name)), name + ".fbx")
     have = committed_takes(committed)
     takes = [t for t in opt("--takes", "").split(",") if t] or [c[0] for c in new if c[0] not in have]
