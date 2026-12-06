@@ -199,6 +199,11 @@ namespace SpookyStreet.Tests.Core
 
             var street = new StreetStore(fs, Dir).Load();
             Assert.IsTrue(street.IsEmpty, because + ": the street forgets the knocks case " + street);
+
+            // No stale copy can bring the knocks case back: lose the latest street file and recover from what is left.
+            var lost = fs.Clone();
+            lost.Files.Remove(P("street.json"));
+            Assert.IsTrue(new StreetStore(lost, Dir).Load().IsEmpty, because + ": recovery after losing street.json");
             Assert.AreEqual(KnocksFixtures.Keepsakes, fs.Files[P("keepsakes.json")], because + ": keepsakes kept");
             Assert.AreEqual(KnocksFixtures.Neighbourhood, fs.Files[P("neighbourhood.json")], because + ": doors and lantern kept");
             Assert.IsFalse(new LanternSaveStore(fs, Dir).Load().CanContinue, because + ": the new case starts fresh");

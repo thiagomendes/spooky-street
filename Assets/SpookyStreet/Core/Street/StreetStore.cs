@@ -90,9 +90,11 @@ namespace SpookyStreet.Core.Street
     public sealed class StreetStore
     {
         private readonly SaveSlotStore _slot;
+        private readonly ISaveFileSystem _fs;
 
         public StreetStore(ISaveFileSystem fs, string directory)
         {
+            _fs = fs;
             _slot = new SaveSlotStore(fs, PathsFor(directory), StreetCodec.Check);
         }
 
@@ -153,7 +155,39 @@ namespace SpookyStreet.Core.Street
         public bool RetireKnocksCase()
         {
             Load();
-            return Set(StreetRules.WithoutKnocksCase(State));
+            bool changed = Set(StreetRules.WithoutKnocksCase(State));
+            if (_slot.WritesBlocked)
+            {
+                return changed;
+            }
+
+            // A street recovered from its temp or previous copy (an interrupted earlier run) is written back as the latest.
+            if (!changed && !_fs.Exists(Paths.Latest) && (_fs.Exists(Paths.Temp) || _fs.Exists(Paths.Previous)))
+            {
+                _slot.Write(StreetCodec.Serialize(State));
+            }
+
+            // The write keeps the old street as the previous copy, and recovery would bring the knocks case back if the
+            // latest copy were ever lost. Once the clean latest copy is on disk, that stale previous copy goes.
+            if (_fs.Exists(Paths.Latest) && _fs.Exists(Paths.Previous))
+            {
+                string previous = null;
+                try
+                {
+                    previous = _fs.ReadAllText(Paths.Previous);
+                }
+                catch (System.IO.IOException)
+                {
+                }
+
+                if (previous != null && StreetCodec.TryRead(previous, out var old, out _) &&
+                    !StreetRules.WithoutKnocksCase(old).Equals(old))
+                {
+                    _fs.Delete(Paths.Previous);
+                }
+            }
+
+            return changed;
         }
 
         private bool Set(StreetState next)
