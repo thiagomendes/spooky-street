@@ -88,9 +88,10 @@ namespace SpookyStreet.Core.Case
         /// June's lookout in the attic loft, east of the round window in the front gable, by the craft corner: settled
         /// by the world package (WP4) on the loft's walkable floor, ≥ 1.5 m from bat 09 (which sits over the floor in
         /// front of the window), from the window view and from the dormer's arrival point (Pip never lands on June), and
-        /// far enough from the east knee wall that the roof leaves room for Pip over June's head.
+        /// far enough from the east knee wall that the roof leaves room for Pip over June's head, and north of the craft
+        /// table, so a child who lands on her head slides off onto the floor rather than onto the table.
         /// </summary>
-        public static readonly StagePoint JuneLookoutSpot = new StagePoint(1.5f, CaseRouteLayout.LoftY, Ifz + 3.4f);
+        public static readonly StagePoint JuneLookoutSpot = new StagePoint(1.5f, CaseRouteLayout.LoftY, Ifz + 4.2f);
 
         /// <summary>At the round window in the loft's front gable, looking down the lane to Pip's porch (settled by WP4).</summary>
         public static readonly StagePoint WindowViewSpot = new StagePoint(-0.4f, CaseRouteLayout.LoftY, Ifz + 0.45f);

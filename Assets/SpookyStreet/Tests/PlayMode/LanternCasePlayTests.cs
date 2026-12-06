@@ -304,7 +304,9 @@ namespace SpookyStreet.Tests.PlayMode
             yield return CloseCards();
             Assert.IsTrue(set.String.BigLit, "the big lantern on the string lights with the stamp");
             Assert.IsTrue(set.BadgeShown, "Pip wears her detective badge");
-            Assert.IsFalse(LanternWorld.IsOffered(LanternStage.LanternTable, Director.Lantern, false), "the lantern table is no clue after the stamp");
+            Assert.AreEqual(!Director.Lantern.Has(LanternFact.ScrapsExamined),
+                LanternWorld.IsOffered(LanternStage.LanternTable, Director.Lantern, false),
+                "after the stamp the lantern table is a clue only while its star scraps are still to find");
 
             // Then the reveal (skipped here) and the ending (watched through); play starts behind Pip on her porch, out of the house.
             float until = Time.time + 10f;
@@ -505,6 +507,15 @@ namespace SpookyStreet.Tests.PlayMode
 
         // ------------------------------------------------------------------------------------------- side passage
 
+        /// <summary>The stick (or keys) that walk Pip toward a direction on the street, through the camera's view.</summary>
+        private static Vector2 OnScreen(Vector3 world)
+        {
+            var cam = GameBootstrap.Instance.CameraRig.OutputCamera.transform;
+            var forward = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
+            var right = Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized;
+            return new Vector2(Vector3.Dot(world, right), Vector3.Dot(world, forward)).normalized;
+        }
+
         private IEnumerator WalkThePassage(Action<Vector2> steer)
         {
             var start = new Vector3(EnvironmentLayout.SideGateX, 0.1f, -14.6f);
@@ -513,10 +524,10 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(0.8f);
             var pip = GameBootstrap.Instance.Pip.transform;
             float minX = float.MaxValue, maxX = float.MinValue;
-            steer(Vector2.up);
             float until = Time.time + 6f;
             while (Time.time < until && pip.position.z > -19.4f)
             {
+                steer(OnScreen(Vector3.back));
                 minX = Mathf.Min(minX, pip.position.x);
                 maxX = Mathf.Max(maxX, pip.position.x);
                 yield return null;
@@ -530,16 +541,21 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.Less(maxX, EnvironmentLayout.SidePassageMaxX, "never through the east fence");
 
             // And the hedge holds: straight east into it, she stays in the passage.
-            steer(Vector2.right);
-            yield return Wait(1.5f);
+            until = Time.time + 1.5f;
+            while (Time.time < until)
+            {
+                steer(OnScreen(Vector3.right));
+                yield return null;
+            }
+
             steer(Vector2.zero);
             Assert.Less(pip.position.x, EnvironmentLayout.SidePassageMaxX, "the hedge and fence beside the passage hold Pip");
 
-            // Back out the way she came.
-            steer(Vector2.down);
+            // Back out the way she came, toward the street.
             until = Time.time + 7f;
             while (Time.time < until && pip.position.z < -15.2f)
             {
+                steer(OnScreen(Vector3.forward));
                 yield return null;
             }
 
@@ -552,23 +568,29 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator TheSidePassageWalksByKeyboard()
         {
             yield return StartGame();
+            // The keys nearest the way to go (a child holds one arrow key and lets the camera follow).
+            KeyControl held = null;
             yield return WalkThePassage(dir =>
             {
-                Release(_keyboard.wKey, queueEventOnly: true);
-                Release(_keyboard.sKey, queueEventOnly: true);
-                Release(_keyboard.dKey, queueEventOnly: true);
-                if (dir.y > 0.5f)
+                KeyControl key = dir == Vector2.zero ? null
+                    : Mathf.Abs(dir.y) >= Mathf.Abs(dir.x) ? (dir.y > 0f ? _keyboard.wKey : _keyboard.sKey)
+                    : dir.x > 0f ? _keyboard.dKey : _keyboard.aKey;
+                if (key == held)
                 {
-                    Press(_keyboard.wKey, queueEventOnly: true);
+                    return;
                 }
-                else if (dir.y < -0.5f)
+
+                if (held != null)
                 {
-                    Press(_keyboard.sKey, queueEventOnly: true);
+                    Release(held, queueEventOnly: true);
                 }
-                else if (dir.x > 0.5f)
+
+                if (key != null)
                 {
-                    Press(_keyboard.dKey, queueEventOnly: true);
+                    Press(key, queueEventOnly: true);
                 }
+
+                held = key;
             });
         }
 

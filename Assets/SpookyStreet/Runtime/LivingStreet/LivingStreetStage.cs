@@ -220,6 +220,7 @@ namespace SpookyStreet.LivingStreet
             {
                 VerbKey = Keys.VerbTreat,
                 IconName = UiSpriteCatalog.IconTalk,
+                Priority = true, // a group waits at her steps: the treat before the clues on her porch
                 Marker = new Vector3(LivingStreetLayout.PorchStandX, 1.7f, LivingStreetLayout.PorchStandZ),
                 Offered = feet => Allowed() && !InWalk && Crowd.Clock.WaitingAtPorch >= 0 && LivingStreetLayout.TreatInReach(feet.x, feet.z),
                 Interact = () => GiveTreat(),

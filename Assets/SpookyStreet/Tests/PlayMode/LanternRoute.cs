@@ -31,6 +31,14 @@ namespace SpookyStreet.Tests.PlayMode
                     // At its lane side, where a child stands to fold (the Green's anchor is too far to reach it).
                     return new Vector3(SpookyStreet.Core.LivingStreet.LivingStreetLayout.TableUseX, 0.1f,
                         SpookyStreet.Core.LivingStreet.LivingStreetLayout.TableUseZ);
+                case LanternStage.Bench:
+                {
+                    // In front of the bench's free end: along the bench away from Mr. Vale, then out in front of it.
+                    var vale = Target(LanternStage.Vale);
+                    var along = new Vector3(p.x - vale.x, 0f, p.z - vale.z).normalized;
+                    var front = new Vector3(-along.z, 0f, along.x);
+                    return new Vector3(p.x, 0.1f, p.z) + front * 0.9f + along * 0.3f;
+                }
                 case LanternStage.JuneLookout:
                     return new Vector3(p.x - 1f, p.y + 0.05f, p.z);
                 case LanternStage.WindowView:

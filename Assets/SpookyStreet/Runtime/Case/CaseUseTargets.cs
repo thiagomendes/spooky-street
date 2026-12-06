@@ -125,6 +125,15 @@ namespace SpookyStreet.Case
 
         public void Tick(Vector3 pip, Vector3 cameraForward)
         {
+            // Someone waiting on Pip (a group at her steps) comes before any clue around her.
+            _selectedExtra = Nearest(pip, true);
+            if (_selectedExtra != null)
+            {
+                Current = null;
+                ExtraActive = true;
+                return;
+            }
+
             _offered.Clear();
             foreach (var point in _points)
             {
@@ -142,27 +151,30 @@ namespace SpookyStreet.Case
             }
 
             Current = picked;
-            _selectedExtra = null;
-            if (picked == null)
-            {
-                float best = float.MaxValue;
-                foreach (var extra in _extras)
-                {
-                    if (extra.Offered == null || !extra.Offered(pip))
-                    {
-                        continue;
-                    }
+            _selectedExtra = picked == null ? Nearest(pip, false) : null;
+            ExtraActive = _selectedExtra != null;
+        }
 
-                    float d = (extra.Marker - pip).sqrMagnitude;
-                    if (d < best)
-                    {
-                        best = d;
-                        _selectedExtra = extra;
-                    }
+        private ExtraUseTarget Nearest(Vector3 pip, bool priorityOnly)
+        {
+            ExtraUseTarget nearest = null;
+            float best = float.MaxValue;
+            foreach (var extra in _extras)
+            {
+                if ((priorityOnly && !extra.Priority) || extra.Offered == null || !extra.Offered(pip))
+                {
+                    continue;
+                }
+
+                float d = (extra.Marker - pip).sqrMagnitude;
+                if (d < best)
+                {
+                    best = d;
+                    nearest = extra;
                 }
             }
 
-            ExtraActive = _selectedExtra != null;
+            return nearest;
         }
 
         /// <summary>Nothing solid between Pip's chest and the target's marker (ignores triggers and Pip).</summary>
@@ -194,6 +206,9 @@ namespace SpookyStreet.Case
         public string IconName { get; set; } = UiSpriteCatalog.IconExamine;
 
         public Vector3 Marker { get; set; }
+
+        /// <summary>Someone is waiting on Pip for it (a group at her steps): offered before the case's own points.</summary>
+        public bool Priority { get; set; }
 
         public Action Interact { get; set; }
     }
