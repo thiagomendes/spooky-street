@@ -410,6 +410,82 @@ namespace SpookyStreet.Core.World
         /// </summary>
         public const float SouthGapHalfX = HedgeLength * 0.5f;
 
+        // --- Case 01 "Lantern": the side passage (docs/case01-lantern.md §3, build plan WP4) ----------------------------
+
+        /// <summary>
+        /// The heart's south hedge module at x 3..9, east of Pip's house, opens for the side passage (the one amendment of
+        /// the backyards' "the heart's south hedge stays closed", case01-lantern §3): a picket gate in the middle and a
+        /// short hedge module either side fill the 6 m (the art kit's placements, WP2).
+        /// </summary>
+        public const float SidePassageModuleX = 6f;
+
+        /// <summary>The side gate's centre (in the hedge line) and the clear opening between its posts.</summary>
+        public const float SideGateX = SidePassageModuleX;
+
+        public const float SideGateZ = -HedgeLineZ;
+
+        public const float SideGateOpening = 1.0f;
+
+        /// <summary>The gate over both posts, and each short hedge module beside it (rounded ends, clipped front -Z).</summary>
+        public const float SideGateWidth = 1.26f;
+
+        public const float SidePassageHedgeLength = 2.37f;
+
+        /// <summary>
+        /// The gate's leaf stands open (latch up) at this angle from its shut plane, swung into the passage and back
+        /// against the west hedge module, so it never narrows the opening (the art's own "open" pose is −72°).
+        /// </summary>
+        public const float SideGateOpenDegrees = -95f;
+
+        /// <summary>Behind the hedge the passage runs south between Pip's house wall and this x, through the heart's south wall
+        /// and the yards' north property line, into the backyards.</summary>
+        public const float SidePassageMinX = PipHouseArt.HalfWidth;
+
+        public const float SidePassageMaxX = 7.4f;
+
+        /// <summary>Models of the passage (the art kit's names; a greybox stands in until they are imported).</summary>
+        public const string SideGateModel = "SideGate";
+
+        public const string SidePassageHedgeModel = "SidePassageHedge";
+
+        public const string PumpkinBedModel = "PumpkinBed";
+
+        /// <summary>The pumpkin bed inside the gate along the house's east wall, its level patch (and the prints) toward the
+        /// house: south of the yards' north line, so the walk east of it stays clear.</summary>
+        public const float PumpkinBedX = 5.6f;
+
+        public const float PumpkinBedZ = -20.15f;
+
+        public const float PumpkinBedYaw = 90f;
+
+        /// <summary>The gate and the two short hedge modules either side of it, in the south hedge line.</summary>
+        public static readonly Placement[] SidePassage =
+        {
+            new Placement(SideGateModel, SideGateX, 0f, SideGateZ, 180f, halfX: SideGateWidth * 0.5f, halfZ: 0.1f, detail: false),
+            new Placement(SidePassageHedgeModel, SideGateX - (SideGateWidth + SidePassageHedgeLength) * 0.5f, 0f, SideGateZ, 180f,
+                halfX: SidePassageHedgeLength * 0.5f, halfZ: HedgeDepth * 0.5f, detail: false),
+            new Placement(SidePassageHedgeModel, SideGateX + (SideGateWidth + SidePassageHedgeLength) * 0.5f, 0f, SideGateZ, 180f,
+                halfX: SidePassageHedgeLength * 0.5f, halfZ: HedgeDepth * 0.5f, detail: false),
+        };
+
+        /// <summary>
+        /// True in the passage's way through the south hedge, the heart's wall and the yards' north line, at least
+        /// <paramref name="margin"/> from its sides: the gate's opening in the hedge, then the gap behind it.
+        /// </summary>
+        public static bool InSidePassageOpening(float x, float z, float margin)
+        {
+            const float hedgeNorth = -16.9f;
+            const float hedgeBack = -18.0f;
+            const float yardsNorth = -19.4f;
+            float half = SideGateOpening * 0.5f;
+            if (z < hedgeNorth && z >= hedgeBack)
+            {
+                return x > SideGateX - half + margin && x < SideGateX + half - margin;
+            }
+
+            return z < hedgeBack && z > yardsNorth && x > SidePassageMinX + margin && x < SidePassageMaxX - margin;
+        }
+
         /// <summary>Pip's family house behind the arrival porch (one placement; its own LOD group and atlas).</summary>
         public static readonly Placement[] PipHome = { PipHouseArt.Placement };
 
@@ -566,7 +642,8 @@ namespace SpookyStreet.Core.World
             {
                 float x = -18f + HedgeLength * i;
                 hedges.Add(Sized(BoundaryHedgeLong, x, 0f, HedgeLineZ, 0f));
-                if (Math.Abs(x) >= SouthGapHalfX)
+                // Case 01 "Lantern": the module east of Pip's house is the side passage (SidePassage).
+                if (Math.Abs(x) >= SouthGapHalfX && Math.Abs(x - SidePassageModuleX) > 1e-3f)
                 {
                     hedges.Add(Sized(BoundaryHedgeLong, x, 0f, -HedgeLineZ, 180f));
                 }

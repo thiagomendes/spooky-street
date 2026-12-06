@@ -23,47 +23,45 @@ namespace SpookyStreet.Core.LivingStreet
         public const float WalkGlanceReach = 6f;
 
         /// <summary>
-        /// Groups may visit Pip's porch once her lantern hangs lit, except while the radio's hint area is her porch
-        /// (the case's last step): a crowd at her steps then would look like a pointer (§3.4 rule 2).
+        /// Groups may visit Pip's porch once they ring her bell in case 01 (the star lantern lit), except while the radio's
+        /// hint area is her porch or its rail: a crowd at her steps then would look like a pointer (§3.4 rule 2).
         /// </summary>
         public static bool PorchOpen(bool lanternLit, string activeHintArea) =>
-            lanternLit && !string.Equals(activeHintArea, HintAreas.ArrivalPorch, StringComparison.Ordinal);
+            lanternLit && !string.Equals(activeHintArea, LanternHintAreas.Porch, StringComparison.Ordinal) &&
+            !string.Equals(activeHintArea, LanternHintAreas.PorchRail, StringComparison.Ordinal);
+
+        /// <summary>
+        /// Groups ring a door's bell unless the radio's hint area is around it: Nana Pearl's door is the one door stop
+        /// inside a hint area (her porch, case 01), so groups pass it by while a hint points there (§3.4 rule 2).
+        /// </summary>
+        public static bool DoorOpen(string doorId, string activeHintArea) =>
+            !(string.Equals(doorId, LivingStreetLayout.Pearl, StringComparison.Ordinal) &&
+              string.Equals(activeHintArea, LanternHintAreas.NanaPorch, StringComparison.Ordinal));
 
         /// <summary>Case 01 is open (its stamp not yet earned): the heart's cap is 3 (D34).</summary>
-        public static bool CaseOpen(CaseState state) => state == null || !state.Has(CaseFact.CaseStamped);
+        public static bool CaseOpen(LanternState state) => state == null || !state.Stamped;
 
-        /// <summary>Distance from (x, z) to the nearest exterior case target (plan metres), and which.</summary>
-        public static float ClueDistance(float x, float z, out string nearest)
-        {
-            float best = float.MaxValue;
-            nearest = null;
-            foreach (var point in CaseStage.AllPoints)
-            {
-                if (CaseRouteLayout.Inside(point.Position.X, point.Position.Z))
-                {
-                    continue;
-                }
+        /// <summary>
+        /// Distance from (x, z) to the nearest outdoor case 01 target (plan metres), and which (LanternWorld.ClueDistance:
+        /// every clue and witness of "The Lantern on Pip's Porch").
+        /// </summary>
+        public static float ClueDistance(float x, float z, out string nearest) => LanternWorld.ClueDistance(x, z, out nearest);
 
-                float dx = point.Position.X - x;
-                float dz = point.Position.Z - z;
-                float d = (float)Math.Sqrt(dx * dx + dz * dz);
-                if (d < best)
-                {
-                    best = d;
-                    nearest = point.Id;
-                }
-            }
-
-            return best;
-        }
-
-        /// <summary>Distance from (x, z) to the segment from the bench seat to the owl house's front door.</summary>
+        /// <summary>
+        /// Distance from (x, z) to Mr. Vale's sightline: from the bench seat to the foot of Pip's front path, which he
+        /// watched all evening (the bench view, case 01).
+        /// </summary>
         public static float SightlineDistance(float x, float z)
         {
-            var bench = CaseStage.Find(CaseStage.PointBench).Position;
-            var door = CaseStage.Find(CaseStage.PointFrontDoor).Position;
-            return SegmentDistance(x, z, bench.X, bench.Z, door.X, door.Z);
+            var bench = LanternStage.Find(LanternStage.Bench).Position;
+            return SegmentDistance(x, z, bench.X, bench.Z, SightlineEndX, SightlineEndZ);
         }
+
+        /// <summary>The far end of Vale's sightline: the foot of Pip's front path, on the sidewalk.</summary>
+        public const float SightlineEndX = 0f;
+
+        /// <summary>See <see cref="SightlineEndX"/>.</summary>
+        public const float SightlineEndZ = -11.2f;
 
         /// <summary>True when a gaze from (x, z) along Unity yaw <paramref name="yaw"/> crosses an outdoor hint area within <paramref name="reach"/>.</summary>
         public static bool GazeMeetsHintArea(float x, float z, float yaw, float reach, out string area)
@@ -71,12 +69,8 @@ namespace SpookyStreet.Core.LivingStreet
             double r = yaw * Math.PI / 180.0;
             float hx = (float)Math.Sin(r);
             float hz = (float)Math.Cos(r);
-            foreach (var hint in HintAreas.All)
+            foreach (var hint in LanternHintAreas.All)
             {
-                if (hint.Inside)
-                {
-                    continue;
-                }
 
                 float d = SegmentDistance(hint.Centre.X, hint.Centre.Z, x, z, x + hx * reach, z + hz * reach);
                 if (d < hint.Radius)

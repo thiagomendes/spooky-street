@@ -167,6 +167,27 @@ namespace SpookyStreet.Tests.Core
             // modules; PipHouseArtTests.TheSouthHedgeOpensOnlyWhereTheHouseClosesIt), the boundary wall behind it.
             CollectionAssert.DoesNotContain(south, 0f, "the middle south module gave way to Pip's house");
             south.Add(PipHouseArt.X);
+            // Case 01 "Lantern" (docs/case01-lantern.md §3): the module east of the house is the side passage, closed by
+            // its own short hedges and the picket gate, edge to edge, on the same line.
+            CollectionAssert.DoesNotContain(south, EnvironmentLayout.SidePassageModuleX, "the side passage module");
+            var passage = new List<(float From, float To)>();
+            foreach (var p in EnvironmentLayout.SidePassage)
+            {
+                Assert.AreEqual(-EnvironmentLayout.HedgeLineZ, p.Z, 1e-3f, p.Model + " stands on the south hedge line");
+                passage.Add((p.X - p.HalfX, p.X + p.HalfX));
+            }
+
+            passage.Sort((a, b) => a.From.CompareTo(b.From));
+            float edge = EnvironmentLayout.SidePassageModuleX - EnvironmentLayout.HedgeLength * 0.5f;
+            foreach (var piece in passage)
+            {
+                Assert.AreEqual(edge, piece.From, 1e-3f, "the side passage pieces meet without a gap");
+                edge = piece.To;
+            }
+
+            Assert.AreEqual(EnvironmentLayout.SidePassageModuleX + EnvironmentLayout.HedgeLength * 0.5f, edge, 1e-3f,
+                "the side passage closes its whole module");
+            south.Add(EnvironmentLayout.SidePassageModuleX);
             AssertCovered(south, -EnvironmentLayout.HedgeLineX + 0.5f, EnvironmentLayout.HedgeLineX - 0.5f, "south");
             // Living street, phase 2: the west edge is closed except the west lane's 6 m gap.
             AssertCovered(west.FindAll(z => z < 0f), -EnvironmentLayout.HedgeLineZ, EnvironmentLayout.WestGapMinZ, "west (south of the gap)");

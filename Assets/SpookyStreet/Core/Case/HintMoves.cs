@@ -76,6 +76,13 @@ namespace SpookyStreet.Core.Case
         /// <summary>The move to demonstrate for <paramref name="objective"/> with Pip at (x, y, z); None when no move blocks.</summary>
         public static HintMove For(CaseObjective objective, float x, float y, float z) => SpotFor(objective, x, y, z)?.Move ?? HintMove.None;
 
+        /// <summary>
+        /// Case 01 "Lantern": only the way up to June's loft (side yard, treehouse, bridge, attic sill) has a move to
+        /// demonstrate, on the same spots as before; every other objective is a walk.
+        /// </summary>
+        public static HintMove For(LanternObjective objective, float x, float y, float z) =>
+            objective == LanternObjective.MeetJune ? For(CaseObjective.MeetJune, x, y, z) : HintMove.None;
+
         /// <summary>The spot Pip stands in for <paramref name="objective"/>, or null.</summary>
         public static HintMoveSpot SpotFor(CaseObjective objective, float x, float y, float z)
         {

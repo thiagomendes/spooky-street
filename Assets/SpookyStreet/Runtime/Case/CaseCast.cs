@@ -54,6 +54,81 @@ namespace SpookyStreet.Case
 
         public JunePlacement JuneMark => _placement;
 
+        /// <summary>
+        /// Case 01 "Lantern" (§8): June's way down after a first meeting with a question open, from her lookout by the
+        /// round window, past the loft's front and down the stair to the hall; from there she waits by Pip's porch.
+        /// </summary>
+        public static readonly StagePoint[] LanternJuneWalk = BuildLanternWalk();
+
+        private static StagePoint[] BuildLanternWalk()
+        {
+            var path = new StagePoint[CaseStage.JuneWalk.Length + 1];
+            path[0] = LanternStage.JuneLookoutSpot;
+            for (int i = 0; i < CaseStage.JuneWalk.Length; i++)
+            {
+                path[i + 1] = CaseStage.JuneWalk[i];
+            }
+
+            return path;
+        }
+
+        private StagePoint[] _path;
+
+        /// <summary>June stands by Pip's porch (lantern case: met, a question still open).</summary>
+        public bool JuneAtPorch { get; private set; }
+
+        /// <summary>
+        /// Places the lantern case's cast from its facts (§8): June at her lookout, or by Pip's porch after a first
+        /// meeting with a question open; Aunt Kit at her booth once the case is stamped (the owl show is hers).
+        /// </summary>
+        public void ApplyLantern(LanternState state)
+        {
+            _walked = -1f;
+            _path = null;
+            bool porch = LanternProgress.JuneWaitsAtPorch(state);
+            PlaceJuneAt(porch ? LanternWorld.JunePorchSpot : LanternWorld.JuneLookout, porch);
+            if (Kit != null)
+            {
+                Kit.gameObject.SetActive(state != null && state.Stamped);
+            }
+        }
+
+        private void PlaceJuneAt(CastSpot spot, bool porch)
+        {
+            JuneAtPorch = porch;
+            _placement = porch ? JunePlacement.Porch : JunePlacement.Attic;
+            if (June == null)
+            {
+                return;
+            }
+
+            June.enabled = true;
+            June.Avatar.BlendRate = _restBlendRate;
+            June.Avatar.SetClipSpeed(WalkClip, 1f);
+            var p = spot.Position;
+            June.transform.SetPositionAndRotation(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(0f, spot.FacingYaw, 0f));
+            June.Configure(CharacterClips.Standing, _pip);
+        }
+
+        /// <summary>June follows Pip down after their first meeting (§8): she walks to the hall, then waits by the porch.</summary>
+        public void WalkJuneDownToPorch()
+        {
+            if (June == null)
+            {
+                PlaceJuneAt(LanternWorld.JunePorchSpot, true);
+                return;
+            }
+
+            _path = LanternJuneWalk;
+            June.Conversing = false;
+            June.enabled = false;
+            June.Avatar.PlayLoop(CharacterClips.Idle);
+            _restBlendRate = June.Avatar.BlendRate;
+            June.Avatar.BlendRate = WalkBlendRate;
+            _walked = 0f;
+            _walkTime = 0f;
+        }
+
         public static CaseCast Create(Transform parent, MaterialLibrary materials, Transform pip)
         {
             var go = new GameObject("CaseCast");
@@ -211,7 +286,11 @@ namespace SpookyStreet.Case
             // 1.1 m/s on level floors, the same plan pace (~1.3 m/s along the slope) on the stair.
             _walkTime += dt;
             float before = _walked;
-            _walked = CaseStage.JuneWalkDistance(_walkTime);
+            var path = _path ?? CaseStage.JuneWalk;
+            float length = _path != null ? CaseStage.PlanLength(_path) : _walkLength;
+            _walked = _path != null
+                ? Mathf.Min(length, Mathf.Max(0f, _walkTime - CaseStage.JuneTurnSeconds) * CaseStage.JuneWalkSpeed)
+                : CaseStage.JuneWalkDistance(_walkTime);
             float speed = (_walked - before) / dt;
             bool stepping = speed > StepSpeed && JuneHasWalk;
             string loop = stepping ? WalkClip : CharacterClips.Idle;
@@ -225,12 +304,25 @@ namespace SpookyStreet.Case
                 June.Avatar.SetClipSpeed(WalkClip, Mathf.Clamp(speed / ClipPace, 0.3f, 1.5f));
             }
 
-            var p = CaseStage.AlongPlan(CaseStage.JuneWalk, _walked, out _, out _);
-            CaseStage.JuneFacing(_walked, out float hx, out float hz);
+            var p = CaseStage.AlongPlan(path, _walked, out float hx, out float hz);
+            if (_path == null)
+            {
+                CaseStage.JuneFacing(_walked, out hx, out hz);
+            }
+
             June.transform.SetPositionAndRotation(new Vector3(p.X, p.Y, p.Z),
                 Quaternion.Slerp(June.transform.rotation, Quaternion.LookRotation(new Vector3(hx, 0f, hz)), 10f * dt));
-            if (_walked >= _walkLength - 1e-3f)
+            if (_walked >= length - 1e-3f)
             {
+                if (_path != null)
+                {
+                    // In the hall, out of sight from the street: she slips out and waits by Pip's porch.
+                    _path = null;
+                    _walked = -1f;
+                    PlaceJuneAt(LanternWorld.JunePorchSpot, true);
+                    return;
+                }
+
                 PlaceJune(JunePlacement.Foyer);
                 _walked = -1f;
             }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using SpookyStreet.Core.Case;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.World;
 
@@ -336,7 +337,10 @@ namespace SpookyStreet.Tests.Core
         {
             foreach (var p in GreenLayout.Placements)
             {
-                Assert.Greater(LivingStreetRules.ClueDistance(p.X, p.Z, out _), 25f, p.Model + " is far from every clue");
+                // Case 01 "Lantern": the lantern table on the Green is a clue until the stamp; the Green's pieces keep the
+                // crowd's 1.5 m from it and stay far from every other clue.
+                Assert.Greater(LanternWorld.ClueDistance(p.X, p.Z, out _, LanternStage.LanternTable), 25f, p.Model + " is far from every clue");
+                Assert.GreaterOrEqual(LivingStreetRules.ClueDistance(p.X, p.Z, out _), LivingStreetRules.ClueClearance, p.Model + " clears the table");
                 Assert.AreEqual(StreetSector.EastLane, StreetSectors.SectorOf(p.X), p.Model + " culls with the east lane");
             }
 

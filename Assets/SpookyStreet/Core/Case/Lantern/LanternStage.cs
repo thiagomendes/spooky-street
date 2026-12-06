@@ -51,17 +51,31 @@ namespace SpookyStreet.Core.Case
         /// <summary>The star lantern hangs from Pip's porch hook (<see cref="LanternArt"/>'s suggested place).</summary>
         public static readonly StagePoint StarLanternSpot = new StagePoint(LanternArt.PorchHookX, LanternArt.PorchHookY, LanternArt.PorchHookZ);
 
-        /// <summary>"Look up": the middle of Pip's front porch rail, facing up the lane to the round window.</summary>
-        public static readonly StagePoint WindowLookSpot = new StagePoint(0f, 0.9f, -12.3f);
+        /// <summary>
+        /// "Look up": on Pip's porch deck east of the door's line, facing up the lane to the round window. Settled by the
+        /// world package (WP4): off the middle of the steps, where the trick-or-treat groups stand to ring her bell
+        /// (<c>LivingStreetLayout.PorchStand*</c>), so no group ever stands within 1.5 m of it, and ≥ 1.5 m from bat 01.
+        /// </summary>
+        public static readonly StagePoint WindowLookSpot = new StagePoint(0.9f, 0.9f, -14.4f);
 
-        /// <summary>The decoy on Pip's front path, ≥ 1.5 m from bat 04.</summary>
-        public static readonly StagePoint OrangeScrapSpot = new StagePoint(-1.2f, 0.05f, -10.4f);
+        /// <summary>
+        /// The decoy on the lawn beside Pip's front path, ≥ 1.5 m from bat 04 and from the groups walking up the path to
+        /// her steps (settled by WP4).
+        /// </summary>
+        public static readonly StagePoint OrangeScrapSpot = new StagePoint(-2.25f, 0.05f, -9.4f);
 
-        /// <summary>The new picket gate in the gap east of Pip's house (latch up, open).</summary>
-        public static readonly StagePoint SideGateSpot = new StagePoint(5.6f, 0f, -16.5f);
+        /// <summary>
+        /// The new picket gate in the heart's south hedge line east of Pip's house (latch up, open): where the art kit
+        /// reviewed it (<c>Case01Art.GateX</c>/<c>GateZ</c>, WP2), in the middle of the hedge module at x 3..9.
+        /// </summary>
+        public static readonly StagePoint SideGateSpot = new StagePoint(6f, 0f, -17.5f);
 
-        /// <summary>The soft soil of the pumpkin bed just inside the side gate.</summary>
-        public static readonly StagePoint SmallPrintsSpot = new StagePoint(5.2f, 0f, -18.5f);
+        /// <summary>
+        /// The soft soil of the pumpkin bed inside the side gate, beside the house's east wall: the bed's level patch,
+        /// south of the yards' north fence so the passage beside it stays clear (settled by WP4; the art kit's bed is
+        /// placed here by the world).
+        /// </summary>
+        public static readonly StagePoint SmallPrintsSpot = new StagePoint(5.32f, 0.045f, -20.1f);
 
         /// <summary>Nana Pearl's door, facing the garden gate across the east lane.</summary>
         public static readonly StagePoint NanaDoorSpot = new StagePoint(39.2f, 0f, 8.7f);
@@ -70,13 +84,14 @@ namespace SpookyStreet.Core.Case
         public static readonly StagePoint TableSpot = new StagePoint(LivingStreetLayout.TableX, LanternArt.TableTopHeight, LivingStreetLayout.TableZ);
 
         /// <summary>
-        /// June's lookout in the attic loft, beside the round window, ≥ 1.5 m from bat 09. Provisional, like
-        /// <see cref="WindowViewSpot"/>: both loft spots wait for the world package to settle the loft's floor plan.
+        /// June's lookout in the attic loft, east of the round window in the front gable, by the craft corner: settled
+        /// by the world package (WP4) on the loft's walkable floor, ≥ 1.5 m from bat 09 (which sits over the floor in
+        /// front of the window), from the window view and from the dormer's arrival point (Pip never lands on June).
         /// </summary>
-        public static readonly StagePoint JuneLookoutSpot = new StagePoint(-1.6f, CaseRouteLayout.LoftY, Ifz + 0.9f);
+        public static readonly StagePoint JuneLookoutSpot = new StagePoint(2.8f, CaseRouteLayout.LoftY, Ifz + 1.7f);
 
-        /// <summary>At the round window in the loft's front gable, looking down the lane to Pip's porch.</summary>
-        public static readonly StagePoint WindowViewSpot = new StagePoint(-0.5f, CaseRouteLayout.LoftY, Ifz + 0.45f);
+        /// <summary>At the round window in the loft's front gable, looking down the lane to Pip's porch (settled by WP4).</summary>
+        public static readonly StagePoint WindowViewSpot = new StagePoint(-0.4f, CaseRouteLayout.LoftY, Ifz + 0.45f);
 
         /// <summary>Every Use target of the case.</summary>
         public static readonly IReadOnlyList<LanternTarget> Targets = Build();
@@ -96,7 +111,7 @@ namespace SpookyStreet.Core.Case
 
         /// <summary>The side passage: along the east wall of Pip's house from her yard to the side gate (plan box).</summary>
         public static bool InSidePassage(float x, float z) =>
-            x >= PipHouseArt.HalfWidth - 0.2f && x <= SideGateSpot.X + 0.9f &&
+            x >= PipHouseArt.HalfWidth - 0.2f && x <= SideGateSpot.X + 1.6f &&
             z >= PipHouseArt.BackZ && z <= SideGateSpot.Z + 0.3f;
 
         /// <summary>Horizontal distance between two points (metres).</summary>
@@ -168,7 +183,7 @@ namespace SpookyStreet.Core.Case
             // The path east of the porch steps, looking at the rail and up the lane.
             new LanternHintArea(PorchRail, new StagePoint(1.6f, 0.1f, -10.6f), 2.4f),
             // The lane in front of the lantern table.
-            new LanternHintArea(Green, new StagePoint(LivingStreetLayout.TableX, 0.1f, LivingStreetLayout.TableZ + 2.6f), 2.4f),
+            new LanternHintArea(Green, new StagePoint(LivingStreetLayout.TableX + 2.6f, 0.1f, LivingStreetLayout.TableZ + 1.2f), 2.4f),
             // The sidewalk in front of Nana Pearl's porch.
             new LanternHintArea(NanaPorch, new StagePoint(39.2f, 0.1f, 6.0f), 2.4f),
             // The plaza's east corner in front of Mr. Vale's bench (as the knocks case's bench area).

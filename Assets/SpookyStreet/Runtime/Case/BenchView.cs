@@ -39,8 +39,7 @@ namespace SpookyStreet.Case
             var cameraObject = new GameObject("BenchViewCamera");
             cameraObject.transform.SetParent(go.transform, false);
             EnvironmentSeat(out Vector3 eye);
-            var door = new Vector3(CaseStage.FrontDoor.X, CaseStage.FrontDoor.Y + 1.1f, CaseStage.FrontDoor.Z);
-            cameraObject.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(door - eye, Vector3.up));
+            cameraObject.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(BenchLookAt - eye, Vector3.up));
             cameraObject.SetActive(false);
             var vcam = cameraObject.AddComponent<CinemachineCamera>();
             var lens = vcam.Lens;
@@ -62,21 +61,46 @@ namespace SpookyStreet.Case
         /// <summary>Eye position on the bench seat (the free end, beside Mr. Vale).</summary>
         private static void EnvironmentSeat(out Vector3 eye)
         {
-            var seat = CaseStage.Find(CaseStage.PointBench).Position;
+            var seat = LanternStage.Find(LanternStage.Bench).Position;
             eye = new Vector3(seat.X, CaseStage.BenchEyeHeight, seat.Z);
+        }
+
+        /// <summary>Case 01 "Lantern": from the bench Mr. Vale sees Pip's front path, all of it (the bench view).</summary>
+        public static readonly Vector3 BenchLookAt = new Vector3(0f, 0.7f, -11.2f);
+
+        /// <summary>The shot now showing (Bench, or a case shot such as the round window).</summary>
+        public string Shot { get; private set; }
+
+        /// <summary>The bench shot's name.</summary>
+        public const string BenchShot = "bench";
+
+        /// <summary>
+        /// Holds a case shot from <paramref name="eye"/> toward <paramref name="lookAt"/> (the round window from the
+        /// porch rail, the lane from the loft's window) the same way as the bench view: moving or time ends it.
+        /// </summary>
+        public void Begin(string shot, Vector3 eye, Vector3 lookAt, float fieldOfView, float seconds = HoldSeconds)
+        {
+            _camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(lookAt - eye, Vector3.up));
+            var lens = _camera.Lens;
+            lens.FieldOfView = fieldOfView;
+            _camera.Lens = lens;
+            Shot = shot;
+            Active = true;
+            _left = seconds;
+            _pipAtStart = _pip.transform.position;
+            _camera.gameObject.SetActive(true);
         }
 
         public void Begin()
         {
-            Active = true;
-            _left = HoldSeconds;
-            _pipAtStart = _pip.transform.position;
-            _camera.gameObject.SetActive(true);
+            EnvironmentSeat(out Vector3 eye);
+            Begin(BenchShot, eye, BenchLookAt, FieldOfView);
         }
 
         public void End()
         {
             Active = false;
+            Shot = null;
             _camera.gameObject.SetActive(false);
         }
 

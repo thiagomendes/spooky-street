@@ -187,13 +187,13 @@ namespace SpookyStreet.Case
         }
 
         /// <summary>Loads the street (and records a stamped save that predates the file), then fixes the views.</summary>
-        public void Load(string directory, CaseState caseState)
+        public void Load(string directory, LanternState caseState)
         {
             _store = new StreetStore(new DiskSaveFileSystem(), directory);
             TryStore(() =>
             {
                 _store.Load();
-                _store.Observe(CaseDefinition.CaseId, caseState);
+                _store.Observe(caseState);
             });
             if (Debug.isDebugBuild)
             {
@@ -215,29 +215,29 @@ namespace SpookyStreet.Case
             StreetGreetings.Retell(speaker, lines, WorldView);
 
         /// <summary>After every case step: the stamp teaches the street, and the lamp and sticker follow at once.</summary>
-        public void Observe(CaseState caseState)
+        public void Observe(LanternState caseState)
         {
             if (_store == null)
             {
                 return;
             }
 
-            TryStore(() => _store.Observe(CaseDefinition.CaseId, caseState));
+            TryStore(() => _store.Observe(caseState));
             Refresh(caseState, false);
         }
 
         /// <summary>The world is rebuilt from facts (resume, replay, fresh start): the world view is fixed again.</summary>
-        public void Rebuild(CaseState caseState) => Refresh(caseState, true);
+        public void Rebuild(LanternState caseState) => Refresh(caseState, true);
 
         /// <summary>Confirmed "Replay case": the street keeps its memories; the replayed case's rest until its stamp.</summary>
-        public void OnReplay(CaseState caseState)
+        public void OnReplay(LanternState caseState)
         {
             _store?.Replay();
             Refresh(caseState, true);
         }
 
         /// <summary>Confirmed New game: the street forgets.</summary>
-        public void OnNewGame(CaseState caseState)
+        public void OnNewGame(LanternState caseState)
         {
             if (_store != null)
             {
@@ -343,9 +343,9 @@ namespace SpookyStreet.Case
             _bell.color = new Color(1f, 0.93f, 0.7f, Mathf.Sin(u * Mathf.PI));
         }
 
-        private void Refresh(CaseState caseState, bool world)
+        private void Refresh(LanternState caseState, bool world)
         {
-            Live = StreetView.From(State, CaseDefinition.CaseId, caseState);
+            Live = StreetView.From(State, caseState);
             if (world)
             {
                 WorldView = Live;
