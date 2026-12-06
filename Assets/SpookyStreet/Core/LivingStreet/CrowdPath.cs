@@ -381,32 +381,18 @@ namespace SpookyStreet.Core.LivingStreet
             float t = len > 1e-6f ? (s - _s[lo]) / len : 0f;
             x = _x[lo] + (_x[hi] - _x[lo]) * t;
             z = _z[lo] + (_z[hi] - _z[lo]) * t;
-            // Within a segment the heading is the segment's own; it eases toward the next one over the last part, so a
-            // walker's facing on a curve changes smoothly.
+            // The heading eases from one vertex's tangent to the next across the segment, so it is continuous along a curve:
+            // a member walking beside the line (its offset turns with the heading) never hops sideways at a vertex. (It
+            // used to blend half-way between the segment and each end's tangent, which jumped by half the vertex's turn:
+            // 3 to 5 cm sideways every 10 frames on a bend.) At a cusp (a stop at the end of a detour) the segment keeps
+            // its own direction.
             Dir(lo, hi, out float sx, out float sz);
-            float bx, bz;
-            if (t < 0.5f)
-            {
-                float w = t + 0.5f;
-                bx = _tx[lo] * (1f - w) + sx * w;
-                bz = _tz[lo] * (1f - w) + sz * w;
-                if (t < 1e-6f || IsCusp(lo))
-                {
-                    bx = sx;
-                    bz = sz;
-                }
-            }
-            else
-            {
-                float w = t - 0.5f;
-                bx = sx * (1f - w) + _tx[hi] * w;
-                bz = sz * (1f - w) + _tz[hi] * w;
-                if (IsCusp(hi))
-                {
-                    bx = sx;
-                    bz = sz;
-                }
-            }
+            float ax = IsCusp(lo) ? sx : _tx[lo];
+            float az = IsCusp(lo) ? sz : _tz[lo];
+            float ex = IsCusp(hi) ? sx : _tx[hi];
+            float ez = IsCusp(hi) ? sz : _tz[hi];
+            float bx = ax * (1f - t) + ex * t;
+            float bz = az * (1f - t) + ez * t;
 
             float l = (float)Math.Sqrt(bx * bx + bz * bz);
             hx = l > 1e-5f ? bx / l : sx;

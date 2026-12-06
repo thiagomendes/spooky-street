@@ -269,6 +269,14 @@ namespace SpookyStreet.Core.LivingStreet
         private readonly WalkerPose[] _poses;
         private readonly WalkerPose[] _previous;
         private readonly WalkerPose[] _out;
+
+        // What is shown (StepGait: legs for every move, facing a step aside), a step ago and now; the logic above keeps
+        // the routine's own clip and facing.
+        private readonly WalkerPose[] _shown;
+        private readonly WalkerPose[] _shownPrevious;
+        private readonly WalkerPose[] _outShown;
+        private readonly float[] _routineX, _routineZ, _routinePrevX, _routinePrevZ;
+        private readonly StepGait.State[] _gait;
         private readonly float[] _offX;
         private readonly float[] _offZ;
         private readonly Func<float, float, float> _clearance = StreetObstacles.Clearance;
@@ -310,6 +318,14 @@ namespace SpookyStreet.Core.LivingStreet
             _poses = new WalkerPose[walkers];
             _previous = new WalkerPose[walkers];
             _out = new WalkerPose[walkers];
+            _shown = new WalkerPose[walkers];
+            _shownPrevious = new WalkerPose[walkers];
+            _outShown = new WalkerPose[walkers];
+            _routineX = new float[walkers];
+            _routineZ = new float[walkers];
+            _routinePrevX = new float[walkers];
+            _routinePrevZ = new float[walkers];
+            _gait = new StepGait.State[walkers];
             _offX = new float[walkers];
             _offZ = new float[walkers];
             for (int i = 0; i < walkers; i++)
@@ -319,7 +335,12 @@ namespace SpookyStreet.Core.LivingStreet
 
             UpdatePoses(default, 0f);
             Array.Copy(_poses, _previous, walkers);
+            Array.Copy(_poses, _shown, walkers);
+            Array.Copy(_poses, _shownPrevious, walkers);
             Array.Copy(_poses, _out, walkers);
+            Array.Copy(_poses, _outShown, walkers);
+            Array.Copy(_routineX, _routinePrevX, walkers);
+            Array.Copy(_routineZ, _routinePrevZ, walkers);
         }
 
         /// <summary>The three doors the groups ring (the same object the game shows).</summary>
@@ -331,6 +352,13 @@ namespace SpookyStreet.Core.LivingStreet
 
         /// <summary>Every walker's pose, group by group, members in order (interpolated between the clock's steps).</summary>
         public IReadOnlyList<WalkerPose> Poses => _out;
+
+        /// <summary>
+        /// The same poses as the bodies show them (<see cref="StepGait"/>): wherever a walker's root moves its pose steps
+        /// (giving way included), and a step aside faces its way. Same positions as <see cref="Poses"/>; the routine's own
+        /// clip, pace and facing stay in <see cref="Poses"/>.
+        /// </summary>
+        public IReadOnlyList<WalkerPose> ShownPoses => _outShown;
 
         public CrowdRoute RouteOf(int group) => _groups[group].Route;
 
@@ -365,6 +393,9 @@ namespace SpookyStreet.Core.LivingStreet
 
             return -1;
         }
+
+        /// <summary>How fast the walker is moving in ways its routine did not ask for (giving way, smoothed; m/s).</summary>
+        public float GivingWay(int walker) => _gait[walker].Extra;
 
         /// <summary>The group <paramref name="walker"/> walks with (-1 for none).</summary>
         public int GroupOf(int walker)
@@ -533,6 +564,7 @@ namespace SpookyStreet.Core.LivingStreet
             while (_steps < target && guard++ < 240)
             {
                 Array.Copy(_poses, _previous, _poses.Length);
+                Array.Copy(_shown, _shownPrevious, _shown.Length);
                 for (int i = 0; i < _groups.Count; i++)
                 {
                     Step(_groups[i], StepSeconds, inputs, cap, events);
@@ -552,15 +584,19 @@ namespace SpookyStreet.Core.LivingStreet
             alpha = alpha < 0f ? 0f : alpha > 1f ? 1f : alpha;
             for (int i = 0; i < _poses.Length; i++)
             {
-                var a = _previous[i];
-                var b = _poses[i];
-                var p = b;
-                p.X = a.X + (b.X - a.X) * alpha;
-                p.Z = a.Z + (b.Z - a.Z) * alpha;
-                p.Y = a.Y + (b.Y - a.Y) * alpha;
-                p.Yaw = Stride.LerpYaw(a.Yaw, b.Yaw, alpha);
-                _out[i] = p;
+                _out[i] = Lerp(_previous[i], _poses[i], alpha);
+                _outShown[i] = Lerp(_shownPrevious[i], _shown[i], alpha);
             }
+        }
+
+        private static WalkerPose Lerp(in WalkerPose a, in WalkerPose b, float alpha)
+        {
+            var p = b;
+            p.X = a.X + (b.X - a.X) * alpha;
+            p.Z = a.Z + (b.Z - a.Z) * alpha;
+            p.Y = a.Y + (b.Y - a.Y) * alpha;
+            p.Yaw = Stride.LerpYaw(a.Yaw, b.Yaw, alpha);
+            return p;
         }
 
         // ----------------------------------------------------------------------------------------------- legs
@@ -1575,6 +1611,7 @@ namespace SpookyStreet.Core.LivingStreet
                     var pose = new WalkerPose();
                     if (formation)
                     {
+                        Formation(g, m, g.S, 0f, out _routineX[w], out _routineZ[w], out _);
                         Formation(g, m, g.S, g.Sidestep, out pose.X, out pose.Z, out pose.Yaw);
                         pose.Speed = g.SpeedNow;
                         pose.Clip = g.Mode == Mode.Stopping ? WalkerClip.WalkStop : g.Mode == Mode.Starting ? WalkerClip.WalkStart : WalkerClip.Locomotion;
@@ -1583,6 +1620,8 @@ namespace SpookyStreet.Core.LivingStreet
                     }
                     else
                     {
+                        _routineX[w] = m.X;
+                        _routineZ[w] = m.Z;
                         pose.X = m.X;
                         pose.Z = m.Z;
                         pose.Y = m.Y;
@@ -1619,17 +1658,15 @@ namespace SpookyStreet.Core.LivingStreet
             for (int i = 0; i < _poses.Length; i++)
             {
                 var p = _poses[i];
-                float bx = p.X, bz = p.Z;
                 p.X += _offX[i];
                 p.Z += _offZ[i];
-                float moved = (float)Math.Sqrt((p.X - _previous[i].X) * (p.X - _previous[i].X) + (p.Z - _previous[i].Z) * (p.Z - _previous[i].Z)) / dt;
-                if (p.Speed < 0.05f && p.Clip == WalkerClip.Locomotion && moved > 0.15f && (bx != p.X || bz != p.Z))
-                {
-                    // Stepping aside: the legs walk it (never a slide).
-                    p.Speed = Math.Min(moved, 1.2f);
-                }
-
                 _poses[i] = p;
+
+                // Shown: every move stepped, a step aside faced (StepGait); the routine alone moved it this far.
+                _shown[i] = StepGait.Apply(p, _previous[i].X, _previous[i].Z, _routineX[i] - _routinePrevX[i],
+                    _routineZ[i] - _routinePrevZ[i], ref _gait[i], dt);
+                _routinePrevX[i] = _routineX[i];
+                _routinePrevZ[i] = _routineZ[i];
             }
         }
 
