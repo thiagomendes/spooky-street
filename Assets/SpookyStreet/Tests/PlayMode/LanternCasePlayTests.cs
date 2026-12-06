@@ -6,6 +6,7 @@ using NUnit.Framework;
 using SpookyStreet.App;
 using SpookyStreet.Case;
 using SpookyStreet.Core.Case;
+using SpookyStreet.Core.Cutscenes;
 using SpookyStreet.Core.Flow;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.Save;
@@ -276,6 +277,34 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(set.String.BigLit, "the big lantern on the string lights with the stamp");
             Assert.IsTrue(set.BadgeShown, "Pip wears her detective badge");
             Assert.IsFalse(LanternWorld.IsOffered(LanternStage.LanternTable, Director.Lantern, false), "the lantern table is no clue after the stamp");
+
+            // Then the reveal (skipped here) and the ending (watched through); play starts behind Pip on her porch, out of the house.
+            float until = Time.time + 10f;
+            while (!Director.Cutscenes.Playing && Time.time < until)
+            {
+                yield return null;
+            }
+
+            var player = Director.Cutscenes.Player;
+            Assert.AreEqual(C01Cutscenes.RevealId, player.LastId, "the reveal follows June's lines");
+            yield return Wait(1f);
+            player.SkipNow();
+            yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
+            Assert.AreEqual(LanternCutscenes.EndingId, player.LastId, "the ending follows the reveal");
+            until = Time.time + 60f;
+            while (player.Active && Time.time < until)
+            {
+                yield return null;
+            }
+
+            Assert.IsFalse(player.Active, "the ending plays through");
+            yield return Wait(0.5f);
+            var at = GameBootstrap.Instance.Pip.transform.position;
+            Assert.IsTrue(CaseStage.OnArrivalPorch(at.x, at.z), "on her porch after the ending: " + at);
+            Assert.IsFalse(CaseRouteLayout.Inside(at.x, at.z), "out of the owl house");
+            Assert.IsFalse(Director.House != null && Director.House.InteriorShown, "the interior is put away");
+            Assert.IsTrue(GameBootstrap.Instance.Controls.GameplayEnabled, "in control");
+            Assert.IsFalse(Director.ModalOpen);
         }
 
         [UnityTest]

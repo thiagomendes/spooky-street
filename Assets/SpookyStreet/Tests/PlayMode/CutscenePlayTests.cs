@@ -278,10 +278,13 @@ namespace SpookyStreet.Tests.PlayMode
         private static IEnumerator PlayToBothDeductions()
         {
             var director = Director;
-            for (int guard = 0; guard < 200 && !director.Lantern.Has(LanternFact.LanternGift); guard++)
+            float until = Time.time + 10f;
+            while (!director.Lantern.Has(LanternFact.LanternGift) && Time.time < until)
             {
                 yield return null;
             }
+
+            Assert.IsTrue(director.Lantern.Has(LanternFact.LanternGift), "the star lantern is on her hook");
 
             foreach (var action in new[]
                      {
@@ -311,7 +314,8 @@ namespace SpookyStreet.Tests.PlayMode
             director.Do(LanternAction.Talk(LanternWitness.June));
             Assert.IsTrue(director.Lantern.Stamped, "meeting June after both deductions stamps the case");
             var heard = new List<string>();
-            for (int guard = 0; guard < 60 && !Cutscenes.Playing; guard++)
+            float until = Time.time + 20f;
+            while (!Cutscenes.Playing && Time.time < until)
             {
                 if (director.Dialogue.IsOpen)
                 {

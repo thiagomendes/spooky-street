@@ -403,8 +403,9 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(director.Lantern.Stamped);
             yield return Frames(3);
             // June's reveal lines, then the reveal and the ending cutscenes (skipped here).
-            for (int guard = 0; guard < 40 && (director.Dialogue.IsOpen || director.RevealLinesWaiting ||
-                                               (director.Cutscenes != null && (director.Cutscenes.Playing || director.Cutscenes.RevealPending))); guard++)
+            float until = Time.time + 30f;
+            while ((director.Dialogue.IsOpen || director.RevealLinesWaiting ||
+                    (director.Cutscenes != null && (director.Cutscenes.Playing || director.Cutscenes.RevealPending))) && Time.time < until)
             {
                 if (director.Cutscenes != null && director.Cutscenes.Playing)
                 {

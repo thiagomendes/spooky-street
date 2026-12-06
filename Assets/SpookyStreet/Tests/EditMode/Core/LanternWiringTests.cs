@@ -122,5 +122,41 @@ namespace SpookyStreet.Tests.Core
             Assert.IsFalse(LanternWorld.GateCreaks(seen, gate.X, gate.Z + 2f), "found, it stops calling");
             Assert.IsFalse(LanternWorld.GateCreaks(Play(Canonical.Length), gate.X, gate.Z + 2f), "never after the stamp");
         }
+
+        [Test]
+        public void TheHeldShotsFrameTheirCluesOnEveryScreen()
+        {
+            // What each shot must show, on the narrowest and the widest screen and a 16:9 one between (their width is held,
+            // so a wider phone sees the same porch): the bench, the last stretch of Pip's front path up to her porch steps and
+            // her door (no one came up it); the window, Pip's dark porch, its hook with the star lantern's place, the deck, her
+            // door and the lamp that was not lit; Look up, the round window.
+            var hook = LanternStage.StarLanternSpot;
+            foreach (float aspect in new[] { LanternShots.NarrowestAspect, 16f / 9f, LanternShots.WidestAspect })
+            {
+                var bench = LanternShots.Bench;
+                Assert.IsTrue(bench.InFrame(aspect, 0f, 0f, -12f), $"the path's last stretch ({aspect:F2})");
+                Assert.IsTrue(bench.InFrame(aspect, 0f, 0f, EnvironmentLayout.PathStartZ), $"the path at the steps ({aspect:F2})");
+                Assert.IsTrue(bench.InFrame(aspect, 0f, 1.2f, PipHouseArt.FrontZ), $"Pip's door ({aspect:F2})");
+
+                var window = LanternShots.WindowView;
+                Assert.IsTrue(window.InFrame(aspect, hook.X, hook.Y, hook.Z), $"the hook's foot ({aspect:F2})");
+                Assert.IsTrue(window.InFrame(aspect, hook.X - LanternArt.HangX, hook.Y + LanternArt.HangHeight, hook.Z), $"the hook's arm ({aspect:F2})");
+                Assert.IsTrue(window.InFrame(aspect, -PipHouseArt.DeckHalfWidth, hook.Y, hook.Z), $"the deck's west corner ({aspect:F2})");
+                Assert.IsTrue(window.InFrame(aspect, PipHouseArt.DeckHalfWidth, hook.Y, hook.Z), $"the deck's east corner ({aspect:F2})");
+                Assert.IsTrue(window.InFrame(aspect, 0f, 1.2f, PipHouseArt.FrontZ), $"Pip's door ({aspect:F2})");
+                Assert.IsTrue(window.InFrame(aspect, 0.45f, 2.6f, PipHouseArt.FrontZ + 1f), $"the porch lamp ({aspect:F2})");
+
+                var up = LanternShots.LookUp;
+                Assert.IsTrue(up.InFrame(aspect, LanternShots.RoundWindow.X, LanternShots.RoundWindow.Y, LanternShots.RoundWindow.Z),
+                    $"the round window ({aspect:F2})");
+            }
+
+            foreach (var shot in LanternShots.All)
+            {
+                Assert.LessOrEqual(shot.HalfWidthDegrees, 11f, shot.Name + " is a telephoto");
+                Assert.Greater(shot.VerticalFov(LanternShots.NarrowestAspect), shot.VerticalFov(LanternShots.WidestAspect),
+                    "the width is held: a wider screen narrows the vertical angle instead");
+            }
+        }
     }
 }

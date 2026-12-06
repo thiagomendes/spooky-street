@@ -84,9 +84,9 @@ namespace SpookyStreet.Core.Case
             new StagePoint(EnvironmentLayout.HouseX, 4.3f, EnvironmentLayout.HouseZ - 2f);
 
         /// <summary>
-        /// The bench: from the free end of the seat, along the last stretch of Pip's front path to her porch steps, the porch
-        /// and her door, with Pip's house filling the background; narrow enough that the shed west of the house and the
-        /// west lane's alley stay beside the frame.
+        /// The bench: from the free end of the seat, low along the last stretch of Pip's front path to her porch steps, the
+        /// deck and her door, with Pip's house filling the background; its left edge stays east of the shed west of the house
+        /// (and so of the west lane's alley).
         /// </summary>
         public static readonly LanternShot Bench = BuildBench();
 
@@ -107,7 +107,7 @@ namespace SpookyStreet.Core.Case
         {
             var seat = LanternStage.Find(LanternStage.Bench).Position;
             return new LanternShot("bench", new StagePoint(seat.X, CaseStage.BenchEyeHeight, seat.Z),
-                new StagePoint(0.75f, 1.3f, -15f), 8f);
+                new StagePoint(1.3f, 0.55f, -14.2f), 9f);
         }
     }
 }
