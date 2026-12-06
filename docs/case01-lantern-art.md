@@ -1,0 +1,140 @@
+# Case 01 art: the new objects of "The Lantern on Pip's Porch" (WP2)
+
+Branch `feature/case01-lantern-art` (from `main`, 2026-12-06). Plan: `docs/case01-lantern-build-plan.md` (WP2), case:
+`docs/case01-lantern.md`. Standards: `docs/art-bible.md`, `docs/graphics-agent-standards.md`. This package makes the art
+only; the world wiring (WP4) spawns and drives it from the contract `Core/World/Case01Art.cs`.
+
+## Resumo para o dono
+
+**O que a criança vai ver:** a lanterna-estrela da June (papel azul-noite com purpurina prateada, uma estrela laranja no
+meio, um brilho quente e calmo, que gira devagar no gancho da varanda); o papelzinho laranja caído (a pista falsa); na
+mesa das lanternas, retalhos de papel azul com estrelas recortadas, um saleiro de purpurina e um rastro de brilho; o
+portão de madeira verde do corredor ao lado da casa da Pip, com a tranca abaixada ou levantada e a folha fechada ou
+aberta, entre duas moitas; o canteiro de abóboras com terra fofa, três pegadinhas pequenas e pontudas e a pegada da
+bota da Pip ao lado para comparar; o varal de cinco lanternas de papel na frente do telhado da varanda (apagadas e
+acesas, a do meio maior, com um morceguinho); o distintivo de feltro de detetive nas costas da capa da Pip (uma estrela
+agora, as outras depois); o papel azul da June com o buraco da estrela recortada; o desenho antigo de criança com o
+brasão da coruja; e, na janela redonda da casa da coruja, um abajur que pisca e o chapéu pontudo da June que se abaixa.
+
+**Pontos fracos:** o corredor e as pegadas ficam escuros só com a luz da lua (o jogo precisa de uma luzinha ali); o
+distintivo é pequeno visto de trás no jogo, lê bem de perto; o varal visto da rua são pontinhos de luz sobre a varanda.
+
+## 1. Pieces, sheets and scores
+
+All renders are re-imports of the exported FBX with the committed atlases (headless Blender 4.0.2, Eevee), in the
+heart's night light. The gameplay tiles use the play camera (3.8 m behind Pip, FOV 50, phone 844x390). Overview:
+`docs/evidence/case01-lantern-art/case01_review.png` (half size); full-size tiles beside it.
+
+| Piece | Model (atlas) | Tris | Review tiles (`docs/evidence/case01-lantern-art/`) | Score |
+|---|---|---|---|---|
+| Star lantern | `StarLantern` (Props) | 564 | `case01_review_porch_play.png`, `_house_street.png`, `_star_trio.png` | 4 |
+| Orange scrap (decoy) | `OrangeScrap` (Props) | 326 | `_props.png` | 4 |
+| Star offcuts, glitter, shaker | `LanternTableStarScraps` (Props) | 579 | `_table_phone.png`, `_table_close.png` | 4 |
+| Lantern string (5, unlit / lit) | `LanternString` (Props) | 4,348 | `_string_pair.png`, `_house_street.png` | 4 close, 3 from the street |
+| Detective badge | `DetectiveBadge` (Props) | 972 | `_badge_play.png`, `_badge_close.png`, `_props.png` | 4 close, 3 at play distance |
+| June's star paper | `JuneStarPaper` (Props) | 181 | `_props.png` | 4 |
+| Old drawing with the owl crest | `JuneOldDrawing` (Props) | 240 | `_props.png` | 4 |
+| Window lamp card | `WindowLampCard` (Props) | 63 | `_window_tele.png`, `_window_close.png` | 4 in a close shot, tiny at 1x |
+| Side gate (shut / open, latch down / up) | `SideGate` (Yard) | 1,265 | `_gate_phone.png`, `_gate_states.png`, `_passage.png` | 4 |
+| Hedge module | `SidePassageHedge` (Yard) | 2,251 | `_gate_phone.png`, `_passage.png` | 4 |
+| Pumpkin bed | `PumpkinBed` (Yard) | 1,899 | `_passage.png`, `_measure.png`; CI frame `134d` | 4 in the game's light, dark in the Blender moon |
+| Pointy prints | `PointyPrints` (Yard) | 414 | `_measure.png`; CI frame `134d` | 4 close; at play distance noticed as three pale specks, not readable: the shape needs the Measure close-up |
+| Pip's boot print | `PipBootPrint` (Yard) | 218 | `_measure.png`, `_props.png` | 4 |
+
+Greyscale tiles in the overview (porch, gate and passage) check that the star, the gate and the bed read by value,
+not only by hue.
+Two 1024 atlases (`Case01Props_*`, `Case01Yard_*`: BaseColor, Normal, Emission). Total 13,320 triangles; the side
+passage with its two hedge modules is 8,298, the porch with the star and the string 4,912.
+
+**Glows.** Every lit part is a `_Glow` child read by `GlowLevels.IntensityFor`: the star and the string lanterns at
+`PaperLantern` (0.9), the drawing at `CrestSign` (0.6), the window lamp at `PaperLantern`; all under the bloom
+threshold (Core test `EveryLitPartGlowsUnderTheBloomThreshold`).
+
+## 2. What the world wiring (WP4) must know
+
+Unity frame: models face -Z, Y up, metres, scale 1. Positions marked "proposed" are where the review placed them and
+tested them; WP4 owns the final placement.
+
+- **Star lantern.** Origin at the top of its hang ring: hang it at `LanternArt.HookHang`. Its light centre is
+  `StarDropToCentre` (0.245 m) below. Idle: a slow pendulum turn about Y of at most ±`StarSwayDegrees` (40), not a spin.
+  Glow child `PaperLanternStar_Glow`.
+- **Orange scrap.** Origin on the ground under its middle; lies flat.
+- **Table scraps.** Same position and yaw as the shipped `LanternTable`, raised by `LanternArt.TableTopHeight`.
+- **String.** Origin midway between the hooks at hook height; hooks at x ±2.1. Proposed (0, 2.86, -16.34), yaw 180:
+  along the front of the porch roof, over the valance stripes. A Core test proves its lowest point stays above the top
+  of `PorchPlayView`. Children `StringLantern1..5` (pivot at each hang point, may sway), lantern 3 the big one; each has
+  a nested `PaperLanternString{n}_Glow`: active = lit, inactive = unlit. The FBX is exported all lit.
+- **Badge.** Children `BadgeStar1`, `BadgeStar2`, `BadgeRibbon`, `BadgeStar3`, `BadgeRim` (one per step); case 01 shows
+  `BadgeStar1` only. Disc, stitched lantern and pin are always on. Pin in Pip's Idle pose at height 0.80, 0.128 m
+  behind her root, with Pip's yaw (front of the badge along her back), then parent to bone `Cape_M1` keeping the world
+  placement. It sits on the cape's back: a ceremony shot must come from behind or the side.
+- **June's papers.** Star paper 0.21x0.15, drawing 0.30x0.22; both lie flat (origin on the paper's centre). The drawing's
+  face is `CrestSignDrawing_Glow` so it reads in a night close-up.
+- **Window card.** Place at the owl house's round window: (HouseX, 4.3, HouseZ - 2), the house's yaw; it sits between
+  the lit pane and the muntins. Flicker `PaperLanternWindowLamp_Glow` (at most the paper-lantern level). Child
+  `WindowHat`: duck it by moving it down 0.36 along its up; it is then fully under the sill.
+- **Gate.** Child `SideGateLeaf`, pivot on the hinge (x 0.488 in the model). Open = `rest * AngleAxis(-72, forward)` on
+  the leaf: it swings into the yard (+Z), away from the street. Children of the leaf: `SideGateLatch` (down, shut) and
+  `SideGateLatchUp` (lifted); show one. Proposed at (6, 0, -17.5) (the heart's south hedge line, `-HedgeLineZ`), yaw 180, replacing the
+  heart's 6 m hedge module at x 3..9; one `SidePassageHedge` either side at `HedgeXs` (4.185 and 7.815).
+- **The hedge line's collider.** The heart's south hedge line has its own collider box (`Hedge_SouthEast`, about
+  1.2 m tall), separate from the `BoundaryHedgeLong` mesh being replaced. WP4 must open it at the gate (x 5.37..6.63)
+  as well as remove the module's mesh, and give the new hedge modules and the gate posts their own colliders. The
+  capture test grounds the gate and hedges on the lowest ray hit for this reason (the first two runs stood them on the
+  box's top).
+- **The east yard's north fence.** The shipped `North_EastYard` fence (BackyardsLayout, z -19.15, from x 5.3 east)
+  closes the passage 1.65 m inside the gate, leaving a 0.3 m slot at the house wall. WP4 must open it at x 5.0..6.4
+  (a gap, or a second gate) for Pip and June's route. The first CI run's prints shot proved it: the play camera
+  collided with it and closed in on Pip's head.
+- **Bed and prints.** Bed proposed past that fence at (5.6, 0, -20.35), yaw 90 (its level patch toward the house, the
+  pumpkins on the yard side). Prints at (5.32, 0.045, -20.3), yaw 180, three steps along the model's +Z (toward the back
+  yard); the boot print goes beside them on the same soil level (y 0.045 over the bed's origin). Prints are pressed
+  geometry, no alpha. Frame `134d` is the play camera with Pip at (6.3, -21.3) facing north up the passage: the prints
+  are on her left, clear of her figure.
+
+## 3. Weak points
+
+- **The prints at play distance.** In the game's light (frame `134d`) the trail is three pale specks of a few pixels
+  beside the bed's pumpkins: a child can notice something there, but not read it as small pointy prints. The print
+  floor was lifted once (pressed soil 0x8A7A86 to 0xA09298); more would shout. WP4's small warm light on the bed (the
+  house's side window or a garden lantern) and the Measure close-up are needed, not optional. In the Blender moon
+  (`_passage.png`) the bed is darker still.
+- **The bed sits against the house wall** in the open east yard; Pip walks round it on the yard side. Nothing shipped
+  stands there (the east divider starts at the house's back, z -25.3).
+- **The badge at play distance** is a small dot on the cape (`_badge_play.png`); it reads in the close shot. Pip's
+  cape already carries printed stars, so the badge's ring and lantern are what set it apart.
+- **The orange scrap on the lawn** is half hidden by the grass shell (frame 134g): WP4 should lay it on the path or a
+  bare patch, or lift it about 1 cm.
+- **The window card at 1x** is a few pixels from the heart; it is meant for the case's telephoto shot.
+- **The string from the street** reads as small lights over the valance; the bat on the big lantern needs the close shot.
+- **June's modelled sole** (0.215 m) is longer than the pointy prints: the prints read as "small and pointy", not as
+  her shoe. The case logic does not rely on matching her shoe.
+- **The gate's open sign** (-72 about forward) follows the shipped keepsake wings' axis evidence; the import test
+  `GateLeafSwingsIntoTheYardByTheDocumentedTurnWithBothLatchesOnIt` checks it in Unity.
+
+## 4. Tests and pipeline
+
+- Contract `Assets/SpookyStreet/Core/World/Case01Art.cs`; Core tests `Tests/EditMode/Core/Case01ArtTests.cs` (9).
+- Import tests `Tests/EditMode/Project/Case01ArtImportTests.cs`: import settings, atlases, sizes measured on the FBX,
+  nesting, the gate's swing, budgets.
+- Capture tests `Tests/Visual/Case01ArtCaptureTests.cs`: frames `134_case01_porch`, `134b_case01_house`,
+  `134c_case01_side_gate`, `134d_case01_prints`, `134e_case01_table`, `134f_case01_window`, `134g_case01_props`.
+- Rebuild: `blender -b -t 2 --python tools/blender/env/env_export_case01.py` (writes the FBX, atlases and
+  `tools/blender/env/case01_manifest.json`), then `blender -b -t 2 --python tools/blender/env/case01_review.py`. The
+  drawing is painted with Pillow by `tools/blender/env/case01_paint.py` (system `python3`).
+
+## 5. CI
+
+- **Run 1** (commit `6c81757`, run 47634444598): green; Case01Art Core 9/9, import 9/9, capture 1/1. The star reads on
+  Pip's hook from the porch and the path; the string stays out of the porch view and shows as small lights over the
+  valance from the path; the round window shows the lamp and the hat; June's drawing, the star paper and the badge read
+  on the path. Two faults in the capture test, not in the art: frame 134d's camera collided with the east yard's north
+  fence and closed in on Pip's head, and the gate and both hedge modules stood about 1.2 m up, on the hedge line's
+  collider box. The gate's open sign (-72 about forward) is confirmed by the import test.
+- **Run 2** (commit `46fb223`, run 47644432811): green. Frame 134d shows Pip in the east yard with the bed against the
+  house wall on her left; the trail is three pale specks. The gate and hedges still floated (same grounding).
+- **Run 3** (commit `24f07f1`, run 47653145163): green; Core 9/9, import 9/9, capture 1/1. All seven frames looked at.
+  134c: the gate stands open in the hedge line between the two new modules, on the ground, in line with the shipped
+  hedges. 134b: the gate and modules sit in the hedge line east of the house. 134d: unchanged (the trail is three pale
+  specks beside the bed). 134, 134e, 134f, 134g as in run 1. In 134g the orange scrap, lying on the lawn, shows only
+  its edge: the lawn's grass shell covers its middle (it reads solid in the Blender sheet).
