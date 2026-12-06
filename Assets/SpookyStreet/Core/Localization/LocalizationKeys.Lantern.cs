@@ -3,8 +3,8 @@ namespace SpookyStreet.Core.Localization
     public static partial class LocalizationKeys
     {
         /// <summary>
-        /// Case 01 "The Lantern on Pip's Porch" (docs/case01-lantern.md, build plan WP3). The names of the case logic's
-        /// <c>LanternKeys</c> (questions, answers, sticker notes and tags, examine lines, testimonies, hints, badge, the
+        /// Case 01 "The Lantern on Pip's Porch" (docs/case01-lantern.md, build plan WP3). The keys the case logic references
+        /// (questions, answers, sticker notes and tags, examine lines, testimonies, hints, badge, the
         /// Continue card), plus the musing captions, the in-play captions and the cutscene captions the world and the
         /// cutscene packages wire. Saves never store these keys (they store fact, sticker and question IDs).
         /// </summary>

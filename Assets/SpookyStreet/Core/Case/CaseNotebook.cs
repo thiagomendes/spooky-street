@@ -54,7 +54,7 @@ namespace SpookyStreet.Core.Case
     /// One case question (D26): appears when the world raises it, has one slot per idea, and is answered only by a
     /// set of stickers that covers every idea with a different sticker. Decoys belong to no idea.
     /// </summary>
-    public sealed class CaseQuestion
+    public sealed class CaseQuestion : IDeductionQuestion
     {
         internal CaseQuestion(string id, string questionKey, string answerKey, CaseFact solvedFact, CaseFact[] raisedBy,
             string[][] ideas, string[] decoys, string[] musing)
