@@ -531,14 +531,17 @@ namespace SpookyStreet.Tests.PlayMode
             float minX = float.MaxValue, maxX = float.MinValue;
             float gateZ = EnvironmentLayout.SideGateZ;
             float until = Time.time + 4f;
-            while (Time.time < until && pip.position.z > gateZ)
+            while (Time.time < until && pip.position.z > gateZ + 0.35f)
             {
                 steer(OnScreen(Vector3.back));
                 yield return null;
             }
 
-            // In the gate's opening the hedge holds: straight east into it, she stays in the opening.
-            Assert.Less(pip.position.z, gateZ + 0.1f, "Pip reaches the open gate (z " + pip.position.z + ")");
+            // In the gate's opening (between the hedge's faces) the hedge holds: straight east into it, she stays there.
+            steer(Vector2.zero);
+            yield return Wait(0.3f);
+            Assert.That(pip.position.z, Is.InRange(gateZ - 0.45f, gateZ + 0.45f),
+                "Pip stands in the open gate, between the hedge's faces (z " + pip.position.z + ")");
             until = Time.time + 1.5f;
             while (Time.time < until)
             {
