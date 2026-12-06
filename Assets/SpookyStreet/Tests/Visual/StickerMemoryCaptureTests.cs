@@ -12,14 +12,14 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.Visual
 {
     /// <summary>
-    /// D32 sticker memory frames (docs/S004-sticker-memory.md): 90 the silver cloth's memory opened by a tap (English,
-    /// mid-drift on the treehouse ramp), 91 the loose arm's memory in Brazilian Portuguese (an interior memory drawn
-    /// while Pip stands outside), 92 the decoy streamer's memory opened by Inspect on a gamepad, its glyph by the outline;
+    /// D32 sticker memory frames (docs/S004-sticker-memory.md), case 01 "The Lantern on Pip's Porch": 90 the star
+    /// lantern's memory opened by a tap (English, Pip's porch), 91 the side gate's memory in Brazilian Portuguese, 92 the
+    /// decoy orange scrap's memory opened by Inspect on a gamepad, its glyph by the outline;
     /// 110 and 110b (4:3) the same moment with the glyph on the outline's bottom-left corner, clear of the memory card.
     /// </summary>
     [Category("Visual")]
@@ -70,13 +70,13 @@ namespace SpookyStreet.Tests.Visual
             }
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
+                Director.Do(action);
                 Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Bench.End();
                 yield return null;
                 yield return null;
             }
@@ -85,7 +85,7 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(0.5f);
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
 
         private static IEnumerator OpenOn(string questionId)
         {
@@ -137,34 +137,34 @@ namespace SpookyStreet.Tests.Visual
             var notebook = Director.Notebook;
             var animate = notebook.CanAnimate;
 
-            // 90: a tap on the silver cloth lifts it and opens its memory: the ramp, drifting in, the caption below.
-            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-                A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineStreamer), A(CaseActionKind.ExamineCloth));
-            yield return OpenOn(N.QuestionEntry);
-            notebook.TapSticker(N.Cloth);
+            // 90: a tap on the star lantern lifts it and opens its memory: Pip's porch, the caption below.
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp), A(LanternActionKind.LookAtScrap),
+                LanternAction.Talk(LanternWitness.Vale));
+            yield return OpenOn(N.QuestionWho);
+            notebook.TapSticker(N.StarLantern);
             yield return RunThenHold(1.5f);
-            AssertPicture("90", N.Cloth);
-            Assert.AreEqual(N.Cloth, notebook.HeldSticker, "90: the tap also picked the sticker up");
-            yield return Shot("90_sticker_memory_cloth");
+            AssertPicture("90", N.StarLantern);
+            Assert.AreEqual(N.StarLantern, notebook.HeldSticker, "90: the tap also picked the sticker up");
+            yield return Shot("90_sticker_memory_lantern");
             notebook.CanAnimate = animate;
             notebook.CloseMemory();
 
-            // 92: the gamepad: the outline on the decoy streamer, its Inspect glyph (West), its memory.
+            // 92: the gamepad: the outline on the decoy orange scrap, its Inspect glyph (West), its memory.
             ControlSchemeTracker.Override = ControlScheme.Gamepad;
-            notebook.TapSticker(N.Cloth); // let go of the cloth
+            notebook.TapSticker(N.StarLantern); // let go of the lantern
             notebook.CloseMemory();
             Assert.IsNull(notebook.HeldSticker);
             notebook.Navigate(0, 1);
             int index = -1;
             for (int i = 0; i < notebook.TrayStickers.Count; i++)
             {
-                if (notebook.TrayStickers[i].StickerId == N.Streamer)
+                if (notebook.TrayStickers[i].StickerId == N.OrangeScrap)
                 {
                     index = i;
                 }
             }
 
-            Assert.GreaterOrEqual(index, 0, "92: the streamer is in the tray");
+            Assert.GreaterOrEqual(index, 0, "92: the orange scrap is in the tray");
             notebook.Navigate(-9, 0);
             for (int i = 0; i < index; i++)
             {
@@ -174,11 +174,11 @@ namespace SpookyStreet.Tests.Visual
             yield return null;
             notebook.InspectAtCursor();
             yield return RunThenHold(2.7f);
-            AssertPicture("92", N.Streamer);
+            AssertPicture("92", N.OrangeScrap);
             Assert.IsNull(notebook.HeldSticker, "92: Inspect never picks up");
             Assert.IsTrue(notebook.InspectPrompt != null && notebook.InspectPrompt.HasGlyph, "92: the Inspect glyph shows");
             Assert.AreEqual(PadButton.West, notebook.InspectPrompt.LitButton);
-            yield return Shot("92_sticker_memory_streamer_pad");
+            yield return Shot("92_sticker_memory_scrap_pad");
 
             // 110: the same moment after the fix: the Inspect glyph rides the outline's bottom-left corner, clear of the
             // memory card (frame 92 used to show it hidden under the card's lower edge). 110b: the same on a 4:3 screen.
@@ -193,18 +193,18 @@ namespace SpookyStreet.Tests.Visual
             notebook.Close();
             ControlSchemeTracker.Override = ControlScheme.Touch;
 
-            // 91: Brazilian Portuguese: the loose arm's memory in the workshop, drawn while Pip is out on the street.
-            yield return Do(A(CaseActionKind.ExamineGrille), A(CaseActionKind.LinkArm), A(CaseActionKind.TurnCrank));
+            // 91: Brazilian Portuguese: the side gate's memory, drawn while Pip stands on the plaza.
+            yield return Do(A(LanternActionKind.LookAtGate));
             var pt = Resources.Load<TextAsset>("Localization/pt-BR");
             Assert.IsNotNull(pt, "pt-BR ships in the app");
             Localizer.Catalog.SetActive(StringTable.Parse(pt.text));
-            yield return OpenOn(N.QuestionMoved);
-            Assert.IsTrue(notebook.InspectSticker(N.LooseArm));
+            yield return OpenOn(N.QuestionWay);
+            Assert.IsTrue(notebook.InspectSticker(N.SideGate));
             yield return RunThenHold(2.0f);
-            AssertPicture("91", N.LooseArm);
-            Localizer.Catalog.Active.TryGet(StickerMemories.For(N.LooseArm).CaptionKey, out string caption);
+            AssertPicture("91", N.SideGate);
+            Localizer.Catalog.Active.TryGet(LanternMemories.For(N.SideGate).CaptionKey, out string caption);
             Assert.AreEqual(caption, notebook.MemoryCard.Caption.text, "91: the caption is the Portuguese line");
-            yield return Shot("91_sticker_memory_arm_ptbr");
+            yield return Shot("91_sticker_memory_gate_ptbr");
             notebook.CanAnimate = animate;
             notebook.Close();
             Localizer.Catalog.ResetToFallback();

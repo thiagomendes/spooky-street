@@ -96,9 +96,10 @@ namespace SpookyStreet.Tests.Visual
 
             game.Ui.NewGameButton.onClick.Invoke();
             yield return Wait(0.3f);
-            director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
+            // The opening (the star lantern on Pip's hook) has played; nothing holds the thresholds.
             director.Dialogue.Skip();
             yield return Wait(0.3f);
+            Assert.IsTrue(director.Lantern.Has(LanternFact.LanternGift));
 
             // 37: in by June's window, the first moment after the page has gone (gameplay lens).
             var travel = director.Travel;

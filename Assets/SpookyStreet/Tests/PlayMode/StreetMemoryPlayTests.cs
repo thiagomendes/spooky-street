@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -17,13 +18,14 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Lines = SpookyStreet.Core.Localization.LocalizationKeys.CaseLines;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 
 namespace SpookyStreet.Tests.PlayMode
 {
     /// <summary>
-    /// S002.5b "the street remembers" (D29) and the Continue picture recap in the running game: closing case 01 and
-    /// reloading shows the street's changes; a confirmed replay keeps the street but rests case 01's memories until the
+    /// S002.5b "the street remembers" (D29) and the Continue picture recap in the running game, on the lantern case
+    /// (docs/case01-lantern.md §11): stamping case 01 and reloading shows the street's changes; a confirmed replay keeps the street but rests case 01's memories until the
     /// stamp; a confirmed New game forgets them; Continue shows a recap of a mid-case and of a closed save, never an
     /// answer. Fresh temporary save folder per test.
     /// </summary>
@@ -73,48 +75,51 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(GameState.Playing, GameBootstrap.Instance.Flow.State);
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
-                Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Do(action);
+                for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+                {
+                    Director.Dialogue.Skip();
+                    yield return Frames(2);
+                }
+
+                Director.Bench.End();
                 yield return Frames(2);
             }
 
             Director.Captions.Clear();
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
 
-        /// <summary>Case 01 to the reopening with the three deductions (the stamp lands with the show).</summary>
-        private static CaseState StampedState()
+        /// <summary>Case 01 to the stamp: the canonical route, the child's two deductions, then June in the loft.</summary>
+        private static LanternState StampedState()
         {
-            var state = CaseState.Empty;
+            var state = LanternState.Empty;
             foreach (var action in CanonicalActions())
             {
                 state = state.Apply(action).State;
             }
 
-            Assert.IsTrue(state.Has(CaseFact.CaseStamped));
+            Assert.IsTrue(state.Stamped);
             return state;
         }
 
-        private static CaseAction[] CanonicalActions() => new[]
+        private static LanternAction[] CanonicalActions() => new[]
         {
-            A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-            A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineCloth), A(CaseActionKind.EnterAttic),
-            A(CaseActionKind.ExamineSill), CaseAction.Solve(N.QuestionEntry, new[] { N.ValeDoor, N.Cloth, N.SillSnag }),
-            CaseAction.Talk(Speaker.June), A(CaseActionKind.EnterFoyer), A(CaseActionKind.LiftLatch),
-            A(CaseActionKind.ExamineGrille), CaseAction.Solve(N.QuestionSource, new[] { N.FloorHum, N.WoodenPiece }),
-            A(CaseActionKind.LinkArm), A(CaseActionKind.TurnCrank),
-            CaseAction.Solve(N.QuestionMoved, new[] { N.LooseArm, N.OwlBooth }), A(CaseActionKind.ArriveAtPorch),
+            A(LanternActionKind.Intro), A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp),
+            LanternAction.Talk(LanternWitness.Vale), A(LanternActionKind.LookAtGate), A(LanternActionKind.LookAtPrints),
+            LanternAction.Solve(N.QuestionWho, new[] { N.WindowGirl, N.StarLantern, N.SmallPrints }),
+            LanternAction.Solve(N.QuestionWay, new[] { N.ValeWatch, N.SideGate }),
+            LanternAction.Talk(LanternWitness.June),
         };
 
-        private void WriteCaseSave(CaseState state, string anchor)
+        private void WriteCaseSave(LanternState state, string anchor)
         {
-            var store = new CaseSaveStore(new DiskSaveFileSystem(), _directory);
+            var store = new LanternSaveStore(new DiskSaveFileSystem(), _directory);
             store.Load();
             Assert.IsTrue(store.Save(state, anchor));
         }
@@ -129,28 +134,29 @@ namespace SpookyStreet.Tests.PlayMode
         {
             var director = Director;
             var street = director.Street;
-            Assert.IsTrue(street.WorldView.JuneOutside, where);
-            Assert.IsFalse(street.WorldView.Resting, where);
+            var view = street.WorldView;
+            Assert.IsTrue(view.Remembers(LanternCase.CaseId), where);
+            Assert.IsFalse(view.Resting, where);
+            Assert.IsTrue(view.PorchLanterns && view.JuneBatLantern && view.BeaLantern && view.GroupsAtPip,
+                where + ": the lantern evening's memories (§11)");
+            Assert.IsTrue(view.OwlBows && view.BoothOpen, where + ": the owl show stays (D42)");
+            Assert.IsFalse(view.JuneOutside || view.FrontDoorOpen || view.BeaOwlSticker,
+                where + ": the knocks evening's memories are not the lantern case's");
             Assert.IsTrue(street.BoothLamp.enabled, where + ": the booth is lit");
             if (street.BeaSticker != null)
             {
-                Assert.IsTrue(street.BeaSticker.activeSelf, where + ": Bea's owl sticker");
+                Assert.IsFalse(street.BeaSticker.activeSelf, where + ": no owl sticker from the retired knocks evening");
             }
 
             if (director.Cast != null)
             {
-                Assert.AreEqual(JunePlacement.Treehouse, director.Cast.JuneMark, where + ": June plays outside");
-                var spot = CaseStage.JuneTreehouse.Position;
-                if (director.Cast.June != null)
-                {
-                    Assert.Less(Vector3.Distance(director.Cast.June.transform.position, new Vector3(spot.X, spot.Y, spot.Z)), 0.05f);
-                }
+                Assert.AreNotEqual(JunePlacement.Treehouse, director.Cast.JuneMark, where + ": June keeps to the lantern case's spots");
                 Assert.IsTrue(director.Cast.Kit == null || director.Cast.Kit.gameObject.activeSelf, where + ": Kit at her open booth");
             }
 
             if (director.House != null)
             {
-                Assert.IsTrue(director.House.DoorOpen, where + ": the door opens from outside");
+                Assert.IsFalse(director.House.DoorOpen, where + ": the lantern case never opens the owl house's door");
             }
 
             if (director.Workshop != null)
@@ -160,8 +166,8 @@ namespace SpookyStreet.Tests.PlayMode
                     where + ": the owl bows with the wind or on the hour");
             }
 
-            Assert.IsTrue(CaseStage.IsOffered(CaseStage.Find(CaseStage.PointJuneTreehouse), director.View, false, false));
-            Assert.IsFalse(CaseStage.IsOffered(CaseStage.Find(CaseStage.PointJunePorch), director.View, false, false));
+            Assert.IsTrue(director.Props.BadgeShown, where + ": Pip wears her detective badge");
+            Assert.IsFalse(LanternWorld.IsOffered(LanternStage.LanternTable, director.Lantern, false), where + ": the table is no clue");
         }
 
         private static void AssertStreetResting(string where)
@@ -178,14 +184,11 @@ namespace SpookyStreet.Tests.PlayMode
 
             if (director.Cast != null)
             {
-                Assert.AreEqual(JunePlacement.Attic, director.Cast.JuneMark, where + ": June waits in the attic again");
+                Assert.AreEqual(JunePlacement.Attic, director.Cast.JuneMark, where + ": June keeps her lookout in the loft again");
                 Assert.IsFalse(director.Cast.Kit != null && director.Cast.Kit.gameObject.activeSelf, where + ": the booth is shut");
             }
 
-            if (director.House != null)
-            {
-                Assert.IsFalse(director.House.DoorOpen, where + ": the door sticks again");
-            }
+            Assert.IsFalse(director.Props.BadgeShown, where + ": the badge waits for the stamp");
         }
 
         [UnityTest]
@@ -197,48 +200,50 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Frames(10);
             Assert.IsTrue(Director.Street.State.IsEmpty);
             Assert.IsFalse(Director.Street.BoothLamp.enabled);
-            yield return Do(CanonicalActions());
+            var route = new List<LanternAction>(CanonicalActions());
+            route.RemoveAt(0); // the intro already played
+            yield return Do(route.ToArray());
             if (Director.Cutscenes.Playing)
             {
                 Director.Cutscenes.Player.SkipNow();
             }
 
-            yield return Frames(3);
-            Assert.IsTrue(Director.State.Has(CaseFact.CaseStamped));
-            Assert.IsTrue(Director.Street.State.HasSolved(CaseDefinition.CaseId), "the stamp teaches the street");
-            Assert.IsTrue(File.Exists(StreetStore.PathsFor(_directory).Latest), "street.json beside the case save");
-            Assert.IsTrue(StreetOnDisk().HasSolved(CaseDefinition.CaseId));
-            Assert.IsTrue(Director.Street.BoothLamp.enabled, "the booth lamp comes on with the stamp");
-            if (Director.Cast != null)
+            for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
             {
-                Assert.AreEqual(JunePlacement.Porch, Director.Cast.JuneMark, "the reopening keeps June on the porch");
+                Director.Dialogue.Skip(); // the reveal's lines
+                yield return Frames(2);
             }
+
+            yield return Frames(3);
+            Assert.IsTrue(Director.Lantern.Stamped);
+            Assert.IsTrue(Director.Street.State.HasSolved(LanternCase.CaseId), "the stamp teaches the street");
+            Assert.IsTrue(File.Exists(StreetStore.PathsFor(_directory).Latest), "street.json beside the case save");
+            Assert.IsTrue(StreetOnDisk().HasSolved(LanternCase.CaseId));
+            Assert.IsTrue(Director.Street.BoothLamp.enabled, "the booth lamp comes on with the stamp");
 
             // Reload: the world applies the street on load, after the case is closed.
             yield return Load();
             AssertStreetRemembers("after reload");
             yield return Continue();
             AssertStreetRemembers("in play");
-            // The street remembers in words (S003a): every friend greets Pip with a changed line.
-            yield return AssertGreets(Speaker.June, Lines.JuneRemembers, "June talks by her treehouse, with a new hello");
-            yield return AssertGreets(Speaker.Bea, Lines.BeaRemembers, "Bea, with the owl on her bike");
+            // The street remembers in words: after the stamp friends greet Pip as the detective.
+            yield return AssertGreets(LanternWitness.Vale, LanternKeys.ValeAfter, "Mr. Vale: the lantern suits her porch");
+            yield return AssertGreets(LanternWitness.June, LanternKeys.JuneWelcome, "June, welcoming her");
         }
 
-        /// <summary>Talks to <paramref name="speaker"/> and checks the bubble plays <paramref name="key"/> with its
-        /// vignette and words, and that the talk leaves the case as it was.</summary>
-        private static IEnumerator AssertGreets(Speaker speaker, string key, string message)
+        /// <summary>Talks to <paramref name="witness"/> and checks the bubble plays <paramref name="key"/> with its words,
+        /// and that the talk leaves the case as it was.</summary>
+        private static IEnumerator AssertGreets(LanternWitness witness, string key, string message)
         {
-            var before = Director.State;
-            Director.Perform(CaseAction.Talk(speaker));
+            var before = Director.Lantern;
+            Director.Do(LanternAction.Talk(witness));
             yield return Wait(0.3f);
             var dialogue = Director.Dialogue;
             Assert.IsTrue(dialogue.IsOpen, message);
             Assert.AreEqual(key, dialogue.CurrentLine.Key, message);
-            Assert.AreEqual(speaker, dialogue.CurrentLine.Speaker, message);
-            Assert.AreEqual(Localizer.Get(key), dialogue.CurrentText, message + ": the words under the pictures");
-            Assert.IsTrue(dialogue.ShowsVignette, message + ": its vignette plays");
-            Assert.AreEqual(C01Vignettes.For(key).VignetteId, dialogue.Vignette.Current.Id, message);
-            Assert.AreSame(before, Director.State, message + ": a greeting changes no case fact");
+            Assert.AreEqual(LanternWorld.SpeakerOf(witness), dialogue.CurrentLine.Speaker, message);
+            Assert.AreEqual(Localizer.Get(key), dialogue.CurrentText, message + ": the words on the card");
+            CollectionAssert.AreEquivalent(before.Facts, Director.Lantern.Facts, message + ": a greeting changes no case fact");
             dialogue.Skip();
             yield return Frames(2);
         }
@@ -247,16 +252,15 @@ namespace SpookyStreet.Tests.PlayMode
         [Timeout(90000)]
         public IEnumerator ATalkAfterARememberedLoadPlaysTheChangedGreeting()
         {
-            WriteCaseSave(StampedState(), CaseAnchors.ArrivalPorch);
+            WriteCaseSave(StampedState(), LanternAnchors.Porch);
             yield return Load();
             AssertStreetRemembers("stamped save");
             yield return Continue();
-            Assert.IsTrue(Director.Street.WorldView.Remembers(CaseDefinition.CaseId));
-            yield return AssertGreets(Speaker.Bea, Lines.BeaRemembers, "Bea");
-            yield return AssertGreets(Speaker.Vale, Lines.ValeRemembers, "Mr. Vale");
-            yield return AssertGreets(Speaker.June, Lines.JuneRemembers, "June");
-            yield return AssertGreets(Speaker.Kit, Lines.KitRemembers, "Aunt Kit at her open booth");
-            yield return AssertGreets(Speaker.Kit, Lines.KitRemembers, "and again: the greeting is how she talks now");
+            Assert.IsTrue(Director.Street.WorldView.Remembers(LanternCase.CaseId));
+            yield return AssertGreets(LanternWitness.Vale, LanternKeys.ValeAfter, "Mr. Vale");
+            yield return AssertGreets(LanternWitness.June, LanternKeys.JuneWelcome, "June");
+            yield return AssertGreets(LanternWitness.Kit, LanternKeys.KitBadge, "Aunt Kit at her open booth");
+            yield return AssertGreets(LanternWitness.Kit, LanternKeys.KitBadge, "and again: the greeting is how she talks now");
         }
 
         /// <summary>
@@ -267,7 +271,7 @@ namespace SpookyStreet.Tests.PlayMode
         [Timeout(120000)]
         public IEnumerator TheOwlBowsOnTheHourAndOnThreeKnocksOnlyAfterTheCase()
         {
-            WriteCaseSave(StampedState(), CaseAnchors.ArrivalPorch);
+            WriteCaseSave(StampedState(), LanternAnchors.Porch);
             yield return Load();
             yield return Continue();
             var street = Director.Street;
@@ -304,31 +308,33 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(MechanismMotion.CycleSeconds);
             Assert.AreEqual(3, workshop.BowsThisCycle, "three bows");
 
-            // Three knocks on the booth's shutter (Use) make the owl bow.
+            // Three knocks on the booth's shutter (Use) make the owl bow (D42: her show, not a clue).
             var point = CaseStage.Find(CaseStage.PointOwlBooth);
             Game.Pip.Teleport(new Vector3(point.Position.X + 0.3f, point.Position.Y, point.Position.Z - 0.8f));
+            Director.CutCamera();
             yield return Frames(3);
-            Assert.IsTrue(Director.Targets.Filter(point), "the booth's shutter is offered after the case");
-            Assert.AreEqual(SpookyStreet.Core.Localization.LocalizationKeys.Verbs.Knock, Director.Targets.VerbFor(point));
-            var stateBefore = Director.State;
+            var booth = Director.BoothKnock;
+            Assert.IsTrue(booth.Offered(Game.Pip.transform.position), "the booth's shutter is offered after the case");
+            Assert.AreEqual(SpookyStreet.Core.Localization.LocalizationKeys.Verbs.Knock, booth.VerbKey);
+            var stateBefore = Director.Lantern;
             shows = clock.Shows;
             for (int i = 0; i < BoothShowClock.KnocksForBow; i++)
             {
                 Assert.AreEqual(shows, clock.Shows, "no bow before the third knock");
-                Director.Use(point);
+                booth.Interact();
                 yield return Wait(0.3f);
             }
 
             Assert.AreEqual(shows + 1, clock.Shows, "the third knock: the owl bows");
             Assert.IsTrue(workshop.Playing);
-            Assert.AreSame(stateBefore, Director.State, "a knock changes no case fact");
+            Assert.AreSame(stateBefore, Director.Lantern, "a knock changes no case fact");
 
-            // A replay rests the memories: the clock stops and the booth is the clue again.
+            // A replay rests the memories: the clock stops and the shutter is not offered.
             Director.Replay();
             yield return Frames(3);
             Assert.IsFalse(clock.Running, "inert while case 01 is replayed");
             Assert.AreEqual(BoothShow.None, clock.Knock());
-            Assert.IsNull(Director.Targets.VerbFor(point));
+            Assert.IsFalse(booth.Offered(Game.Pip.transform.position), "no knock on the booth during the replay");
         }
 
         private static GameBootstrap Game => GameBootstrap.Instance;
@@ -338,43 +344,44 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator ReplayKeepsTheStreetButCase01StartsWholeUntilItsStamp()
         {
             // A stamped save from before the street file existed: the first load teaches the street (migration).
-            WriteCaseSave(StampedState(), CaseAnchors.ArrivalPorch);
+            WriteCaseSave(StampedState(), LanternAnchors.Porch);
             Assert.IsFalse(File.Exists(StreetStore.PathsFor(_directory).Latest));
             yield return Load();
-            Assert.IsTrue(StreetOnDisk().HasSolved(CaseDefinition.CaseId), "migrated from no file");
+            Assert.IsTrue(StreetOnDisk().HasSolved(LanternCase.CaseId), "migrated from no file");
             AssertStreetRemembers("stamped save");
             yield return Continue();
 
             Director.Replay();
             yield return Frames(5);
-            Assert.AreEqual(0, Director.State.Count, "replaying resets the case");
-            Assert.IsTrue(Director.Street.State.HasSolved(CaseDefinition.CaseId), "the street keeps its memory");
-            Assert.IsTrue(StreetOnDisk().HasSolved(CaseDefinition.CaseId), "and so does its file");
+            Assert.IsFalse(Director.Lantern.Stamped, "replaying resets the case");
+            Assert.LessOrEqual(Director.Lantern.Count, 1, "only the intro's lantern gift, if it already played");
+            Assert.IsTrue(Director.Street.State.HasSolved(LanternCase.CaseId), "the street keeps its memory");
+            Assert.IsTrue(StreetOnDisk().HasSolved(LanternCase.CaseId), "and so does its file");
             AssertStreetResting("replay");
 
             // Mid-replay, a reload keeps both: the street remembers, the replayed case's memories rest.
-            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea));
+            yield return Do(A(LanternActionKind.LookAtLantern), LanternAction.Talk(LanternWitness.Vale));
             yield return Load();
-            Assert.IsTrue(Director.Street.State.HasSolved(CaseDefinition.CaseId));
+            Assert.IsTrue(Director.Street.State.HasSolved(LanternCase.CaseId));
             AssertStreetResting("replay after reload");
             yield return Continue();
 
             // The greetings rest with the other memories: the replay hears the first evening's lines.
-            Assert.IsFalse(Director.Street.WorldView.Remembers(CaseDefinition.CaseId));
-            Director.Perform(CaseAction.Talk(Speaker.Bea));
+            Assert.IsFalse(Director.Street.WorldView.Remembers(LanternCase.CaseId));
+            Director.Do(LanternAction.Talk(LanternWitness.Vale));
             yield return Wait(0.3f);
-            Assert.AreEqual(Lines.BeaRepeat, Director.Dialogue.CurrentLine.Key, "Bea tells the replay what she saw");
+            Assert.AreEqual(LanternKeys.ValeRepeat, Director.Dialogue.CurrentLine.Key, "Mr. Vale tells the replay what he watched");
             Director.Dialogue.Skip();
             yield return Frames(2);
 
             // Solving it again brings the lamp and the sticker back at the stamp, and the rest on the next load.
-            var replayed = Director.State;
+            var replayed = Director.Lantern;
             foreach (var action in CanonicalActions())
             {
                 if (replayed.Apply(action).Gained.Count > 0)
                 {
                     yield return Do(action);
-                    replayed = Director.State;
+                    replayed = Director.Lantern;
                 }
             }
 
@@ -383,42 +390,48 @@ namespace SpookyStreet.Tests.PlayMode
                 Director.Cutscenes.Player.SkipNow();
             }
 
-            Assert.IsTrue(Director.State.Has(CaseFact.CaseStamped));
+            for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+            {
+                Director.Dialogue.Skip();
+                yield return Frames(2);
+            }
+
+            Assert.IsTrue(Director.Lantern.Stamped);
             Assert.IsTrue(Director.Street.BoothLamp.enabled);
             yield return Load();
             AssertStreetRemembers("replay stamped again");
             yield return Continue();
-            yield return AssertGreets(Speaker.Vale, Lines.ValeRemembers, "the greetings come back with the stamp");
+            yield return AssertGreets(LanternWitness.Vale, LanternKeys.ValeAfter, "the greetings come back with the stamp");
         }
 
         [UnityTest]
         [Timeout(90000)]
         public IEnumerator AConfirmedNewGameForgetsTheStreet()
         {
-            WriteCaseSave(StampedState(), CaseAnchors.ArrivalPorch);
+            WriteCaseSave(StampedState(), LanternAnchors.Porch);
             yield return Load();
             AssertStreetRemembers("before");
             var ui = GameBootstrap.Instance.Ui;
             ui.NewGameButton.onClick.Invoke();
             yield return Frames(2);
             Assert.IsTrue(Director.Notice.IsOpen, "New game asks first");
-            Assert.IsTrue(Director.Street.State.HasSolved(CaseDefinition.CaseId), "nothing changes before the answer");
+            Assert.IsTrue(Director.Street.State.HasSolved(LanternCase.CaseId), "nothing changes before the answer");
             Director.Notice.PrimaryButton.onClick.Invoke();
             yield return Frames(5);
             Assert.IsTrue(Director.Street.State.IsEmpty);
             Assert.IsTrue(StreetOnDisk().IsEmpty);
             Assert.IsFalse(Director.Street.WorldView.Any);
             Assert.IsFalse(Director.Street.BoothLamp.enabled);
-            Assert.IsNull(StreetGreetings.For(Speaker.Bea, Director.Street.WorldView), "the greetings are forgotten too");
+            Assert.IsFalse(Director.Street.WorldView.Remembers(LanternCase.CaseId), "the greetings are forgotten too");
             if (Director.Cutscenes.Playing)
             {
                 Director.Cutscenes.Player.SkipNow();
                 yield return Frames(3);
             }
 
-            Director.Perform(CaseAction.Talk(Speaker.Bea));
+            Director.Do(LanternAction.Talk(LanternWitness.Vale));
             yield return Wait(0.3f);
-            Assert.AreEqual(Lines.BeaSawCape, Director.Dialogue.CurrentLine.Key, "Pip is the new kid again");
+            Assert.AreEqual(LanternKeys.ValeWatch, Director.Dialogue.CurrentLine.Key, "Pip is the new kid again");
             Director.Dialogue.Skip();
         }
 
@@ -429,18 +442,18 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Load();
             Assert.IsFalse(Director.Recap.Visible, "no save, no recap");
 
-            var state = CaseState.Empty;
-            foreach (var action in CanonicalActions().Take(7))
+            var state = LanternState.Empty;
+            foreach (var action in CanonicalActions().Take(6))
             {
-                state = state.Apply(action).State; // the witnesses, the bench, the cloth, the attic, the sill
+                state = state.Apply(action).State; // the lantern, the rail, Mr. Vale, the gate, the prints
             }
 
-            WriteCaseSave(state, CaseAnchors.Attic);
+            WriteCaseSave(state, LanternAnchors.SideGate);
             yield return Load();
             var recap = Director.Recap;
             Assert.IsTrue(recap.Visible, "Continue shows the recap");
             Assert.IsTrue(GameBootstrap.Instance.Ui.ContinueButton.gameObject.activeSelf);
-            Assert.AreEqual(NotebookView.PlacePart(CaseAnchors.Attic), recap.PlacePart, "where Pip was");
+            Assert.AreEqual(LanternWorld.PlacePart(LanternAnchors.SideGate), recap.PlacePart, "where Pip was");
             var open = N.FirstOpen(state);
             Assert.IsNotNull(open);
             CollectionAssert.AreEqual(ContinueRecap.QuestionChips(open.Id), recap.ChipParts, "the open question's chips");
@@ -448,14 +461,14 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(Localizer.Get(open.QuestionKey), recap.Line.text, "its words under the pictures");
             Assert.IsFalse(recap.Stamp.activeSelf);
             Assert.AreEqual(1, recap.FilledDots, "chapter 1: nothing answered yet");
-            int found = N.Found(state, true).Count;
+            int found = N.Found(state).Count;
             Assert.AreEqual(System.Math.Min(found, ContinueRecap.MaxStickerIcons), recap.StickerIds.Count);
             CollectionAssert.Contains(recap.Texts.ToList(), Localizer.Plural(recap.Recap.StickersKey, found, found));
             AssertNoAnswerText(recap);
 
             // Continue resumes at that place; back on the title the recap follows the save.
             yield return Continue();
-            Assert.AreEqual(CaseAnchors.Attic, Director.AnchorId);
+            Assert.AreEqual(LanternAnchors.SideGate, Director.AnchorId);
             GameBootstrap.Instance.Flow.Pause();
             yield return Frames(2);
             GameBootstrap.Instance.Flow.QuitToTitle();
@@ -468,7 +481,7 @@ namespace SpookyStreet.Tests.PlayMode
         [Timeout(90000)]
         public IEnumerator ContinueShowsTheStampForAClosedSave()
         {
-            WriteCaseSave(StampedState(), CaseAnchors.ArrivalPorch);
+            WriteCaseSave(StampedState(), LanternAnchors.Porch);
             yield return Load();
             var recap = Director.Recap;
             Assert.IsTrue(recap.Visible);
@@ -476,7 +489,7 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsEmpty(recap.ChipParts, "no open question");
             Assert.IsFalse(recap.Line.gameObject.activeSelf);
             Assert.AreEqual(ContinueRecap.ChapterCount, recap.FilledDots);
-            Assert.AreEqual(NotebookView.PlacePart(CaseAnchors.ArrivalPorch), recap.PlacePart);
+            Assert.AreEqual(LanternWorld.PlacePart(LanternAnchors.Porch), recap.PlacePart);
             AssertNoAnswerText(recap);
         }
 

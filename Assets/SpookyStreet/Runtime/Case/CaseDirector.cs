@@ -4,9 +4,11 @@ using System.IO;
 using System.Linq;
 using SpookyStreet.App;
 using SpookyStreet.Characters;
+using SpookyStreet.Controls;
 using SpookyStreet.Core.Art;
 using SpookyStreet.Core.Case;
 using SpookyStreet.Core.Flow;
+using SpookyStreet.Core.Nonverbal;
 using SpookyStreet.Core.Save;
 using SpookyStreet.Core.World;
 using SpookyStreet.Player;
@@ -90,8 +92,14 @@ namespace SpookyStreet.Case
         /// <summary>The child's own right sticker sets per solved question (saved beside the facts; D26).</summary>
         public LanternAnswers LanternAnswers { get; private set; } = LanternAnswers.Empty;
 
-        /// <summary>Knocks surface for the cutscene package: always empty (the knocks case is retired, D36).</summary>
-        public CaseState State => CaseState.Empty;
+        /// <summary>
+        /// Knocks surface for the cutscene package (WP5) until it moves to the lantern case: empty in play (the knocks
+        /// case is retired, D36, and nothing in the game performs it); only <see cref="Perform"/> changes it.
+        /// </summary>
+        public CaseState State => _knocks;
+
+        private CaseState _knocks = CaseState.Empty;
+        private Action<CaseStep> _knocksStepped;
 
         /// <summary>Knocks surface for the cutscene package: always empty.</summary>
         public CaseAnswers Answers => CaseAnswers.Empty;
@@ -120,6 +128,11 @@ namespace SpookyStreet.Case
         public NoticeCard Notice { get; private set; }
         public InteractionPrompt Prompt { get; private set; }
         public Button NotebookButton { get; private set; }
+
+        /// <summary>The notebook disc's key or button glyph (hidden on touch, where the disc is the control).</summary>
+        public ControlGlyphView NotebookPrompt { get; private set; }
+
+        private ControlScheme? _notebookPromptScheme;
         public BenchView Bench { get; private set; }
 
         /// <summary>The lantern case's props: the star lantern, the window card, the side passage, the string, the badge.</summary>
@@ -182,8 +195,21 @@ namespace SpookyStreet.Case
         /// <summary>Knocks surface for the cutscene package: never raised (the knocks case never runs).</summary>
         public event Action<CaseStep> Stepped
         {
-            add { }
-            remove { }
+            add => _knocksStepped += value;
+            remove => _knocksStepped -= value;
+        }
+
+        /// <summary>
+        /// Knocks surface for the cutscene package's own tests (WP5) until they move to the lantern case: applies the
+        /// knocks reducer to <see cref="State"/> and raises <see cref="Stepped"/>; the world does not react and nothing is
+        /// saved. The game never calls it.
+        /// </summary>
+        public CaseStep Perform(CaseAction action)
+        {
+            var step = _knocks.Apply(action);
+            _knocks = step.State;
+            _knocksStepped?.Invoke(step);
+            return step;
         }
 
         /// <summary>
@@ -319,6 +345,9 @@ namespace SpookyStreet.Case
             button.transition = Selectable.Transition.None;
             button.onClick.AddListener(OpenNotebook);
             NotebookButton = button;
+            NotebookPrompt = ControlGlyphView.Create(disc.transform, "NotebookPrompt", new Vector2(0.5f, 0f),
+                new Vector2(0f, -34f), 46f);
+            NotebookPrompt.Backed = true;
 
             _hudGroup = _ui.Hud.GetComponent<CanvasGroup>();
             if (_hudGroup == null)
@@ -534,6 +563,7 @@ namespace SpookyStreet.Case
         {
             Lantern = LanternState.Empty;
             LanternAnswers = LanternAnswers.Empty;
+            _knocks = CaseState.Empty;
             Notebook.Session.Reset();
             AnchorId = LanternAnchors.Start;
             _hints = new LanternHintSession { MoveAt = HintMoveAt };
@@ -884,18 +914,9 @@ namespace SpookyStreet.Case
                 return;
             }
 
-            var lines = ToScript(LanternReducer.RevealLines, out _);
-            if (step.Reveal == RevealStage.Notebook && Notebook.IsOpen)
-            {
-                _revealAfterNotebook = lines;
-                return;
-            }
-
-            _revealAfterNotebook = lines;
-            if (!Dialogue.IsOpen)
-            {
-                PlayRevealLines();
-            }
+            // Played from Update once no card is open (after the notebook or June's own lines have closed), never from
+            // inside another card's close handlers.
+            _revealAfterNotebook = ToScript(LanternReducer.RevealLines, out _);
         }
 
         private void PlayRevealLines()
@@ -907,7 +928,7 @@ namespace SpookyStreet.Case
                 return;
             }
 
-            Cast?.ApplyLantern(Lantern);
+            // June says them where she stands (in the loft, or by Pip's porch for a notebook stamp).
             PlayLines(LanternAction.Talk(LanternWitness.June), lines, null);
         }
 
@@ -965,10 +986,6 @@ namespace SpookyStreet.Case
         private void OnNotebookClosed()
         {
             SetModal(false);
-            if (_revealAfterNotebook != null)
-            {
-                PlayRevealLines();
-            }
         }
 
         /// <summary>
@@ -1069,11 +1086,6 @@ namespace SpookyStreet.Case
                 Cast?.WalkJuneDownToPorch();
             }
 
-            if (_revealAfterNotebook != null && !Notebook.IsOpen)
-            {
-                // A stamp by talking to June: her reveal follows her lines.
-                PlayRevealLines();
-            }
         }
 
         // ------------------------------------------------------------------------------------------ thresholds
@@ -1145,6 +1157,25 @@ namespace SpookyStreet.Case
         {
             var step = Do(LanternAction.Solve(questionId, stickers));
             return step.Outcome == LanternOutcome.Progressed ? step : null;
+        }
+
+        /// <summary>The notebook's own key (N) or button (North) opens it like the disc; its glyph follows the scheme.</summary>
+        private void TickNotebookControl()
+        {
+            if (NotebookPrompt != null)
+            {
+                var scheme = ControlSchemeTracker.Current;
+                if (_notebookPromptScheme != scheme)
+                {
+                    _notebookPromptScheme = scheme;
+                    NotebookPrompt.Show(ControlGlyphs.For(scheme, ControlPrompt.Notebook));
+                }
+            }
+
+            if (_game.Controls.ConsumeNotebookPressed() && !_modal && (Cutscenes == null || !Cutscenes.Playing))
+            {
+                OpenNotebook();
+            }
         }
 
         public void OpenNotebook()
@@ -1362,6 +1393,7 @@ namespace SpookyStreet.Case
                 _cooldown -= dt;
             }
 
+            TickNotebookControl();
             Vector3 pip = _pip.transform.position;
             if (Travel != null)
             {
@@ -1389,6 +1421,12 @@ namespace SpookyStreet.Case
             {
                 // The intro has ended: Pip comes out and the star lantern glows on her hook (§5).
                 Do(LanternAction.Of(LanternActionKind.Intro));
+            }
+
+            if (_revealAfterNotebook != null && !_modal && !crossing && !Dialogue.IsOpen && !Notebook.IsOpen)
+            {
+                // The stamp's payoff: June's reveal lines once the notebook or her own card has closed.
+                PlayRevealLines();
             }
 
             TickAttractions(pip);

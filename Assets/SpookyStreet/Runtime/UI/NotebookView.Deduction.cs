@@ -939,7 +939,7 @@ namespace SpookyStreet.UI
 
         // ------------------------------------------------------------------------------------- Pip's thoughts
 
-        private void ShowThought(string[] parts, float seconds, string nameKey, string captionKey = null)
+        private void ShowThought(string[] parts, float seconds, string nameKey, IReadOnlyList<string> captionKeys = null)
         {
             HideThought();
             var view = Current;
@@ -967,12 +967,19 @@ namespace SpookyStreet.UI
                 art.preserveAspect = true;
             }
 
-            if (captionKey != null)
+            ThoughtCaptionKeys.Clear();
+            if (captionKeys != null)
             {
-                // The musing's own words under the pictures (the hybrid text line, D23.1).
-                var caption = UiFactory.Label(root, "Caption", captionKey, 22, TextAnchor.UpperCenter, UiFactory.Ink, UiFactory.BoldFont);
-                UiFactory.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -40f), new Vector2(Mathf.Max(width, 300f), 60f));
-                ThoughtCaptionKey = captionKey;
+                // The musing's own words, one under the other (the hybrid text line, D23.1): each names one of its two
+                // pictures ("The front path." / "The side of the house."), never the answer.
+                for (int c = 0; c < captionKeys.Count; c++)
+                {
+                    var caption = UiFactory.Label(root, "Caption" + c, captionKeys[c], 22, TextAnchor.UpperCenter, UiFactory.Ink,
+                        UiFactory.BoldFont);
+                    UiFactory.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -36f - c * 30f),
+                        new Vector2(Mathf.Max(width, 320f), 30f));
+                    ThoughtCaptionKeys.Add(captionKeys[c]);
+                }
             }
 
             AccessibleName.Set(root.gameObject, nameKey);
@@ -984,8 +991,8 @@ namespace SpookyStreet.UI
             }
         }
 
-        /// <summary>The caption key under Pip's last musing thought (null when it had none; tests).</summary>
-        public string ThoughtCaptionKey { get; private set; }
+        /// <summary>The caption keys under Pip's last musing thought (empty when it had none; tests).</summary>
+        public List<string> ThoughtCaptionKeys { get; } = new List<string>();
 
         private void HideThought()
         {
@@ -1003,13 +1010,13 @@ namespace SpookyStreet.UI
             // Pictures the puppet atlas draws; a lantern musing's own picture (the round window, the dark porch...)
             // reads as its caption under Pip's thought (§7).
             var parts = new List<string> { "pg.pip" };
-            string caption = null;
+            var captions = new List<string>();
             foreach (var part in musing.Parts)
             {
                 string key = LanternWorld.MusingCaptionKey(part);
                 if (key != null)
                 {
-                    caption ??= key;
+                    captions.Add(key);
                 }
                 else
                 {
@@ -1017,7 +1024,7 @@ namespace SpookyStreet.UI
                 }
             }
 
-            ShowThought(parts.ToArray(), float.PositiveInfinity, UiKeys.NotebookThinking, caption);
+            ShowThought(parts.ToArray(), float.PositiveInfinity, UiKeys.NotebookThinking, captions);
             HidePlace();
             var view = Current;
             if (!musing.PointsToPlace || view == null || view.Outlines.Count == 0)

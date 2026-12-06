@@ -15,7 +15,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.Visual
 {
@@ -86,13 +86,13 @@ namespace SpookyStreet.Tests.Visual
             }
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
+                Director.Do(action);
                 Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Bench.End();
                 yield return null;
                 yield return null;
             }
@@ -153,13 +153,12 @@ namespace SpookyStreet.Tests.Visual
             // Into play: the notebook's tray by gamepad (77).
             Game.Ui.NewGameButton.onClick.Invoke();
             yield return WaitReal(1.0f);
-            yield return Do(CaseAction.Of(CaseActionKind.HearKnocks), CaseAction.Of(CaseActionKind.ExamineGrille),
-                CaseAction.Of(CaseActionKind.LinkArm), CaseAction.Of(CaseActionKind.TurnCrank),
-                CaseAction.Of(CaseActionKind.ExamineOwlBooth));
+            yield return Do(LanternAction.Talk(LanternWitness.Vale), LanternAction.Of(LanternActionKind.LookAtGate),
+                LanternAction.Of(LanternActionKind.LookAtPrints));
             Director.OpenNotebook();
             yield return null;
             var notebook = Director.Notebook;
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionMoved)));
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionWay)));
             yield return WaitReal(1.0f);
             ControlSchemeTracker.Override = ControlScheme.Gamepad;
             notebook.Navigate(0, 1);
@@ -217,7 +216,7 @@ namespace SpookyStreet.Tests.Visual
 
             // 78b: Bea's bubble at iPad 4:3 (1024 × 768): the stage scales down so the face disc and the next disc
             // stay on screen (it filled the width and was cut at both edges in 79b).
-            var bea = CaseStage.Find(CaseStage.PointBea).Position;
+            var bea = LanternWorld.Find(LanternStage.Bea).Position;
             var bike = CaseStage.Find(CaseStage.PointBicycle).Position;
             var beaAt = new Vector3(bea.X, 0f, bea.Z);
             Vector3 away = (beaAt - new Vector3(bike.X, 0f, bike.Z)).normalized;
@@ -225,7 +224,8 @@ namespace SpookyStreet.Tests.Visual
             Game.Pip.transform.rotation = Quaternion.LookRotation(-away, Vector3.up);
             Game.CameraRig.Orbit.RequestRecenter();
             yield return WaitReal(1.5f);
-            Director.Perform(CaseAction.Talk(Speaker.Bea));
+            // The lantern case's lines speak on the card; the bubble's layout is checked on a line that draws one.
+            Director.Dialogue.Play(new[] { new ScriptLine(Speaker.Bea, LocalizationKeys.CaseLines.BeaSawCape) });
             yield return WaitReal(1.0f);
             Assert.IsTrue(Director.Dialogue.IsOpen && Director.Dialogue.ShowsVignette, "78b: Bea's bubble");
             yield return CheckFitsAt(1024, 768);

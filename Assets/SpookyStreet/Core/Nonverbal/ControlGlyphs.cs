@@ -45,6 +45,12 @@ namespace SpookyStreet.Core.Nonverbal
 
         /// <summary>UI navigation: open the focused sticker's memory card (D32) without picking it up.</summary>
         Inspect,
+
+        /// <summary>
+        /// Gameplay: open the notebook (the HUD disc's own control). The lantern case asks the child to open it herself,
+        /// so gamepad and keyboard need a control of their own, not only the touch disc (D25).
+        /// </summary>
+        Notebook,
     }
 
     /// <summary>How a glyph is drawn.</summary>
@@ -133,6 +139,10 @@ namespace SpookyStreet.Core.Nonverbal
         public const string KeyPageRight = "<Keyboard>/r";
         public const string KeyRewatch = "<Keyboard>/v";
         public const string KeyInspect = "<Keyboard>/f";
+
+        // Gameplay: the notebook disc's control (GameInput.Notebook). North and N are free while Pip walks.
+        public const string KeyNotebook = "<Keyboard>/n";
+        public const string PadNotebook = "<Gamepad>/buttonNorth";
         public const string PadUse = "<Gamepad>/buttonWest";
         public const string PadJump = "<Gamepad>/buttonSouth";
         public const string PadNext = "<Gamepad>/buttonSouth";
@@ -223,6 +233,8 @@ namespace SpookyStreet.Core.Nonverbal
                     return new ControlGlyph(GlyphShape.PadFace, PadRewatch, PadButton.North);
                 case ControlPrompt.Inspect:
                     return new ControlGlyph(GlyphShape.PadFace, PadInspect, PadButton.West);
+                case ControlPrompt.Notebook:
+                    return new ControlGlyph(GlyphShape.PadFace, PadNotebook, PadButton.North);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(prompt), prompt, "unknown prompt");
             }
@@ -260,6 +272,8 @@ namespace SpookyStreet.Core.Nonverbal
                     return new ControlGlyph(GlyphShape.Key, KeyRewatch);
                 case ControlPrompt.Inspect:
                     return new ControlGlyph(GlyphShape.Key, KeyInspect);
+                case ControlPrompt.Notebook:
+                    return new ControlGlyph(GlyphShape.Key, KeyNotebook);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(prompt), prompt, "unknown prompt");
             }

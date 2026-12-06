@@ -17,7 +17,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.PlayMode
 {
@@ -86,13 +86,18 @@ namespace SpookyStreet.Tests.PlayMode
             yield return null;
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
-                Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Do(action);
+                for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+                {
+                    Director.Dialogue.Skip();
+                    yield return Frames(2);
+                }
+
+                Director.Bench.End();
                 yield return Frames(2);
             }
 
@@ -100,17 +105,16 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(0.4f);
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
 
-        /// <summary>The workshop is done: "What should the knocks move?" is open with its stickers in the tray.</summary>
-        private static IEnumerator OpenOnTheWorkshopQuestion()
+        /// <summary>Mr. Vale and the side gate are done: "How did she reach the porch?" is open with its stickers.</summary>
+        private static IEnumerator OpenOnTheWayQuestion()
         {
-            yield return Do(A(CaseActionKind.HearKnocks), A(CaseActionKind.ExamineGrille), A(CaseActionKind.LinkArm),
-                A(CaseActionKind.TurnCrank));
+            yield return Do(LanternAction.Talk(LanternWitness.Vale), A(LanternActionKind.LookAtGate), A(LanternActionKind.LookAtPrints));
             Director.OpenNotebook();
             yield return Frames(2);
             var notebook = Director.Notebook;
-            int page = notebook.PageQuestions.IndexOf(N.Question(N.QuestionMoved));
+            int page = notebook.PageQuestions.IndexOf(N.Question(N.QuestionWay));
             Assert.GreaterOrEqual(page, 0);
             notebook.ShowPage(page);
             yield return Wait(0.5f);
@@ -179,27 +183,27 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator ATapOrAHoldShowsTheMemoryAndNeverPlaces()
         {
             yield return StartGame();
-            yield return OpenOnTheWorkshopQuestion();
+            yield return OpenOnTheWayQuestion();
             var notebook = Director.Notebook;
             var board = notebook.CurrentBoard;
-            int facts = Director.State.Count;
+            int facts = Director.Lantern.Count;
             Assert.IsFalse(notebook.MemoryOpen);
 
             // Tap: the sticker lifts (tap-tap, unchanged) and its memory opens over the page, with its caption.
-            notebook.TapSticker(N.LooseArm);
+            notebook.TapSticker(N.ValeWatch);
             yield return Frames(2);
             Assert.IsTrue(notebook.MemoryOpen, "the first tap shows the memory");
-            Assert.AreEqual(N.LooseArm, notebook.MemorySticker);
-            Assert.AreEqual(N.LooseArm, notebook.HeldSticker, "and picks the sticker up, as before");
+            Assert.AreEqual(N.ValeWatch, notebook.MemorySticker);
+            Assert.AreEqual(N.ValeWatch, notebook.HeldSticker, "and picks the sticker up, as before");
             var card = notebook.MemoryCard;
-            Assert.AreEqual(StickerMemories.For(N.LooseArm).CaptionKey, card.CaptionKey);
+            Assert.AreEqual(LanternMemories.For(N.ValeWatch).CaptionKey, card.CaptionKey);
             Assert.AreEqual(Localizer.Get(card.CaptionKey), card.Caption.text, "the caption reads in the current language");
             Assert.IsTrue(board.IsEmpty, "a memory never places");
             Assert.AreEqual(0, board.Tries, "a memory never counts a try");
-            Assert.AreEqual(facts, Director.State.Count, "a memory never records anything");
+            Assert.AreEqual(facts, Director.Lantern.Count, "a memory never records anything");
             var stage = Director.Nonverbal.MemoryStage;
             Assert.IsNotNull(stage, "the world side is wired");
-            Assert.AreEqual(N.LooseArm, stage.Current.StickerId);
+            Assert.AreEqual(N.ValeWatch, stage.Current.StickerId);
 
             // The card sits above the tray: the tray's stickers stay uncovered.
             var cardRect = (RectTransform)card.transform;
@@ -212,38 +216,38 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(StickerMemories.CardSeconds + 0.3f);
             Assert.IsFalse(notebook.MemoryOpen, "the card closes by itself");
             Assert.IsNull(stage.Current, "the world is given back");
-            Assert.AreEqual(N.LooseArm, notebook.HeldSticker);
+            Assert.AreEqual(N.ValeWatch, notebook.HeldSticker);
             notebook.TapSlot(0);
             yield return null;
-            Assert.AreEqual(N.LooseArm, board.Slots[0], "tap-tap still places");
+            Assert.AreEqual(N.ValeWatch, board.Slots[0], "tap-tap still places");
 
             // Hold a tray sticker: the memory opens, nothing is picked.
-            var booth = notebook.TraySticker(N.OwlBooth);
-            yield return Hold(booth, NotebookSticker.HoldSeconds + 0.2f);
-            Assert.AreEqual(N.OwlBooth, notebook.MemorySticker, "holding shows the memory");
+            var gate = notebook.TraySticker(N.SideGate);
+            yield return Hold(gate, NotebookSticker.HoldSeconds + 0.2f);
+            Assert.AreEqual(N.SideGate, notebook.MemorySticker, "holding shows the memory");
             Assert.IsNull(notebook.HeldSticker, "holding never picks a sticker up");
-            Assert.IsNotNull(notebook.TraySticker(N.OwlBooth), "it stays in the tray");
+            Assert.IsNotNull(notebook.TraySticker(N.SideGate), "it stays in the tray");
             var before = Snapshot(board);
 
             // Hold the sticker in the slot: its memory, and it stays in its slot.
             var placed = notebook.SlotSticker(0);
             yield return Hold(placed, NotebookSticker.HoldSeconds + 0.2f);
-            Assert.AreEqual(N.LooseArm, notebook.MemorySticker, "a placed sticker shows its memory too");
+            Assert.AreEqual(N.ValeWatch, notebook.MemorySticker, "a placed sticker shows its memory too");
             CollectionAssert.AreEqual(before, board.Slots, "holding never sends it home");
             Assert.AreEqual(0, board.Tries);
 
             // A short tap on the placed sticker still sends it home (unchanged).
-            notebook.TapSticker(N.LooseArm);
+            notebook.TapSticker(N.ValeWatch);
             yield return null;
             Assert.IsTrue(board.IsEmpty);
             Assert.IsFalse(notebook.MemoryOpen, "sending a sticker home puts the memory away");
 
             // A press on the card closes it.
-            Assert.IsTrue(notebook.InspectSticker(N.WoodenPiece));
+            Assert.IsTrue(notebook.InspectSticker(N.SmallPrints));
             notebook.MemoryCard.CloseButton.onClick.Invoke();
             Assert.IsFalse(notebook.MemoryOpen);
-            Assert.IsFalse(notebook.InspectSticker(N.Cloth), "a clue not found yet has nothing to recall");
-            Assert.AreEqual(facts, Director.State.Count);
+            Assert.IsFalse(notebook.InspectSticker(N.NanaHat), "a clue not found yet has nothing to recall");
+            Assert.AreEqual(facts, Director.Lantern.Count);
             notebook.Close();
         }
 
@@ -287,7 +291,7 @@ namespace SpookyStreet.Tests.PlayMode
             playback.Advance(StickerMemories.ShotSeconds + 0.1f - playback.Elapsed);
             yield return Frames(6);
             Assert.IsTrue(notebook.MemoryOpen, stickerId);
-            var settled = StickerMemories.For(stickerId).To;
+            var settled = LanternMemories.For(stickerId).To;
             var eye = new Vector3(settled.Eye.X, settled.Eye.Y, settled.Eye.Z);
             Assert.Less(Vector3.Distance(cam.transform.position, eye), 0.05f, stickerId + ": the memory camera stands at the settled pose");
             Assert.AreEqual(settled.Fov, cam.fieldOfView, 0.05f, stickerId);
@@ -295,52 +299,41 @@ namespace SpookyStreet.Tests.PlayMode
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator TheClothAndTheStreamerMemoriesShowTheirThingClose()
+        public IEnumerator TheLanternAndTheGateMemoriesShowTheirThingClose()
         {
-            // S004 polish (frames 90 and 92): the silver scrap was small, and Bea filled the streamer's picture. The
-            // settled pictures, through the memory camera, on the real models.
+            // The lantern case's memories (LanternMemories): the settled pictures, through the memory camera, on the
+            // spawned star lantern and the side gate's leaf.
             yield return StartGame();
-            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-                A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineStreamer), A(CaseActionKind.ExamineCloth));
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookAtGate));
             Director.OpenNotebook();
             yield return null;
             var notebook = Director.Notebook;
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionEntry)));
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionWho)));
             yield return Wait(0.6f);
             var animate = notebook.CanAnimate;
             var cam = Director.Nonverbal.MemoryStage.Camera;
-            var game = GameBootstrap.Instance;
+            var set = Director.Props;
 
-            Assert.IsTrue(notebook.InspectSticker(N.Cloth));
-            yield return Settle(notebook, N.Cloth, cam);
+            Assert.IsTrue(notebook.InspectSticker(N.StarLantern));
+            yield return Settle(notebook, N.StarLantern, cam);
             Assert.IsTrue(notebook.MemoryOpen);
-            // The scrap hangs from the snag point to about 0.3 m below it (ClothSnag.fbx), on the spawned model.
-            var snag = Director.House.ClothSnag.position;
-            var top = InPicture(cam, snag);
-            var bottom = InPicture(cam, snag + Vector3.down * 0.3f);
-            Debug.Log($"[StickerMemoryPlayTests] cloth renderers {ModelKit.RendererBounds(Director.House.ClothSnag.gameObject)}, " +
-                      $"scrap top {top}, bottom {bottom}, camera {cam.transform.position}");
-            Assert.GreaterOrEqual(top.y - bottom.y, 0.35f, "the scrap reads: a good part of the picture's height");
-            Assert.That(top.x, Is.InRange(0.25f, 0.75f), "the scrap near the middle, clear of the sticker corner " + top);
-            Assert.That(top.y, Is.InRange(0.5f, 1f), "the snag in the upper half, the scrap below it " + top);
-            Assert.That(bottom.y, Is.InRange(0f, 0.5f), "... hanging down past the middle " + bottom);
+            var star = InPicture(cam, set.StarLantern.position);
+            Debug.Log($"[StickerMemoryPlayTests] star lantern {star}, camera {cam.transform.position}");
+            Assert.That(star.x, Is.InRange(0.25f, 0.75f), "the lantern near the middle " + star);
+            Assert.That(star.y, Is.InRange(0.2f, 0.85f), "and in the picture's height " + star);
+            Assert.Less(Vector3.Distance(cam.transform.position, set.StarLantern.position), LanternMemories.FarDistance + 1f, "close to it");
             notebook.CloseMemory();
             yield return null;
 
-            Assert.IsTrue(notebook.InspectSticker(N.Streamer));
-            yield return Settle(notebook, N.Streamer, cam);
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionWay)));
+            yield return Wait(0.6f);
+            Assert.IsTrue(notebook.InspectSticker(N.SideGate));
+            yield return Settle(notebook, N.SideGate, cam);
             Assert.IsTrue(notebook.MemoryOpen);
-            // The handlebar's strings in the middle, the bike around them, Bea standing to the side.
-            var strings = StickerMemories.For(N.Streamer).To.Aim;
-            var onBar = InPicture(cam, new Vector3(strings.X, strings.Y, strings.Z));
-            var bike = InPicture(cam, game.Witnesses.Bicycle.position + Vector3.up * 0.6f);
-            var bea = InPicture(cam, game.Witnesses.Bea.transform.position + Vector3.up * 1f);
-            Debug.Log($"[StickerMemoryPlayTests] streamer: strings {onBar}, bike {bike}, Bea {bea}, " +
-                      $"bike renderers {ModelKit.RendererBounds(game.Witnesses.Bicycle.gameObject)}");
-            Assert.That(onBar.x, Is.InRange(0.4f, 0.6f), "the strings in the middle " + onBar);
-            Assert.That(bike.x, Is.InRange(0.1f, 0.6f), "the bike around them " + bike);
-            Assert.Greater(bea.x, 0.65f, "Bea to the side, as context " + bea);
-            Assert.Less(Vector3.Distance(cam.transform.position, game.Witnesses.Bicycle.position), 1.5f, "close to the bike");
+            var gate = InPicture(cam, set.GateLeaf.position + Vector3.up * 0.5f);
+            Debug.Log($"[StickerMemoryPlayTests] side gate {gate}, camera {cam.transform.position}");
+            Assert.That(gate.x, Is.InRange(0.2f, 0.8f), "the gate near the middle " + gate);
+            Assert.That(gate.y, Is.InRange(0.1f, 0.9f), "and in the picture's height " + gate);
             notebook.CloseMemory();
             notebook.CanAnimate = animate;
             notebook.Close();
@@ -351,36 +344,36 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator DragAndTapTapStillPlaceAndSolveWithMemoriesAround()
         {
             yield return StartGame();
-            yield return OpenOnTheWorkshopQuestion();
+            yield return OpenOnTheWayQuestion();
             var notebook = Director.Notebook;
 
             // A memory is open; a drag closes it at once (the slots come into view) and places as before.
-            notebook.TapSticker(N.WoodenPiece);
+            notebook.TapSticker(N.SmallPrints);
             yield return null;
             Assert.IsTrue(notebook.MemoryOpen);
-            yield return Drag(N.LooseArm, 0);
+            yield return Drag(N.ValeWatch, 0);
             Assert.IsFalse(notebook.MemoryOpen, "a drag puts the memory away");
-            Assert.AreEqual(N.LooseArm, notebook.CurrentBoard.Slots[0], "drag still places");
+            Assert.AreEqual(N.ValeWatch, notebook.CurrentBoard.Slots[0], "drag still places");
             Assert.IsNull(notebook.HeldSticker);
 
             // Inspecting between moves changes nothing.
-            Assert.IsTrue(notebook.InspectSticker(N.WoodenPiece));
+            Assert.IsTrue(notebook.InspectSticker(N.SmallPrints));
             Assert.AreEqual(0, notebook.CurrentBoard.Tries);
-            Assert.AreEqual(N.LooseArm, notebook.CurrentBoard.Slots[0]);
+            Assert.AreEqual(N.ValeWatch, notebook.CurrentBoard.Slots[0]);
 
-            // Tap-tap the owl: the memory opens on the pick and closes on the place; the set is right.
-            notebook.TapSticker(N.OwlBooth);
-            Assert.AreEqual(N.OwlBooth, notebook.MemorySticker);
+            // Tap-tap the gate: the memory opens on the pick and closes on the place; the set is right.
+            notebook.TapSticker(N.SideGate);
+            Assert.AreEqual(N.SideGate, notebook.MemorySticker);
             notebook.TapSlot(notebook.CurrentBoard.FirstEmpty());
             Assert.IsFalse(notebook.MemoryOpen, "placing puts the memory away");
             yield return Verdict();
             Assert.AreEqual(DeductionVerdict.Right, notebook.LastCheck.Verdict);
-            Assert.IsTrue(Director.State.Has(CaseFact.SolvedMoved));
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.SolvedWay));
 
             // On a solved page a tap still shows the memory (and never picks anything).
             yield return Wait(0.5f);
-            notebook.TapSticker(N.WoodenPiece);
-            Assert.AreEqual(N.WoodenPiece, notebook.MemorySticker);
+            notebook.TapSticker(N.SmallPrints);
+            Assert.AreEqual(N.SmallPrints, notebook.MemorySticker);
             notebook.Close();
             Assert.IsFalse(notebook.MemoryOpen, "closing the notebook puts the memory away");
             Assert.IsNull(Director.Nonverbal.MemoryStage.Current);
@@ -391,7 +384,7 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator GamepadAndKeyboardInspectWithTheirOwnGlyph()
         {
             yield return StartGame();
-            yield return OpenOnTheWorkshopQuestion();
+            yield return OpenOnTheWayQuestion();
             var notebook = Director.Notebook;
             var board = notebook.CurrentBoard;
             ControlSchemeTracker.Override = ControlScheme.Gamepad;

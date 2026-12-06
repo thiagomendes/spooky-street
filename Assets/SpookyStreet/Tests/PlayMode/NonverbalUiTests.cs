@@ -14,6 +14,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Lines = SpookyStreet.Core.Localization.LocalizationKeys.CaseLines;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 
 namespace SpookyStreet.Tests.PlayMode
 {
@@ -71,15 +72,65 @@ namespace SpookyStreet.Tests.PlayMode
 
         private static CaseDirector Director => GameBootstrap.Instance.Director;
 
-        private static IEnumerator TalkToBeaAndDismiss()
+        private static IEnumerator TalkAndDismiss(LanternWitness witness, string firstLine)
         {
             var director = Director;
-            director.Perform(CaseAction.Talk(Speaker.Bea));
+            director.Do(LanternAction.Talk(witness));
             yield return Wait(0.4f);
             Assert.IsTrue(director.Dialogue.IsOpen);
-            Assert.AreEqual(Lines.BeaSawCape, director.Dialogue.CurrentLine.Key);
-            director.Dialogue.Advance();
+            Assert.AreEqual(firstLine, director.Dialogue.CurrentLine.Key);
+            director.Dialogue.Skip();
             yield return Frames(3);
+        }
+
+        /// <summary>Every lantern case line on the speech card, by voice (docs/case01-lantern.md §5).</summary>
+        private static readonly (LanternVoice Voice, string[] Keys)[] LanternLinesByVoice =
+        {
+            (LanternVoice.Vale, new[] { LanternKeys.ValeWatch, LanternKeys.ValeRepeat, LanternKeys.ValeAfter }),
+            (LanternVoice.Nana, new[] { LanternKeys.NanaHat, LanternKeys.NanaRepeat }),
+            (LanternVoice.Bea, new[] { LanternKeys.BeaDarkPorch, LanternKeys.BeaLantern }),
+            (LanternVoice.June, new[] { LanternKeys.JuneShy, LanternKeys.JuneDark, LanternKeys.JuneWelcome, LanternKeys.JuneThanks, LanternKeys.JuneSeed }),
+            (LanternVoice.Kit, new[] { LanternKeys.KitBadge, LanternKeys.KitAsk }),
+            (LanternVoice.Pip, new[]
+            {
+                LanternKeys.ExamineStarLantern, LanternKeys.ExamineWindowGirl, LanternKeys.ExamineOrangeScrap,
+                LanternKeys.ExamineBenchView, LanternKeys.ExamineSideGate, LanternKeys.ExamineSmallPrints,
+                LanternKeys.ExamineSmallPrintsBoot, LanternKeys.ExamineStarScraps, LanternKeys.ExamineWindowView,
+            }),
+        };
+
+        /// <summary>
+        /// The lantern case's lines are drawn to their last word on the speech card in English and in the built-in pt-BR
+        /// (the strip holds two lines; a cut line would hide part of what the witness perceived).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator EveryLanternLineIsDrawnToItsEndInEnglishAndPortuguese()
+        {
+            yield return StartGame();
+            var dialogue = Director.Dialogue;
+            foreach (string locale in new[] { "en", "pt-BR" })
+            {
+                Assert.IsTrue(GameBootstrap.Instance.Languages.Use(locale), locale);
+                yield return null;
+                foreach (var (voice, keys) in LanternLinesByVoice)
+                {
+                    var lines = keys.Select(k => new ScriptLine(LanternWorld.SpeakerOf(voice), k)).ToArray();
+                    dialogue.Play(lines);
+                    for (int i = 0; i < lines.Length; i++)
+                    {
+                        yield return Wait(0.25f);
+                        var text = dialogue.BubbleLine;
+                        Assert.AreEqual(Localizer.Get(lines[i].Key), text.text, locale + " " + lines[i].Key);
+                        int visible = text.cachedTextGenerator.characterCountVisible;
+                        Assert.GreaterOrEqual(visible, text.text.Length - 1,
+                            $"{locale} {lines[i].Key}: only {visible} of {text.text.Length} characters drawn: {text.text}");
+                        dialogue.Advance();
+                        yield return null;
+                    }
+                }
+            }
+
+            GameBootstrap.Instance.Languages.Use("en");
         }
 
         /// <summary>Every case 01 line by speaker, with the speaker who says it.</summary>
@@ -264,45 +315,33 @@ namespace SpookyStreet.Tests.PlayMode
             director.Captions.Clear();
         }
 
+        /// <summary>
+        /// D26 §7 in the lantern case: no memory replay ever plays on its own after a witness speaks, and the case offers
+        /// no replay eyes (its stickers open their memory cards instead, D32); the clue never depends on a replay.
+        /// </summary>
         [UnityTest]
-        public IEnumerator MemoryReplaysNeverAutoPlayAndOnlyHazyOnesAreOffered()
+        public IEnumerator MemoryReplaysNeverAutoPlayAndTheLanternCaseOffersNone()
         {
-            // D26 §7: the first hearing only offers the memory in the notebook; nothing auto-plays. Since S002.5b
-            // Bea's is restaged as a hazy silver blur, so both witnesses' stickers offer theirs.
             yield return StartGame();
             var director = Director;
             var replay = director.Nonverbal.MemoryReplay;
-            yield return TalkToBeaAndDismiss();
+            yield return TalkAndDismiss(LanternWitness.Bea, LanternKeys.BeaDarkPorch);
             yield return Wait(0.5f);
             Assert.IsFalse(replay.Active, "no auto-play after Bea's line");
+            yield return TalkAndDismiss(LanternWitness.Vale, LanternKeys.ValeWatch);
+            yield return Wait(0.5f);
+            Assert.IsFalse(replay.Active, "no auto-play after Mr. Vale's line either");
             Assert.AreEqual(0, replay.PlayCount);
-            Assert.IsTrue(director.Nonverbal.Progress.Seen.Contains(MemoryReplays.BeaSawCape), "offered on first hearing");
-
-            director.Perform(CaseAction.Talk(Speaker.Vale));
-            yield return Wait(0.3f);
-            director.Dialogue.Skip();
-            yield return Frames(3);
-            Assert.IsFalse(replay.Active, "no auto-play after Vale's line either");
 
             director.OpenNotebook();
             yield return Frames(2);
             var notebook = director.Notebook;
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(CaseNotebook.Question(CaseNotebook.QuestionEntry)));
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(LanternNotebook.Question(LanternNotebook.QuestionWay)));
             yield return Frames(2);
-            Assert.AreEqual(2, notebook.ReplayEyes.Count, "Bea's and Vale's stickers offer their memories");
-            var valeEye = notebook.TraySticker(CaseNotebook.ValeDoor).transform.Find("WatchAgain");
-            Assert.IsNotNull(valeEye);
-            Assert.IsNotNull(notebook.TraySticker(CaseNotebook.BeaFlash).transform.Find("WatchAgain"));
-            valeEye.GetComponentInChildren<UnityEngine.UI.Button>(true).onClick.Invoke();
-            yield return Frames(2);
-            Assert.IsFalse(notebook.IsOpen);
-            Assert.IsTrue(replay.Active, "the eye replays the memory on demand");
-            Assert.AreEqual(MemoryReplays.ValeDoorShut, replay.Last.Id);
-            yield return Wait(0.5f);
-            replay.SkipButton.onClick.Invoke();
-            yield return Wait(0.5f);
-            Assert.IsFalse(replay.Active, "skip blends back at once");
-            Assert.IsTrue(director.State.Has(CaseFact.ValeSpoke), "the clue never depends on the replay");
+            Assert.AreEqual(0, notebook.ReplayEyes.Count, "no replay eyes on the lantern case's stickers");
+            Assert.IsNotNull(notebook.TraySticker(LanternNotebook.ValeWatch), "his sticker is in the tray all the same");
+            Assert.IsTrue(director.Lantern.Has(LanternFact.ValeSpoke), "the clue never depends on a replay");
+            notebook.Close();
         }
 
         [UnityTest]
@@ -310,27 +349,27 @@ namespace SpookyStreet.Tests.PlayMode
         {
             yield return StartGame();
             var director = Director;
-            director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
-            director.Perform(CaseAction.Of(CaseActionKind.EnterAttic));
-            director.Perform(CaseAction.Talk(Speaker.June));
-            if (director.Dialogue.IsOpen)
+            director.Do(LanternAction.Talk(LanternWitness.Vale));
+            director.Do(LanternAction.Talk(LanternWitness.June));
+            for (int guard = 0; guard < 6 && director.Dialogue.IsOpen; guard++)
             {
                 director.Dialogue.Skip();
+                yield return Frames(2);
             }
 
             yield return Frames(2);
             director.OpenNotebook();
             yield return Frames(3);
             var notebook = director.Notebook;
-            Assert.AreEqual(2, notebook.PageCount, "the knocks and June raised two questions; the workshop has not asked yet");
+            Assert.AreEqual(2, notebook.PageCount, "the lantern and Mr. Vale raised two questions; why waits for who");
             Assert.AreEqual(0, notebook.CurrentPage);
-            Assert.IsNull(notebook.AnswerLabels[1], "entering the attic no longer answers how June got in (D26)");
+            Assert.IsNull(notebook.AnswerLabels[1], "meeting June does not answer how she came (D26)");
             Assert.AreEqual(0, notebook.ComicPanels.Count, "no comic before the child solves");
             Assert.IsNull(notebook.FoundStamp);
             notebook.ShowPage(1);
             yield return Frames(2);
             Assert.AreEqual(1, notebook.CurrentPage, "the carousel moves to the next question");
-            Assert.AreEqual(3, notebook.Slots.Count, "three empty slots, all the same shape");
+            Assert.AreEqual(2, notebook.Slots.Count, "two empty slots, the same shape");
             foreach (var slot in notebook.Slots)
             {
                 Assert.AreEqual(notebook.Slots[0].rectTransform.sizeDelta, slot.rectTransform.sizeDelta);
@@ -359,10 +398,17 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.Greater(layer.Guide.CirclingBats, 0, "the first bats circle the area (no goal sticker since S002.5b)");
 
             // Meeting the objective stops the trail.
-            var objective = CaseHints.ObjectiveFor(director.State);
-            director.Perform(objective == CaseObjective.Arrival
-                ? CaseAction.Of(CaseActionKind.HearKnocks)
-                : CaseAction.Of(CaseActionKind.SitOnBench));
+            var objective = LanternHints.ObjectiveFor(director.Lantern);
+            foreach (var kind in new[] { LanternActionKind.LookAtLantern, LanternActionKind.LookUp, LanternActionKind.SitOnBench })
+            {
+                director.Do(LanternAction.Of(kind));
+                if (LanternHints.ObjectiveFor(director.Lantern) != objective)
+                {
+                    break;
+                }
+            }
+
+            Assert.AreNotEqual(objective, LanternHints.ObjectiveFor(director.Lantern), "the objective moved on");
             yield return Frames(2);
             Assert.IsFalse(layer.Guide.Active, "the trail stops when the objective changes");
             Assert.AreEqual(0, layer.Guide.VisibleBats);

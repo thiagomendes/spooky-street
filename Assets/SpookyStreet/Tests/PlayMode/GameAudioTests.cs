@@ -17,7 +17,7 @@ using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CaseLines = SpookyStreet.Core.Localization.LocalizationKeys.CaseLines;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.PlayMode
 {
@@ -278,8 +278,12 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(0, Plays(AudioEvents.MoveGlideOpen), "a tapped jump does not glide");
         }
 
+        /// <summary>
+        /// The lantern case opens on the star lantern, not on knocks (D36: bells, never knocks): New game taps, the night
+        /// bed plays open outdoors, and Pip's first steps hear no knock and show no knock caption.
+        /// </summary>
         [UnityTest]
-        public IEnumerator KnocksStartAtTheOwlHouseOnTheAtticLightsBeat()
+        public IEnumerator ANewGameOpensOnTheLanternWithNoKnocks()
         {
             yield return LoadGame();
             Rig.ClearLog();
@@ -289,66 +293,12 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(Rig.IsLooping(AudioEvents.AmbNight), "the night bed plays outdoors");
             Assert.AreEqual(0f, Rig.BusTrimDb(AudioBus.Ambience), "full and open outdoors");
 
-            var beat = Director.Knocks;
-            CollectionAssert.AreEqual(AudioEvents.KnockOnsets, KnockBeat.KnockTimes, "light and sound share the onsets");
-            float startTime = -1f;
-            int startFrame = -1;
-            beat.Started += () =>
-            {
-                startTime = Time.time;
-                startFrame = Time.frameCount;
-            };
-
             Press(_keyboard.wKey);
-            float until = Time.time + 3f;
-            while (startTime < 0f && Time.time < until)
-            {
-                yield return null;
-            }
-
+            yield return Wait(3f);
             Release(_keyboard.wKey);
-            Assert.GreaterOrEqual(startTime, 0f, "the knock cue plays during the first steps");
-            Assert.IsTrue(Director.State.Has(CaseFact.HeardKnocks));
-            Assert.AreEqual(CaseLines.CaptionArrivalKnocks, Director.Captions.CurrentKey, "the caption stays");
-            var knocks = LastPlay(AudioEvents.ClueKnocksDistant);
-            Assert.IsTrue(knocks.HasValue, "the knocks play");
-            Assert.AreEqual(1, Plays(AudioEvents.ClueKnocksDistant));
-            Assert.AreEqual(startFrame, knocks.Value.Frame, "the sound starts on the beat's first frame");
-            Assert.IsTrue(knocks.Value.Spatial, "a 3D source");
-            Assert.Less(Vector3.Distance(beat.SoundPosition, knocks.Value.Position), 0.01f, "at the attic light");
-            Assert.Less(Mathf.Abs(knocks.Value.Position.z - EnvironmentLayout.HouseZ), 6f, "at the owl house");
-            Assert.Greater(knocks.Value.Position.y, 2f, "up at the attic");
-
-            // The attic light pulses on each knock onset of the sound, and is calm in the pause before the last.
-            foreach (float onset in AudioEvents.KnockOnsets)
-            {
-                while (Time.time - startTime < onset + 0.03f)
-                {
-                    yield return null;
-                }
-
-                if (Time.time - startTime < onset + 0.3f)
-                {
-                    Assert.Greater(beat.WarmLight.intensity, KnockBeat.SettledIntensity + 0.5f, $"pulse on the knock at {onset} s");
-                }
-            }
-
-            // The wind keeps turning the wheel after the knocks: its whirr comes from the rooftop wheel.
-            if (Game.Environment != null && Game.Environment.UsesModels && Game.Environment.WindWheel != null)
-            {
-                Assert.IsTrue(Director.Workshop.WindEnabled, "the wind cycles start with the knocks");
-                until = Time.time + WorkshopView.WindIntervalSeconds + 3f;
-                while (Plays(AudioEvents.ClueWindWheel) == 0 && Time.time < until)
-                {
-                    yield return null;
-                }
-
-                var wheel = LastPlay(AudioEvents.ClueWindWheel);
-                Assert.IsTrue(wheel.HasValue, "a wind cycle whirrs the wheel");
-                Assert.IsTrue(wheel.Value.Spatial);
-                Assert.Less(Vector3.Distance(Game.Environment.WindWheel.position, wheel.Value.Position), 0.01f, "at the wheel");
-                Assert.AreEqual(0, Plays(AudioEvents.ClueCamTap), "the mechanism inside is not heard from the street");
-            }
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "the star lantern glows on Pip's hook");
+            Assert.AreEqual(0, Plays(AudioEvents.ClueKnocksDistant), "no knocks in the lantern case");
+            Assert.AreNotEqual(CaseLines.CaptionArrivalKnocks, Director.Captions.CurrentKey, "and no knock caption");
         }
 
         [UnityTest]
@@ -426,13 +376,18 @@ namespace SpookyStreet.Tests.PlayMode
         }
 
         /// <summary>Drives the world through the reducer (DeductionNotebookTests.Do).</summary>
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
-                Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Do(action);
+                for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+                {
+                    Director.Dialogue.Skip();
+                    yield return Frames(2);
+                }
+
+                Director.Bench.End();
                 yield return Frames(2);
             }
 
@@ -480,16 +435,15 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator NotebookStickersPageAndVerdictsPlayTheirSounds()
         {
             yield return StartGame();
-            yield return Do(CaseAction.Of(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-                CaseAction.Of(CaseActionKind.SitOnBench), CaseAction.Of(CaseActionKind.ExamineStreamer),
-                CaseAction.Of(CaseActionKind.ExamineCloth), CaseAction.Of(CaseActionKind.EnterAttic),
-                CaseAction.Of(CaseActionKind.ExamineSill));
+            yield return Do(LanternAction.Of(LanternActionKind.LookAtLantern), LanternAction.Of(LanternActionKind.LookUp),
+                LanternAction.Of(LanternActionKind.LookAtScrap), LanternAction.Talk(LanternWitness.Vale),
+                LanternAction.Of(LanternActionKind.LookAtGate), LanternAction.Of(LanternActionKind.LookAtPrints));
             Director.OpenNotebook();
             yield return Frames(2);
             var notebook = Director.Notebook;
             Assert.IsTrue(notebook.IsOpen);
             Assert.GreaterOrEqual(notebook.PageCount, 2);
-            int entry = notebook.PageQuestions.IndexOf(N.Question(N.QuestionEntry));
+            int entry = notebook.PageQuestions.IndexOf(N.Question(N.QuestionWho));
             Assert.GreaterOrEqual(entry, 0);
 
             // The page flip: once per turn, never for the page it is already on.
@@ -508,7 +462,7 @@ namespace SpookyStreet.Tests.PlayMode
 
             // A wrong set by tap-tap: a peel per pick, a press per placement, then one wobble home.
             Rig.ClearLog();
-            foreach (string id in new[] { N.ValeDoor, N.Cloth, N.Streamer })
+            foreach (string id in new[] { N.WindowGirl, N.OrangeScrap, N.StarLantern })
             {
                 notebook.TapSticker(id);
                 yield return Wait(0.1f);
@@ -527,11 +481,11 @@ namespace SpookyStreet.Tests.PlayMode
 
             // The right set, the first sticker by a touch drag: the glow comes before the comic.
             Rig.ClearLog();
-            yield return Drag(N.SillSnag, notebook.CurrentBoard.FirstEmpty());
+            yield return Drag(N.SmallPrints, notebook.CurrentBoard.FirstEmpty());
             Assert.AreEqual(1, Plays(AudioEvents.NoteStickerPick), "the drag lifts it");
             Assert.AreEqual(1, Plays(AudioEvents.NoteStickerDrop), "and drops it on the slot");
             yield return Wait(0.1f);
-            foreach (string id in new[] { N.ValeDoor, N.BeaFlash })
+            foreach (string id in new[] { N.WindowGirl, N.StarLantern })
             {
                 notebook.TapSticker(id);
                 yield return Wait(0.1f);

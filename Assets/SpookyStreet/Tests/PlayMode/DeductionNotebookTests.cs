@@ -13,7 +13,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.PlayMode
 {
@@ -21,7 +21,7 @@ namespace SpookyStreet.Tests.PlayMode
     /// S002.5a (D26): the deduction notebook in the running game. Questions appear as the world raises them; the child
     /// answers by placing found stickers with a touch drag, tap-tap, or the keyboard cursor (D25); a wrong set wobbles
     /// home while Pip thinks; a right set draws the comic from the child's stickers; the "Case closed" card needs the
-    /// three deductions and the reopening. Nothing is pre-solved. Fresh temporary save folder per test.
+    /// lantern case's two deductions and meeting June (docs/case01-lantern.md). Nothing is pre-solved. Fresh temporary save folder per test.
     /// </summary>
     public class DeductionNotebookTests : InputTestFixture
     {
@@ -74,13 +74,18 @@ namespace SpookyStreet.Tests.PlayMode
         }
 
         /// <summary>Drives the world through the reducer (the stage tests cover the real Use targets).</summary>
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
-                Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Do(action);
+                for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+                {
+                    Director.Dialogue.Skip();
+                    yield return Frames(2);
+                }
+
+                Director.Bench.End();
                 yield return Frames(2);
             }
 
@@ -88,7 +93,9 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(0.4f);
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
+
+        private static LanternAction Talk(LanternWitness witness) => LanternAction.Talk(witness);
 
         private static IEnumerator OpenOn(string questionId)
         {
@@ -143,7 +150,7 @@ namespace SpookyStreet.Tests.PlayMode
             var notebook = Director.Notebook;
             for (int p = 0; p < notebook.PageQuestions.Count; p++)
             {
-                if (notebook.PageQuestions[p].IsSolved(Director.State))
+                if (notebook.PageQuestions[p].IsSolved(Director.Lantern))
                 {
                     continue;
                 }
@@ -156,25 +163,24 @@ namespace SpookyStreet.Tests.PlayMode
 
         [UnityTest]
         [Timeout(180000)]
-        public IEnumerator CanonicalPlaythroughRaisesQuestionsWobblesAWrongSetAndClosesTheCase()
+        public IEnumerator CanonicalPlaythroughRaisesQuestionsWobblesAWrongSetAndStampsTheCase()
         {
             yield return StartGame();
             var director = Director;
             var notebook = director.Notebook;
-            Assert.AreEqual(0, N.Raised(director.State).Count, "the notebook asks nothing before the world does");
+            CollectionAssert.AreEqual(new[] { N.Question(N.QuestionWho) }, N.Raised(director.Lantern),
+                "the lantern on the hook asks who left it, and nothing else yet");
 
-            yield return Do(A(CaseActionKind.HearKnocks));
-            CollectionAssert.AreEqual(new[] { N.Question(N.QuestionSource) }, N.Raised(director.State));
-            yield return Do(CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale), A(CaseActionKind.SitOnBench),
-                A(CaseActionKind.ExamineStreamer), A(CaseActionKind.ExamineCloth), A(CaseActionKind.EnterAttic),
-                A(CaseActionKind.ExamineSill));
-            Assert.AreEqual(2, N.Raised(director.State).Count, "the witnesses raised how June got in");
-            Assert.IsFalse(director.State.Has(CaseFact.SolvedEntry), "climbing in does not answer it any more");
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp), A(LanternActionKind.LookAtScrap),
+                Talk(LanternWitness.Vale), A(LanternActionKind.SitOnBench), A(LanternActionKind.LookAtGate),
+                A(LanternActionKind.LookAtPrints), A(LanternActionKind.MeasurePrints));
+            Assert.AreEqual(2, N.Raised(director.Lantern).Count, "Mr. Vale raised how she reached the porch");
+            Assert.IsFalse(director.Lantern.Has(LanternFact.SolvedWho), "finding clues does not answer it");
 
-            // A wrong set (the shiny decoy) by tap-tap: it wobbles home and Pip thinks. No count, no red.
-            yield return OpenOn(N.QuestionEntry);
+            // A wrong set (the orange decoy for her sign, no sign of a child) by tap-tap: it wobbles home and Pip thinks.
+            yield return OpenOn(N.QuestionWho);
             AssertNothingSolvedOnThePages();
-            foreach (string id in new[] { N.ValeDoor, N.Cloth, N.Streamer })
+            foreach (string id in new[] { N.WindowGirl, N.OrangeScrap, N.StarLantern })
             {
                 notebook.TapSticker(id);
                 notebook.TapSlot(notebook.CurrentBoard.FirstEmpty());
@@ -187,11 +193,11 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(DeductionVerdict.Wrong, notebook.LastCheck.Verdict);
             Assert.IsTrue(notebook.CurrentBoard.IsEmpty, "the first wrong try sends every sticker home");
             Assert.IsNotNull(notebook.Thought, "Pip thinks");
-            Assert.AreEqual(6, notebook.TrayStickers.Count, "all six found stickers are back in the tray");
-            Assert.IsFalse(director.State.Has(CaseFact.SolvedEntry));
+            Assert.AreEqual(N.Found(director.Lantern).Count, notebook.TrayStickers.Count, "every found sticker is back in the tray");
+            Assert.IsFalse(director.Lantern.Has(LanternFact.SolvedWho));
 
             // The right set: the slots glow, the case records it, and the comic is drawn from these stickers.
-            foreach (string id in new[] { N.SillSnag, N.ValeDoor, N.BeaFlash })
+            foreach (string id in new[] { N.SmallPrints, N.WindowGirl, N.StarLantern })
             {
                 notebook.TapSticker(id);
                 notebook.TapSlot(notebook.CurrentBoard.FirstEmpty());
@@ -200,62 +206,52 @@ namespace SpookyStreet.Tests.PlayMode
 
             yield return Verdict();
             Assert.AreEqual(DeductionVerdict.Right, notebook.LastCheck.Verdict);
-            Assert.IsTrue(director.State.Has(CaseFact.SolvedEntry));
-            var saved = director.Answers.Get(N.QuestionEntry);
+            Assert.IsTrue(director.Lantern.Has(LanternFact.SolvedWho));
+            var saved = director.LanternAnswers.Get(N.QuestionWho);
             Assert.IsNotNull(saved, "the child's own set is kept with the solved fact");
-            CollectionAssert.AreEqual(new[] { N.ValeDoor, N.SillSnag, N.BeaFlash }, CaseDeduction.Comic(N.Question(N.QuestionEntry), saved));
+            CollectionAssert.AreEqual(new[] { N.WindowGirl, N.StarLantern, N.SmallPrints }, CaseDeduction.Comic(N.Question(N.QuestionWho), saved));
             Assert.AreEqual(3, notebook.ComicPanels.Count, "one panel per sticker the child placed");
             yield return Wait(4f);
             Assert.IsFalse(notebook.ComicPlaying, "it plays twice and holds");
             Assert.IsNotNull(notebook.FoundStamp);
             Assert.IsTrue(notebook.FoundStamp.activeSelf, "Found it!");
+            Assert.AreEqual(3, N.Raised(director.Lantern).Count, "the detective's extra (why) is asked only now");
             notebook.Close();
             yield return Frames(3);
 
-            // Into the house: the hall's hum, the grille, the arm, the crank. Each question waits for the child.
-            yield return Do(CaseAction.Talk(Speaker.June), A(CaseActionKind.EnterFoyer), A(CaseActionKind.LiftLatch),
-                A(CaseActionKind.ExamineGrille));
-            Assert.AreEqual(3, N.Raised(director.State).Count, "the workshop raised what the knocks should move");
-            Assert.IsFalse(director.State.Has(CaseFact.SolvedSource), "seeing the piece does not answer it");
-            yield return OpenOn(N.QuestionSource);
-            notebook.TapSticker(N.WoodenPiece);
+            // The way in: the front was watched, the side was open.
+            yield return OpenOn(N.QuestionWay);
+            notebook.TapSticker(N.ValeWatch);
             notebook.TapSlot(0);
-            notebook.TapSticker(N.FloorHum);
+            notebook.TapSticker(N.SideGate);
             notebook.TapSlot(1);
             yield return Verdict();
-            Assert.IsTrue(director.State.Has(CaseFact.SolvedSource));
+            Assert.IsTrue(director.Lantern.Has(LanternFact.SolvedWay));
+            Assert.IsFalse(director.Lantern.Stamped, "no stamp before meeting June");
             notebook.Close();
             yield return Frames(3);
 
-            yield return Do(A(CaseActionKind.LinkArm), A(CaseActionKind.TurnCrank));
-            Assert.IsFalse(director.State.Has(CaseFact.SolvedMoved), "the bow does not answer it");
-            yield return OpenOn(N.QuestionMoved);
-            notebook.TapSticker(N.LooseArm);
-            notebook.TapSlot(0);
-            notebook.TapSticker(N.OwlBooth);
-            notebook.TapSlot(1);
-            yield return Verdict();
-            Assert.IsTrue(director.State.Has(CaseFact.SolvedMoved));
-            Assert.IsFalse(director.State.Has(CaseFact.CaseStamped), "no stamp before the show");
-            notebook.Close();
-            yield return Frames(3);
+            // June in the loft: the stamp; then the final card in the notebook.
+            yield return Do(Talk(LanternWitness.June));
+            Assert.IsTrue(director.LastStep.StampedCase && director.Lantern.Stamped);
+            yield return Wait(0.5f);
+            for (int guard = 0; guard < 8 && director.Dialogue.IsOpen; guard++)
+            {
+                director.Dialogue.Skip();
+                yield return Wait(0.3f);
+            }
 
-            // The porch: the show and the stamp together; the final card follows the finale.
-            director.Perform(A(CaseActionKind.ArriveAtPorch));
-            Assert.IsTrue(director.LastStep.ClosedCase && director.LastStep.StampedCase);
-            yield return Wait(FinaleView.IntroSeconds + 0.3f);
-            director.Dialogue.Skip();
-            yield return Wait(FinaleView.HoldAfterLines + 0.5f);
+            director.OpenNotebook();
+            yield return Frames(3);
             Assert.IsTrue(notebook.IsOpen);
             Assert.IsNotNull(notebook.FinalCard, "Case closed");
-            Assert.AreEqual(notebook.PageCount - 1, notebook.CurrentPage);
             notebook.Close();
 
             // The answers survive a reload with the child's own sets.
             yield return SceneManager.LoadSceneAsync("LanternLane", LoadSceneMode.Single);
             yield return null;
-            Assert.IsTrue(Director.State.Has(CaseFact.CaseStamped));
-            CollectionAssert.AreEquivalent(new[] { N.SillSnag, N.ValeDoor, N.BeaFlash }, Director.Answers.Get(N.QuestionEntry));
+            Assert.IsTrue(Director.Lantern.Stamped);
+            CollectionAssert.AreEquivalent(new[] { N.WindowGirl, N.StarLantern, N.SmallPrints }, Director.LanternAnswers.Get(N.QuestionWho));
         }
 
         [UnityTest]
@@ -263,13 +259,15 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator NothingIsPreSolvedAfterEveryWorldAction()
         {
             yield return StartGame();
-            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), A(CaseActionKind.EnterAttic),
-                CaseAction.Talk(Speaker.June), A(CaseActionKind.EnterFoyer), A(CaseActionKind.LiftLatch),
-                A(CaseActionKind.ExamineGrille), A(CaseActionKind.LinkArm), A(CaseActionKind.TurnCrank));
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp), A(LanternActionKind.LookAtScrap),
+                A(LanternActionKind.SitOnBench), A(LanternActionKind.LookAtGate), A(LanternActionKind.LookAtPrints),
+                A(LanternActionKind.MeasurePrints), A(LanternActionKind.LookAtTable), A(LanternActionKind.LookOutWindow),
+                Talk(LanternWitness.Vale), Talk(LanternWitness.Bea), Talk(LanternWitness.Nana), Talk(LanternWitness.June));
+            Assert.IsFalse(Director.Lantern.Stamped, "meeting June answers nothing");
             var notebook = Director.Notebook;
             Director.OpenNotebook();
             yield return Frames(3);
-            Assert.AreEqual(3, notebook.PageCount);
+            Assert.AreEqual(2, notebook.PageCount, "who and how; why waits for who");
             for (int p = 0; p < notebook.PageCount; p++)
             {
                 notebook.ShowPage(p);
@@ -296,32 +294,31 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator TouchDragPlacesStickersAndAWrongDropGoesHome()
         {
             yield return StartGame();
-            yield return Do(A(CaseActionKind.HearKnocks), A(CaseActionKind.EnterFoyer), A(CaseActionKind.ExamineGrille),
-                A(CaseActionKind.ExamineStreamer));
-            yield return OpenOn(N.QuestionSource);
+            yield return Do(Talk(LanternWitness.Vale), A(LanternActionKind.LookAtGate), A(LanternActionKind.LookAtScrap));
+            yield return OpenOn(N.QuestionWay);
             var notebook = Director.Notebook;
             int page = notebook.CurrentPage;
 
-            yield return Drag(N.FloorHum, 1);
+            yield return Drag(N.SideGate, 1);
             Assert.AreEqual(page, notebook.CurrentPage, "dragging a sticker never swipes the page");
-            Assert.AreEqual(N.FloorHum, notebook.CurrentBoard.Slots[1], "dropped on the slot it was let go over");
+            Assert.AreEqual(N.SideGate, notebook.CurrentBoard.Slots[1], "dropped on the slot it was let go over");
             Assert.IsNotNull(notebook.SlotSticker(1));
-            Assert.IsNull(notebook.TraySticker(N.FloorHum), "it left the tray");
+            Assert.IsNull(notebook.TraySticker(N.SideGate), "it left the tray");
 
-            // A wrong second sticker: the pair wobbles home.
-            yield return Drag(N.Streamer, 0);
+            // A wrong second sticker (the orange scrap on the front path): the pair wobbles home.
+            yield return Drag(N.OrangeScrap, 0);
             Assert.IsTrue(notebook.CurrentBoard.IsFull);
             yield return Verdict();
             Assert.AreEqual(DeductionVerdict.Wrong, notebook.LastCheck.Verdict);
             Assert.IsTrue(notebook.CurrentBoard.IsEmpty);
-            Assert.IsNotNull(notebook.TraySticker(N.FloorHum), "back in the tray");
+            Assert.IsNotNull(notebook.TraySticker(N.SideGate), "back in the tray");
 
             // Right by drag: the comic.
-            yield return Drag(N.WoodenPiece, 0);
-            yield return Drag(N.FloorHum, 1);
+            yield return Drag(N.ValeWatch, 0);
+            yield return Drag(N.SideGate, 1);
             yield return Verdict();
             Assert.AreEqual(DeductionVerdict.Right, notebook.LastCheck.Verdict);
-            Assert.IsTrue(Director.State.Has(CaseFact.SolvedSource));
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.SolvedWay));
             Assert.AreEqual(2, notebook.ComicPanels.Count);
             notebook.Close();
         }
@@ -331,18 +328,11 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator TheKeyboardCursorPicksPlacesAndSolves()
         {
             yield return StartGame();
-            yield return Do(A(CaseActionKind.HearKnocks), A(CaseActionKind.ExamineGrille), A(CaseActionKind.LinkArm),
-                A(CaseActionKind.TurnCrank));
-            yield return OpenOn(N.QuestionMoved);
+            yield return Do(Talk(LanternWitness.Vale), A(LanternActionKind.LookAtGate));
+            yield return OpenOn(N.QuestionWay);
             var notebook = Director.Notebook;
-            var tray = new List<string>();
-            foreach (var s in notebook.TrayStickers)
-            {
-                tray.Add(s.StickerId);
-            }
-
             Assert.AreEqual(CursorRow.Tray, notebook.CursorRow);
-            foreach (string id in new[] { N.LooseArm, N.OwlBooth })
+            foreach (string id in new[] { N.ValeWatch, N.SideGate })
             {
                 // Down to the tray, home to the left, then right to the sticker; Enter picks, Enter places.
                 yield return Tap(_keyboard.downArrowKey);
@@ -369,7 +359,7 @@ namespace SpookyStreet.Tests.PlayMode
 
             yield return Verdict();
             Assert.AreEqual(DeductionVerdict.Right, notebook.LastCheck.Verdict);
-            Assert.IsTrue(Director.State.Has(CaseFact.SolvedMoved));
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.SolvedWay));
 
             // Escape closes the notebook.
             yield return Tap(_keyboard.escapeKey);

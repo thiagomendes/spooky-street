@@ -13,7 +13,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.Visual
 {
@@ -118,13 +118,13 @@ namespace SpookyStreet.Tests.Visual
             }
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
+                Director.Do(action);
                 Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Bench.End();
                 yield return null;
                 yield return null;
             }
@@ -133,7 +133,7 @@ namespace SpookyStreet.Tests.Visual
             yield return WaitUnscaled(0.5f);
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
 
         [UnityTest]
         [Timeout(240000)]
@@ -178,15 +178,14 @@ namespace SpookyStreet.Tests.Visual
             yield return WaitUnscaled(0.3f);
             yield return Shot("74b_title_pseudo", game.Ui.GetComponent<Canvas>());
 
-            // 74: the notebook's "How did June get in?" page in the pseudo-language, two clues found.
+            // 74: the notebook's "Who hung the lantern?" page in the pseudo-language, two clues found.
             game.Ui.NewGameButton.onClick.Invoke();
             yield return WaitUnscaled(1.0f);
-            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-                A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineCloth));
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp), LanternAction.Talk(LanternWitness.Vale));
             Director.OpenNotebook();
             yield return null;
             var notebook = Director.Notebook;
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionEntry)));
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionWho)));
             yield return WaitUnscaled(1.0f);
             Director.Captions.Clear();
             yield return Shot("74p_notebook_pseudo", Director.UiCanvas);
@@ -212,7 +211,7 @@ namespace SpookyStreet.Tests.Visual
             yield return null;
             yield return null;
             Assert.AreEqual("pt-BR", Localizer.ActiveLocale);
-            Assert.AreEqual("Três batidas na Rua das Lanternas", game.Ui.CaseName.text);
+            Assert.AreEqual("A Lanterna na Varanda da Pip", game.Ui.CaseName.text);
             yield return WaitUnscaled(0.3f);
             yield return Shot("73c_language_screen_ptbr", screen.Canvas);
 
@@ -225,8 +224,8 @@ namespace SpookyStreet.Tests.Visual
             // 74d / 74e: Bea's first line with her portrait, then Mr. Vale's, on the speech card (framed like 14_dialogue).
             game.Ui.NewGameButton.onClick.Invoke();
             yield return WaitUnscaled(1.0f);
-            yield return Do(A(CaseActionKind.HearKnocks));
-            var bea = CaseStage.Find(CaseStage.PointBea).Position;
+            yield return WaitUnscaled(0.3f);
+            var bea = LanternWorld.Find(LanternStage.Bea).Position;
             var bike = CaseStage.Find(CaseStage.PointBicycle).Position;
             var beaAt = new Vector3(bea.X, 0f, bea.Z);
             Vector3 away = beaAt - new Vector3(bike.X, 0f, bike.Z);
@@ -235,7 +234,7 @@ namespace SpookyStreet.Tests.Visual
             game.Pip.transform.rotation = Quaternion.LookRotation(-away, Vector3.up);
             game.CameraRig.Orbit.RequestRecenter();
             yield return WaitUnscaled(1.5f);
-            Director.Perform(CaseAction.Talk(Speaker.Bea));
+            Director.Do(LanternAction.Talk(LanternWitness.Bea));
             yield return WaitUnscaled(1.0f);
             Assert.IsTrue(Director.Dialogue.IsOpen, "74d: Bea's line is on the card");
             Assert.IsTrue(Director.Dialogue.PortraitImage.enabled, "74d: her portrait shows");
@@ -253,26 +252,26 @@ namespace SpookyStreet.Tests.Visual
             yield return Shot("74d_dialogue_bea_ptbr", Director.UiCanvas);
             Director.Dialogue.Skip();
             yield return null;
-            Director.Perform(CaseAction.Talk(Speaker.Vale));
+            Director.Do(LanternAction.Talk(LanternWitness.Vale));
             yield return WaitUnscaled(2.5f);
             Assert.IsTrue(Director.Dialogue.IsOpen, "74e: Mr. Vale's line is on the card");
-            var words = Director.Dialogue.BubbleLine;
-            Assert.GreaterOrEqual(words.cachedTextGenerator.characterCountVisible, words.text.Length - 1,
-                "74e: Mr. Vale's 61-character line wraps to two lines and is drawn to its end");
+            Assert.IsTrue(Director.Dialogue.TextLineVisible, "74e: his words show");
+            Assert.AreEqual(Localizer.Get(LocalizationKeys.Lantern.ValeWatch), Director.Dialogue.CurrentText,
+                "74e: Mr. Vale's Portuguese line is drawn whole");
             yield return Shot("74e_dialogue_vale_ptbr", Director.UiCanvas);
             if (brain != null)
             {
                 brain.enabled = true;
             }
 
-            // 74: the notebook's "Como a June entrou?" page in pt-BR, two clues found.
+            // 74: the notebook's "Quem pendurou a lanterna?" page in pt-BR, two clues found.
             Director.Dialogue.Skip();
             yield return null;
-            yield return Do(A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineCloth));
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp));
             Director.OpenNotebook();
             yield return null;
             var notebook = Director.Notebook;
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionEntry)));
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionWho)));
             yield return WaitUnscaled(1.0f);
             Director.Captions.Clear();
             yield return Shot("74_notebook_ptbr", Director.UiCanvas);

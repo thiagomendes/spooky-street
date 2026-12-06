@@ -96,8 +96,7 @@ namespace SpookyStreet.Tests.Visual
 
             game.Ui.NewGameButton.onClick.Invoke();
             yield return Wait(0.3f);
-            director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
-            director.Perform(CaseAction.Talk(Speaker.Bea));
+            director.Do(LanternAction.Talk(LanternWitness.Bea));
             director.Dialogue.Skip();
             yield return Wait(0.3f);
             var camera = game.CameraRig.OutputCamera;

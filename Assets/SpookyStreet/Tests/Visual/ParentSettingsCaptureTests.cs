@@ -77,13 +77,13 @@ namespace SpookyStreet.Tests.Visual
             }
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
+                Director.Do(action);
                 Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Bench.End();
                 yield return null;
                 yield return null;
             }
@@ -92,9 +92,9 @@ namespace SpookyStreet.Tests.Visual
             yield return WaitUnscaled(0.3f);
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
 
-        /// <summary>A mid-case game: witnesses heard, the cloth seen, inside the house, the knocks' question solved.</summary>
+        /// <summary>A mid-case game: the lantern, the window, Mr. Vale, the side gate and the prints; the way solved.</summary>
         private static IEnumerator PlayMidCase()
         {
             yield return SceneManager.LoadSceneAsync("LanternLane", LoadSceneMode.Single);
@@ -105,12 +105,11 @@ namespace SpookyStreet.Tests.Visual
 
             Game.Ui.NewGameButton.onClick.Invoke();
             yield return WaitUnscaled(1.0f);
-            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-                A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineCloth), A(CaseActionKind.EnterAttic),
-                A(CaseActionKind.LiftLatch), A(CaseActionKind.EnterFoyer), A(CaseActionKind.ExamineGrille),
-                CaseAction.Solve(CaseNotebook.QuestionSource, new[] { CaseNotebook.FloorHum, CaseNotebook.WoodenPiece }));
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp),
+                LanternAction.Talk(LanternWitness.Bea), LanternAction.Talk(LanternWitness.Vale),
+                A(LanternActionKind.SitOnBench), A(LanternActionKind.LookAtGate), A(LanternActionKind.LookAtPrints),
+                LanternAction.Solve(LanternNotebook.QuestionWay, new[] { LanternNotebook.ValeWatch, LanternNotebook.SideGate }));
             Director.Dialogue.Skip();
-            Director.Cutaway.Skip();
             if (Director.Cutscenes != null && Director.Cutscenes.Playing)
             {
                 Director.Cutscenes.Player.SkipNow();

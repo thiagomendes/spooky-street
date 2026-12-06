@@ -42,6 +42,10 @@ namespace SpookyStreet.Controls
             Recenter = _gameplay.AddAction("Recenter", InputActionType.Button, "<Keyboard>/r");
             Recenter.AddBinding("<Gamepad>/rightStickPress");
 
+            // The notebook disc's control (the lantern case asks the child to open it herself; D25).
+            Notebook = _gameplay.AddAction("Notebook", InputActionType.Button, ControlGlyphs.KeyNotebook);
+            Notebook.AddBinding(ControlGlyphs.PadNotebook);
+
             // Pause lives in its own map so it keeps working while gameplay is suspended.
             _system = new InputActionMap("System");
             Pause = _system.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
@@ -55,6 +59,7 @@ namespace SpookyStreet.Controls
         public InputAction Jump { get; }
         public InputAction Use { get; }
         public InputAction Recenter { get; }
+        public InputAction Notebook { get; }
         public InputAction Pause { get; }
 
         /// <summary>On-screen controls; null until the HUD is built.</summary>
@@ -142,6 +147,9 @@ namespace SpookyStreet.Controls
         }
 
         public bool ConsumeRecenterPressed() => _gameplay.enabled && Recenter.WasPressedThisFrame();
+
+        /// <summary>The notebook's key or button pressed this frame while Pip walks (the touch disc is its own button).</summary>
+        public bool ConsumeNotebookPressed() => _gameplay.enabled && Notebook.WasPressedThisFrame();
 
         public bool PausePressedThisFrame() => Pause.WasPressedThisFrame();
 

@@ -67,7 +67,7 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(0.3f);
 
             // Pip a couple of metres from Bea on the plaza side, facing her, camera recentred behind Pip.
-            var bea = CaseStage.Find(CaseStage.PointBea).Position;
+            var bea = LanternWorld.Find(LanternStage.Bea).Position;
             var bike = CaseStage.Find(CaseStage.PointBicycle).Position;
             var beaAt = new Vector3(bea.X, 0f, bea.Z);
             Vector3 away = beaAt - new Vector3(bike.X, 0f, bike.Z);
@@ -77,7 +77,7 @@ namespace SpookyStreet.Tests.Visual
             game.CameraRig.Orbit.RequestRecenter();
             yield return Wait(1.5f);
 
-            director.Perform(CaseAction.Talk(Speaker.Bea));
+            director.Do(LanternAction.Talk(LanternWitness.Bea));
             yield return Wait(0.4f);
             Assert.IsTrue(director.Dialogue.IsOpen, "14_dialogue: Bea's line should be on the card");
 
@@ -101,10 +101,17 @@ namespace SpookyStreet.Tests.Visual
             director.Dialogue.Skip();
 
             // A few notes found, then the notebook.
-            director.Perform(CaseAction.Talk(Speaker.Vale));
-            director.Dialogue.Skip();
-            director.Perform(CaseAction.Of(CaseActionKind.ExamineStreamer));
-            director.Dialogue.Skip();
+            foreach (var action in new[]
+                     {
+                         LanternAction.Talk(LanternWitness.Vale), LanternAction.Of(LanternActionKind.LookAtLantern),
+                         LanternAction.Of(LanternActionKind.LookAtGate),
+                     })
+            {
+                director.Do(action);
+                director.Dialogue.Skip();
+                director.Bench.End();
+            }
+
             yield return Wait(0.5f);
             director.OpenNotebook();
             yield return Wait(0.3f);

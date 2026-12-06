@@ -122,7 +122,7 @@ namespace SpookyStreet.Core.Save
 
             var open = closed ? null : LanternNotebook.FirstOpen(state);
             return new ContinueRecap(LanternAnchors.Resolve(anchorId), open?.Id, open?.QuestionKey, stickers,
-                LanternNotebook.Stickers.Count, closed, Math.Min(ChapterCount, 1 + solved));
+                LanternNotebook.Stickers.Count, closed, closed ? ChapterCount : Math.Min(ChapterCount, 1 + solved));
         }
 
         /// <summary>The soft chapter of <paramref name="state"/>: 1 + solved questions, capped at <see cref="ChapterCount"/>.</summary>

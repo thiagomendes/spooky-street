@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SpookyStreet.App;
 using SpookyStreet.Case;
 using SpookyStreet.Core.Case;
+using SpookyStreet.Core.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -78,17 +79,27 @@ namespace SpookyStreet.Tests.Visual
             game.CameraRig.Orbit.RequestRecenter();
             yield return Wait(1.5f);
 
-            // 27: the knocks are heard, so the hint area is the plaza corner by Mr. Vale's bench (off to the right): the
-            // radio at tier 2 flies the paper-bat trail there from the arrival porch; the first bats circle the area
-            // (S002.5b: no goal sticker).
-            director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
+            // 27: the lantern, the round window and Nana Pearl are covered and the way is asked, so the hint area is Mr.
+            // Vale's bench on the plaza: the radio at tier 2 flies the paper-bat trail there from Pip's porch; the first
+            // bats circle the area (S002.5b: no goal sticker).
+            foreach (var action in new[]
+                     {
+                         LanternAction.Of(LanternActionKind.LookAtLantern), LanternAction.Of(LanternActionKind.LookUp),
+                         LanternAction.Talk(LanternWitness.Nana),
+                     })
+            {
+                director.Do(action);
+                director.Dialogue.Skip();
+                director.Bench.End();
+            }
+
             yield return Wait(0.2f);
             director.Captions.Clear();
             layer.RadioButton.onClick.Invoke();
             layer.RadioButton.onClick.Invoke();
             director.Captions.Clear();
             Assert.IsTrue(layer.Guide.Active, "27_bat_trail: tier 2 should start the trail");
-            Assert.AreEqual(CaseObjective.CheckView, layer.Guide.Objective, "27_bat_trail: the bench is the goal");
+            Assert.AreEqual(LanternObjective.Bench, layer.Guide.Objective, "27_bat_trail: the bench is the goal");
             yield return Wait(1.85f);
             Assert.Greater(layer.Guide.VisibleBats, 0, "27_bat_trail: bats should be flying");
             Assert.Greater(layer.Guide.CirclingBats, 0, "27_bat_trail: the first bats should be circling the area");
@@ -97,7 +108,7 @@ namespace SpookyStreet.Tests.Visual
             director.Captions.Clear();
 
             // 24: Bea's bubble, framed like 14_dialogue, on the beat where her hand points and the ring pulses.
-            var bea = CaseStage.Find(CaseStage.PointBea).Position;
+            var bea = LanternWorld.Find(LanternStage.Bea).Position;
             var bike = CaseStage.Find(CaseStage.PointBicycle).Position;
             var beaAt = new Vector3(bea.X, 0f, bea.Z);
             Vector3 away = beaAt - new Vector3(bike.X, 0f, bike.Z);
@@ -107,7 +118,8 @@ namespace SpookyStreet.Tests.Visual
             game.CameraRig.Orbit.RequestRecenter();
             yield return Wait(1.5f);
 
-            director.Perform(CaseAction.Talk(Speaker.Bea));
+            // The lantern case's lines speak on the card; the vignette bubble is drawn from the line that has one.
+            director.Dialogue.Play(new[] { new ScriptLine(Speaker.Bea, LocalizationKeys.CaseLines.BeaSawCape) });
             yield return null;
             Assert.IsTrue(director.Dialogue.ShowsVignette, "24_bea_vignette: Bea's key line should play its vignette");
             var camera = game.CameraRig.OutputCamera;

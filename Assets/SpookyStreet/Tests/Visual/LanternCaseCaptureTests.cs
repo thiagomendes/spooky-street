@@ -1,0 +1,222 @@
+using System.Collections;
+using NUnit.Framework;
+using SpookyStreet.App;
+using SpookyStreet.Case;
+using SpookyStreet.Core.Case;
+using SpookyStreet.Core.World;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
+
+namespace SpookyStreet.Tests.Visual
+{
+    /// <summary>
+    /// Case 01 "The Lantern on Pip's Porch" (docs/case01-lantern.md), the spots a child visits: 120 the star lantern on
+    /// Pip's hook, 121 the "Look up" shot (the pointy hat ducking at the round window), 122 the bench view of the whole
+    /// front path, 123 the side passage with the small pointy prints, 124 June at her lookout in the loft on her first
+    /// line, and 125 the loft's view out of the round window down to Pip's porch. The gate's swing is in
+    /// ClueHintCaptureTests (58), the sticker memories in StickerMemoryCaptureTests, the lantern string and the badge in
+    /// StreetMemoryCaptureTests (63).
+    /// </summary>
+    [Category("Visual")]
+    public class LanternCaseCaptureTests : InputTestFixture
+    {
+        private const int Width = 1278;
+        private const int Height = 590;
+        private const float MaxMagenta = 0.005f;
+        private const float Ifz = CaseRouteLayout.InteriorFrontZ;
+
+        public override void Setup()
+        {
+            base.Setup();
+            InputSystem.AddDevice<Keyboard>();
+            CaseDirector.UseTemporarySaveDirectory();
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                Assert.Ignore("No graphics device (-nographics); visual captures need rendering.");
+            }
+        }
+
+        private static CaseDirector Director => GameBootstrap.Instance.Director;
+
+        private static IEnumerator Shot(string name)
+        {
+            var game = GameBootstrap.Instance;
+            yield return FrameCapture.Capture(game.CameraRig.OutputCamera, Director.UiCanvas, name, Width, Height);
+            float magenta = FrameCapture.MagentaFraction(FrameCapture.LastFrame);
+            Assert.LessOrEqual(magenta, MaxMagenta, $"{name}: {magenta:P1} of the frame is error-shader magenta");
+            Assert.Greater(FrameCapture.MeanLuminance(FrameCapture.LastFrame), 0.02f, $"{name}: frame is black");
+        }
+
+        private static IEnumerator Wait(float seconds)
+        {
+            float until = Time.time + seconds;
+            while (Time.time < until)
+            {
+                yield return null;
+            }
+        }
+
+        private static Vector3 At(StagePoint p) => new Vector3(p.X, p.Y, p.Z);
+
+        private static Vector3 Target(string id) => At(LanternWorld.Find(id).Position);
+
+        /// <summary>Puts Pip at <paramref name="at"/> facing <paramref name="look"/>, the follow camera behind her.</summary>
+        private static IEnumerator Stand(Vector3 at, Vector3 look, float settle = 1.4f)
+        {
+            var game = GameBootstrap.Instance;
+            game.Pip.Teleport(at + Vector3.up * 0.05f);
+            Vector3 to = look - at;
+            to.y = 0f;
+            game.Pip.transform.rotation = Quaternion.LookRotation(to.normalized, Vector3.up);
+            game.Ui.FirstPrompt.SetActive(false);
+            game.CameraRig.Orbit.RequestRecenter();
+            Director.CutCamera();
+            yield return Wait(settle);
+            Director.Captions.Clear();
+        }
+
+        /// <summary>Holds the lens at <paramref name="eye"/> looking at <paramref name="look"/>; returns the brain.</summary>
+        private static Behaviour Frame(Vector3 eye, Vector3 look)
+        {
+            var camera = GameBootstrap.Instance.CameraRig.OutputCamera;
+            var brain = camera.GetComponent("CinemachineBrain") as Behaviour;
+            if (brain != null)
+            {
+                brain.enabled = false;
+            }
+
+            camera.transform.position = eye;
+            camera.transform.LookAt(look);
+            return brain;
+        }
+
+        private static void Release(Behaviour brain)
+        {
+            if (brain != null)
+            {
+                brain.enabled = true;
+            }
+        }
+
+        private static void SkipTalk()
+        {
+            for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+            {
+                Director.Dialogue.Skip();
+            }
+
+            Director.Captions.Clear();
+        }
+
+        /// <summary>Walks Pip into a threshold's exit zone from just outside it and waits for the page to go.</summary>
+        private static IEnumerator Cross(Vector3 approach, Vector3 inZone)
+        {
+            var game = GameBootstrap.Instance;
+            var travel = Director.Travel;
+            int before = travel.Crossings;
+            game.Pip.Teleport(approach);
+            yield return Wait(0.8f);
+            game.Pip.Teleport(inZone);
+            float until = Time.time + 3f;
+            while ((travel.Active || travel.Crossings == before) && Time.time < until)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual(before + 1, travel.Crossings, "a crossing at " + inZone);
+            yield return Wait(0.3f);
+        }
+
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator CapturesTheLanternCaseSpots()
+        {
+            yield return SceneManager.LoadSceneAsync("LanternLane", LoadSceneMode.Single);
+            for (int i = 0; i < 10; i++)
+            {
+                yield return null;
+            }
+
+            var game = GameBootstrap.Instance;
+            game.Ui.NewGameButton.onClick.Invoke();
+            yield return Wait(1.0f);
+            SkipTalk();
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "the opening has hung the lantern");
+
+            // 120: the star lantern glowing on Pip's hook, Pip on the porch below it, the Use disc offering a look.
+            var lantern = Target(LanternStage.StarLantern);
+            yield return Stand(new Vector3(lantern.x, 0.75f, lantern.z + 0.9f), lantern);
+            Assert.IsTrue(Director.Props.StarLanternShown, "120: the star lantern is on the hook");
+            var brain = Frame(new Vector3(lantern.x + 1.6f, 1.9f, lantern.z + 3.4f), lantern + new Vector3(0f, -0.5f, 0f));
+            yield return Shot("120_star_lantern_porch");
+            Release(brain);
+
+            // 121: "Look up" from the porch rail: the telephoto shot up the lane, the pointy hat ducking at the window.
+            var rail = Target(LanternStage.WindowLook);
+            yield return Stand(new Vector3(rail.x, 0.75f, rail.z + 0.7f), rail, 0.8f);
+            Director.Do(LanternAction.Of(LanternActionKind.LookUp));
+            Assert.AreEqual(CaseDirector.LookUpShot, Director.Bench.Shot, "121: the look-up shot");
+            yield return Wait(BenchView.BlendSeconds + 0.5f);
+            Director.Captions.Clear();
+            Assert.IsTrue(Director.Bench.Active, "121: the shot still holds");
+            yield return Shot("121_look_up_window");
+            SkipTalk();
+            Director.Bench.End();
+            yield return Wait(BenchView.BlendSeconds + 0.2f);
+
+            // 122: on Mr. Vale's bench: the whole front path to Pip's porch is in view.
+            var bench = Target(LanternStage.Bench);
+            yield return Stand(bench + new Vector3(1.0f, 0.1f, -1.0f), bench, 0.8f);
+            Director.Do(LanternAction.Of(LanternActionKind.SitOnBench));
+            Assert.AreEqual(BenchView.BenchShot, Director.Bench.Shot, "122: the bench view");
+            yield return Wait(BenchView.BlendSeconds + 0.5f);
+            SkipTalk();
+            yield return Shot("122_bench_view");
+            Director.Bench.End();
+            yield return Wait(BenchView.BlendSeconds + 0.2f);
+
+            // 123: the side passage: Pip by the small pointy prints in the soft soil, the open gate behind them.
+            var prints = Target(LanternStage.SmallPrints);
+            var standAt = new Vector3(EnvironmentLayout.SideGateX, 0.1f, prints.z + 0.9f);
+            Assert.IsTrue(LanternStage.InSidePassage(standAt.x, standAt.z) ||
+                          LanternStage.InSidePassage(prints.x, prints.z), "123: the prints lie in the passage");
+            yield return Stand(standAt, prints);
+            brain = Frame(standAt + new Vector3(-1.3f, 2.3f, 2.9f), prints + new Vector3(0f, 0.2f, 0f));
+            yield return Shot("123_side_passage_prints");
+            Release(brain);
+
+            if (Director.House == null || Director.Travel == null)
+            {
+                Assert.Ignore("Environment models are not committed: the loft is not staged.");
+            }
+
+            // 124: in by June's window; June at her lookout, on her first (shy) line.
+            yield return Cross(new Vector3(-4.3f, 2.55f, CaseRouteLayout.ExteriorWindowZ),
+                new Vector3(-3.36f, 2.55f, CaseRouteLayout.ExteriorWindowZ));
+            var june = At(LanternStage.JuneLookoutSpot);
+            var byJune = new Vector3(june.x - 1.1f, CaseRouteLayout.LoftY, june.z + 0.9f);
+            yield return Stand(byJune, june, 2.0f);
+            Director.Do(LanternAction.Talk(LanternWitness.June));
+            yield return Wait(0.8f);
+            Assert.IsTrue(Director.Dialogue.IsOpen, "124: June speaks");
+            Assert.AreEqual(LanternKeys.JuneShy, Director.Dialogue.CurrentLine.Key, "124: before the deductions she is shy");
+            yield return Shot("124_june_lookout");
+            SkipTalk();
+            yield return Wait(0.5f);
+
+            // 125: the loft's view out of the round window, down the lane to Pip's porch hook.
+            var window = Target(LanternStage.WindowView);
+            yield return Stand(new Vector3(window.x, window.y, window.z + 0.9f), window, 1.0f);
+            Director.Do(LanternAction.Of(LanternActionKind.LookOutWindow));
+            Assert.AreEqual(CaseDirector.WindowViewShot, Director.Bench.Shot, "125: the window view");
+            yield return Wait(BenchView.BlendSeconds + 0.5f);
+            SkipTalk();
+            yield return Shot("125_window_view");
+            Director.Bench.End();
+        }
+    }
+}

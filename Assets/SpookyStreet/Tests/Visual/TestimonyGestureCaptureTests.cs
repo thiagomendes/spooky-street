@@ -15,17 +15,16 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using Lines = SpookyStreet.Core.Localization.LocalizationKeys.CaseLines;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 
 namespace SpookyStreet.Tests.Visual
 {
     /// <summary>
-    /// S003a pass frames (docs/S003a-pass.md): 65 Bea shading her eyes on her testimony line, 66 Mr. Vale checking his
-    /// watch on "Not one creak from that door all evening", 67 Pip's hint glance as the tier-1 breeze leaves her, and 68
-    /// Bea's street greeting vignette after case 01 ("Pip's back! See my owl?"). Each main frame has the game's UI; the
-    /// review frames (<c>r_*</c>) show the same frozen moment without it, closer. Game time is held while a frame
-    /// renders, so a clip is caught on its pose.
+    /// S003a pass frames (docs/S003a-pass.md), case 01 "The Lantern on Pip's Porch": 66 Mr. Vale checking his watch
+    /// when Pip asks him again, and 67 Pip's hint glance as the tier-1 breeze leaves her toward the side passage. Each
+    /// main frame has the game's UI; the review frames (<c>r_*</c>) show the same frozen moment without it, closer. Game
+    /// time is held while a frame renders, so a clip is caught on its pose. Bea's shading of her eyes (65) and her
+    /// greeting vignette (68) went with the knocks case's lines.
     /// </summary>
     [Category("Visual")]
     public class TestimonyGestureCaptureTests : InputTestFixture
@@ -182,39 +181,22 @@ namespace SpookyStreet.Tests.Visual
             var vale = game.Witnesses.Vale;
             Assert.IsNotNull(bea);
             Assert.IsNotNull(vale);
-            Director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
+            Director.Do(LanternAction.Of(LanternActionKind.LookAtLantern));
+            Director.Do(LanternAction.Of(LanternActionKind.LookUp));
+            Director.Dialogue.Skip();
             Director.Captions.Clear();
 
-            // 65: Bea's first account, "Something silver flashed up high, by the side of the house!": her hand over her
-            // eyes, turned toward the side of the house (gesture 1.0 s in: hand on the brow, head back).
-            var beaAt = bea.transform.position;
-            Stand(beaAt + new Vector3(2.2f, 0f, -0.4f), beaAt);
-            yield return Wait(1.2f);
-            Director.Perform(CaseAction.Talk(Speaker.Bea));
-            Assert.AreEqual(Lines.BeaSawCape, Director.Dialogue.CurrentLine.Key);
-            yield return Wait(0.3f + 1.0f);
-            Assert.AreEqual(CharacterClips.ShadeEyes, layer.LastTestimonyGesture, "65: Bea shades her eyes");
-            Assert.IsTrue(bea.Gesturing, "65: mid-gesture");
-            FrameWitness(bea, 3.4f, 40f, 1.5f, 0.55f);
-            yield return Shot("65_bea_shade_eyes", Director.UiCanvas);
-            FrameWitness(bea, 2.2f, 40f, 1.25f, 1.0f);
-            yield return Shot("r_bea_shade_eyes_close", Blank(), ReviewWidth, ReviewHeight);
-            FrameWitness(bea, 2.6f, -50f, 1.2f, 1.0f);
-            yield return Shot("r_bea_shade_eyes_side", Blank(), ReviewWidth, ReviewHeight);
-            Release();
-            yield return CloseTalk();
-
-            // 66: Mr. Vale, second talk, "Not one creak from that door all evening.": seated, he shows the listener his
-            // watch (gesture 1.5 s in: the dial rolled toward Pip).
+            // 66: Mr. Vale, second talk: seated, he shows the listener his watch (gesture 1.5 s in: the dial rolled toward
+            // Pip): he watched the front path all evening.
             var valeAt = vale.transform.position;
             // Pip on his other side from the camera, so she does not cover him.
             Stand(valeAt + vale.transform.forward * 1.8f - vale.transform.right * 1.1f, valeAt);
             yield return Wait(1.0f);
-            Director.Perform(CaseAction.Talk(Speaker.Vale));
+            Director.Do(LanternAction.Talk(LanternWitness.Vale));
             yield return CloseTalk();
             yield return Wait(0.5f);
-            Director.Perform(CaseAction.Talk(Speaker.Vale));
-            Assert.AreEqual(Lines.ValeRepeat, Director.Dialogue.CurrentLine.Key);
+            Director.Do(LanternAction.Talk(LanternWitness.Vale));
+            Assert.AreEqual(LanternKeys.ValeRepeat, Director.Dialogue.CurrentLine.Key);
             yield return Wait(0.6f + 1.0f);
             Assert.AreEqual(CharacterClips.CheckWatch, layer.LastTestimonyGesture, "66: Vale checks his watch");
             Assert.IsTrue(vale.Gesturing, "66: mid-gesture");
@@ -225,21 +207,19 @@ namespace SpookyStreet.Tests.Visual
             Release();
             yield return CloseTalk();
 
-            // 67: the bench is found, so the hint leads to the side yard. Pip on the west sidewalk facing east; the radio's
-            // first press: the breeze leaves her and she glances left, toward the side yard (glance 0.55 s in: peering).
-            Director.Perform(CaseAction.Of(CaseActionKind.SitOnBench));
-            yield return Wait(0.3f);
-            Director.Bench.End();
-            Director.Captions.Clear();
-            var pipAt = new Vector3(-8.9f, 0.1f, 1.4f);
-            Stand(pipAt, pipAt + Vector3.right * 4f);
+            // 67: nobody came up the front path, so the hint leads to the side passage. Pip north of it facing west; the
+            // radio's first press: the breeze leaves her and she glances left, toward the passage (0.55 s in: peering).
+            Assert.AreEqual(LanternObjective.SidePassage, LanternHints.ObjectiveFor(Director.Lantern));
+            var passage = LanternHints.AreaFor(LanternObjective.SidePassage).Centre;
+            var pipAt = new Vector3(passage.X, 0.1f, passage.Z + 6f);
+            Stand(pipAt, pipAt + Vector3.left * 4f);
             yield return Wait(1.4f);
             var animator = game.Pip.GetComponent<PipAvatar>().Animator;
             layer.RadioButton.onClick.Invoke();
             Assert.IsTrue(layer.Guide.BreezeActive, "67: tier 1 nudges");
             if (animator != null)
             {
-                Assert.AreEqual(PipClips.GlanceLeft, layer.Guide.PipGlance, "67: she glances toward the side yard");
+                Assert.AreEqual(PipClips.GlanceLeft, layer.Guide.PipGlance, "67: she glances toward the side passage");
             }
 
             yield return Wait(0.55f);
@@ -254,67 +234,6 @@ namespace SpookyStreet.Tests.Visual
             Frame(pip.position + pip.forward * 1.3f + left * 1.1f + Vector3.up * 1.0f, pip.position + Vector3.up * 0.75f);
             yield return Shot("r_pip_hint_glance_close", Blank(), ReviewWidth, ReviewHeight);
             Release();
-        }
-
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
-
-        private static CaseAction[] CanonicalActions() => new[]
-        {
-            A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-            A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineCloth), A(CaseActionKind.EnterAttic),
-            A(CaseActionKind.ExamineSill), CaseAction.Solve(N.QuestionEntry, new[] { N.ValeDoor, N.Cloth, N.SillSnag }),
-            CaseAction.Talk(Speaker.June), A(CaseActionKind.EnterFoyer), A(CaseActionKind.LiftLatch),
-            A(CaseActionKind.ExamineGrille), CaseAction.Solve(N.QuestionSource, new[] { N.FloorHum, N.WoodenPiece }),
-            A(CaseActionKind.LinkArm), A(CaseActionKind.TurnCrank),
-            CaseAction.Solve(N.QuestionMoved, new[] { N.LooseArm, N.OwlBooth }), A(CaseActionKind.ArriveAtPorch),
-        };
-
-        [UnityTest]
-        [Timeout(300000)]
-        public IEnumerator CapturesAStreetGreetingVignette()
-        {
-            // A closed case 01 save, then Continue: the street remembers, and Bea greets Pip with her changed line.
-            var state = CaseState.Empty;
-            foreach (var action in CanonicalActions())
-            {
-                state = state.Apply(action).State;
-            }
-
-            var store = new CaseSaveStore(new DiskSaveFileSystem(), _directory);
-            store.Load();
-            Assert.IsTrue(store.Save(state, CaseAnchors.ArrivalPorch));
-            yield return Load(false);
-            GameBootstrap.Instance.Ui.ContinueButton.onClick.Invoke();
-            yield return Wait(1.5f);
-
-            var game = GameBootstrap.Instance;
-            var bea = game.Witnesses.Bea;
-            var beaAt = bea.transform.position;
-            var pipAt = beaAt + new Vector3(2.0f, 0f, -0.9f);
-            Stand(pipAt, beaAt);
-            yield return Wait(1.2f);
-            Director.Perform(CaseAction.Talk(Speaker.Bea));
-            var dialogue = Director.Dialogue;
-            Assert.AreEqual(Lines.BeaRemembers, dialogue.CurrentLine.Key, "68: the changed greeting");
-            Assert.IsTrue(dialogue.ShowsVignette, "68: with its vignette");
-            Assert.AreEqual(C01Vignettes.For(Lines.BeaRemembers).VignetteId, dialogue.Vignette.Current.Id);
-            Assert.AreEqual(C01Vignettes.BeaRemembers, dialogue.Vignette.Current.Id);
-
-            // Over Pip's shoulder toward Bea and her bike, when the eye has opened over the bike (2.45 s).
-            var pip = game.Pip.transform;
-            Frame(pip.position - pip.forward * 1.6f + pip.right * 0.9f + Vector3.up * 1.5f, beaAt + Vector3.up * 0.7f);
-            float timeout = Time.realtimeSinceStartup + 20f;
-            while (dialogue.Vignette.LocalTime < 2.45f && Time.realtimeSinceStartup < timeout)
-            {
-                yield return null;
-            }
-
-            var run = dialogue.Vignette.CanRun;
-            dialogue.Vignette.CanRun = () => false;
-            yield return Shot("68_street_greeting_bea", Director.UiCanvas);
-            dialogue.Vignette.CanRun = run;
-            Release();
-            dialogue.Skip();
         }
     }
 }

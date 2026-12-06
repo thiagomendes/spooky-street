@@ -15,10 +15,9 @@ using UnityEngine.TestTools;
 namespace SpookyStreet.Tests.Visual
 {
     /// <summary>
-    /// S002.5b frames (D26, docs/S002.5b-clues-hints.md): the silver cloth's glint on the treehouse route (58), the
-    /// tier-1 breeze and warm glow over the side yard (59), the tier-2 bats circling it (60), Bea's hazy memory with
-    /// its silver blur (61), and the tier-3 move demo at the crate on touch (34) and with a keyboard (36), which replace
-    /// the S002 Use demo frames of the same numbers.
+    /// Clue and hint frames (D26, docs/S002.5b-clues-hints.md), case 01 "The Lantern on Pip's Porch": the side gate
+    /// swinging in the breeze as Pip comes near (58), the tier-1 breeze and warm glow over the side passage (59), the
+    /// tier-2 bats circling it (60), and the tier-3 move demo at the crate on touch (34) and with a keyboard (36).
     /// </summary>
     [Category("Visual")]
     public class ClueHintCaptureTests : InputTestFixture
@@ -130,10 +129,10 @@ namespace SpookyStreet.Tests.Visual
             }
         }
 
-        private static void Do(CaseActionKind kind)
+        private static void Do(LanternAction action)
         {
             var director = GameBootstrap.Instance.Director;
-            director.Perform(CaseAction.Of(kind));
+            director.Do(action);
             if (director.Dialogue.IsOpen)
             {
                 director.Dialogue.Skip();
@@ -151,56 +150,58 @@ namespace SpookyStreet.Tests.Visual
             var game = GameBootstrap.Instance;
             var director = game.Director;
             var layer = director.Nonverbal;
-            var view = layer.Attractions;
 
-            // 50: on the shed roof, the silver cloth on the bridge-head post catches the light as a gust lifts it.
-            Do(CaseActionKind.HearKnocks);
-            var cloth = ClueAttractions.Get(ClueAttractions.Cloth);
-            var clothAt = new Vector3(cloth.At.X, cloth.At.Y, cloth.At.Z);
-            // Pip on the shed roof past the post; the view from the bridge looks back at the post, the cloth and Pip.
-            yield return Stand(new Vector3(CaseRouteLayout.RoofMinX + 1.3f, CaseRouteLayout.TreehouseY, CaseRouteLayout.BridgeZ - 0.2f),
-                clothAt, 1.2f);
-            var brain = Frame(new Vector3(-4.3f, 3.55f, 13.15f), clothAt + new Vector3(-0.35f, -0.15f, 0f));
-            Assert.IsTrue(view.IsPlaying(ClueAttractions.Cloth), "58_cloth_glint: the cloth calls from the route");
-            float timeout = Time.time + cloth.Period + 1f;
-            while (!view.GlintVisible(ClueAttractions.Cloth) && Time.time < timeout)
+            // 58: the side gate swings and creaks as Pip comes near it along the side passage.
+            Do(LanternAction.Of(LanternActionKind.LookAtLantern));
+            Do(LanternAction.Of(LanternActionKind.LookUp));
+            Do(LanternAction.Talk(LanternWitness.Vale));
+            var gate = LanternWorld.Find(LanternStage.SideGate).Position;
+            var gateAt = new Vector3(gate.X, gate.Y, gate.Z);
+            yield return Stand(gateAt + new Vector3(-0.3f, 0.1f, 2.6f), gateAt, 1.2f);
+            var brain = Frame(gateAt + new Vector3(-2.2f, 2.0f, 4.6f), gateAt + new Vector3(0f, 0.8f, 0f));
+            var props = director.Props;
+            Assert.IsTrue(props.GateBreeze, "58_gate_swing: the gate calls from the passage");
+            float timeout = Time.time + 4f;
+            while (Mathf.Abs(props.GateSwingDegrees) < LanternSet.GateSwingAmplitude * 0.6f && Time.time < timeout)
             {
                 yield return null;
             }
 
-            yield return Wait(0.1f);
-            Assert.IsTrue(view.GlintVisible(ClueAttractions.Cloth), "58_cloth_glint: the glint should be up");
-            yield return Shot("58_cloth_glint");
+            Assert.Greater(Mathf.Abs(props.GateSwingDegrees), LanternSet.GateSwingAmplitude * 0.5f, "58_gate_swing: mid-swing");
+            yield return Shot("58_gate_swing");
             Release(brain);
 
-            // 51: the bench is found, so the hint leads to the side yard. From the west sidewalk, tier 1: leaves ride a
-            // breeze toward the side yard and a warm glow rises over it; nothing picks out a thing.
-            Do(CaseActionKind.SitOnBench);
-            yield return Wait(0.3f);
-            director.Bench.End();
-            var yard = HintAreas.For(CaseObjective.FindWayIn);
+            // 59: Mr. Vale says nobody came up the front path, so the hint leads to the side passage. From the plaza side
+            // of Pip's house, tier 1: leaves ride a breeze toward it and a warm glow rises over it; nothing picks out a thing.
+            Assert.AreEqual(LanternObjective.SidePassage, LanternHints.ObjectiveFor(director.Lantern));
+            var yard = LanternHints.AreaFor(LanternObjective.SidePassage);
             var yardAt = new Vector3(yard.Centre.X, yard.Centre.Y, yard.Centre.Z);
-            yield return Stand(new Vector3(-8.9f, 0.1f, 1.4f), yardAt);
-            // A raised view behind Pip, over the hedge and clear of the street maple, so the side yard is in the frame.
-            brain = Frame(new Vector3(-8.2f, 4.8f, -2.4f), yardAt + new Vector3(0.6f, 0.4f, -0.6f));
+            yield return Stand(yardAt + new Vector3(-6f, 0.1f, 7f), yardAt);
+            // A raised view behind Pip so the passage is in the frame.
+            brain = Frame(yardAt + new Vector3(-8.5f, 4.8f, 10.5f), yardAt + new Vector3(0f, 0.4f, 0f));
             layer.RadioButton.onClick.Invoke();
             Assert.IsTrue(layer.Guide.BreezeActive, "59_hint_breeze: tier 1 should nudge");
-            Assert.AreSame(yard, layer.Guide.BreezeArea, "59_hint_breeze: toward the side yard");
+            Assert.AreEqual(yard.Id, layer.Guide.BreezeArea.Id, "59_hint_breeze: toward the side passage");
             yield return Wait(1.9f);
             Assert.Greater(layer.Guide.VisibleLeaves, 0, "59_hint_breeze: leaves should be in the air");
             Assert.IsTrue(layer.Guide.GlowVisible, "59_hint_breeze: the area should glow");
             yield return Shot("59_hint_breeze");
 
-            // 52: tier 2 from the same spot: the paper bats fly to the side yard and circle it.
+            // 60: tier 2 from the same spot: the paper bats fly to the side passage and circle it.
             layer.RadioButton.onClick.Invoke();
             director.Captions.Clear();
             Assert.IsTrue(layer.Guide.Active, "60_hint_bats: tier 2 should start the trail");
-            Assert.AreSame(yard, layer.Guide.TrailArea, "60_hint_bats: to the side yard");
+            Assert.AreEqual(yard.Id, layer.Guide.TrailArea.Id, "60_hint_bats: to the side passage");
             yield return Wait(2.6f);
             Assert.Greater(layer.Guide.CirclingBats, 0, "60_hint_bats: bats should be circling the area");
             yield return Shot("60_hint_bats");
             layer.Guide.Stop();
             Release(brain);
+
+            // Every clue found but June not met: the way up to her lookout starts at the crate.
+            Do(LanternAction.Of(LanternActionKind.LookAtGate));
+            Do(LanternAction.Of(LanternActionKind.LookAtPrints));
+            Assert.AreEqual(LanternObjective.MeetJune, LanternHints.ObjectiveFor(director.Lantern));
 
             // 34: by the crate on the skilled ascent, tier 3 on touch: the ghost hand taps the Jump disc (a move, never Use).
             var crate = CaseRouteLayout.SkilledAscent[1];
@@ -224,42 +225,6 @@ namespace SpookyStreet.Tests.Visual
             yield return Shot("36_hint_key_glyph", game.Ui.GetComponentInParent<Canvas>());
             ControlSchemeTracker.Override = null;
             layer.Demo.Stop();
-        }
-
-        [UnityTest]
-        [Timeout(240000)]
-        public IEnumerator CaptureBeasHazyMemory()
-        {
-            yield return Load();
-            var game = GameBootstrap.Instance;
-            var director = game.Director;
-            var replay = director.Nonverbal.MemoryReplay;
-
-            // Bea speaks; her sticker's eye plays the memory on demand (nothing plays on its own).
-            director.Perform(CaseAction.Talk(Speaker.Bea));
-            yield return Wait(0.4f);
-            director.Dialogue.Skip();
-            yield return Wait(0.6f);
-            Assert.IsFalse(replay.Active, "61_replay_blur: no replay on its own");
-            director.OpenNotebook();
-            yield return Wait(0.3f);
-            var notebook = director.Notebook;
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(CaseNotebook.Question(CaseNotebook.QuestionEntry)));
-            yield return Wait(0.3f);
-            var eye = notebook.TraySticker(CaseNotebook.BeaFlash).transform.Find("WatchAgain");
-            Assert.IsNotNull(eye, "61_replay_blur: Bea's sticker offers her memory");
-            eye.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
-            float timeout = Time.time + 4f;
-            while (!replay.StreakVisible && Time.time < timeout)
-            {
-                yield return null;
-            }
-
-            yield return Wait(0.15f); // mid-streak, echoes trailing
-            Assert.IsTrue(replay.Active, "61_replay_blur: the memory plays");
-            Assert.IsTrue(replay.StreakVisible, "61_replay_blur: the silver streak should be crossing");
-            Assert.IsFalse(replay.Ghost.gameObject.activeSelf, "61_replay_blur: no June");
-            yield return Shot("61_replay_blur");
         }
     }
 }
