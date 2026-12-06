@@ -204,8 +204,11 @@ namespace SpookyStreet.Core.LivingStreet
         /// <summary>The north stretch runs on the sidewalk's slabs, north of the families' line.</summary>
         public const float NorthZ = 2.7f;
 
-        /// <summary>The line's way past Mr. Fogg's path (south of the place his visitors' grown-up waits).</summary>
-        public const float FoggPassZ = 2.05f;
+        /// <summary>The north stretch runs to here before it turns south into the Green's edge.</summary>
+        public const float EastTurnStartX = 44.2f;
+
+        /// <summary>The line crosses from the north stretch to the south one here, east of the families' turn (x = 43.4).</summary>
+        public const float GreenTurnX = 45.3f;
 
         /// <summary>The turn at the heart's edge stays this far east of the heart (the case block ends at x = 22).</summary>
         public const float EdgeX = 22.9f;
@@ -218,13 +221,13 @@ namespace SpookyStreet.Core.LivingStreet
             new LanternWalkSection(LaneStart, AreaEastLane, new[] { (StartX, StartZ), (24.2f, SouthZ) }),
             new LanternWalkSection(HeartEdge, AreaHeartEdge, new[] { (EdgeX, -1.7f), (EdgeX, -0.4f), (EdgeX, 1.2f) },
                 stopAt: 2, stopSeconds: HighSeconds),
-            // In front of Mr. Fogg's path the line steps off the slabs a little, so it passes in front of a visiting
-            // family's grown-up instead of through it (the family keeps his door: the crowd is not sent on).
-            new LanternWalkSection(LaneNorth, AreaEastLane, new[]
-            {
-                (24.4f, NorthZ), (27.2f, NorthZ), (28.4f, FoggPassZ), (30.6f, FoggPassZ), (31.8f, NorthZ), (41.4f, NorthZ),
-            }),
-            new LanternWalkSection(GreenTurn, AreaGreen, new[] { (42.5f, 0.6f), (41.6f, -2.2f), (40.2f, SouthZ) }),
+            // The north stretch stays on the slabs past Mr. Fogg's and Nana Pearl's paths, 1.1 m north of the families'
+            // line: their doors are kept free while the line goes by (LanternWalkClock.DoorsCrossedSoon), so no family
+            // walks up a path across it.
+            new LanternWalkSection(LaneNorth, AreaEastLane, new[] { (24.4f, NorthZ), (EastTurnStartX, NorthZ) }),
+            // The turn at the Green runs outside the families' turn at the lane's end (CrowdRoutes.EastTurnX), east of the
+            // string-light post, so the line never crosses the families' round there.
+            new LanternWalkSection(GreenTurn, AreaGreen, new[] { (GreenTurnX, 1.6f), (GreenTurnX, -1.8f), (43.0f, SouthZ) }),
             new LanternWalkSection(LaneSouth, AreaEastLane, new[] { (33.0f, SouthZ), (28.0f, SouthZ) }),
         };
 

@@ -143,6 +143,8 @@ namespace SpookyStreet.Core.LivingStreet
         private readonly WalkerPose[] _out;
         private readonly float[] _back;
         private readonly float[] _side;
+        private readonly float[] _routineX, _routineZ;
+        private readonly StepGait.State[] _gait;
         private bool _avoid;
         private float _avoidX, _avoidZ;
         private readonly bool[] _waveArmed;
@@ -174,6 +176,9 @@ namespace SpookyStreet.Core.LivingStreet
             _out = new WalkerPose[walkers];
             _back = new float[walkers];
             _side = new float[walkers];
+            _routineX = new float[walkers];
+            _routineZ = new float[walkers];
+            _gait = new StepGait.State[walkers];
             _waveArmed = new bool[walkers];
             _waveT = new float[walkers];
             for (int i = 0; i < walkers; i++)
@@ -221,6 +226,9 @@ namespace SpookyStreet.Core.LivingStreet
 
         /// <summary>Lantern children walking this lap.</summary>
         public int ActiveChildren => _lanterns;
+
+        /// <summary>How fast the walker is stepping round Pip (smoothed; m/s).</summary>
+        public float GivingWay(int walker) => _gait[walker].Extra;
 
         /// <summary>True for Amara and the children walking this lap (the rest stay hidden).</summary>
         public bool IsActive(int walker) => walker == 0 || (walker > 0 && walker <= _lanterns);
@@ -393,13 +401,72 @@ namespace SpookyStreet.Core.LivingStreet
             return list;
         }
 
-        /// <summary>The doors whose visiting family the line would pass during a visit started now (into <paramref name="doors"/>).</summary>
+        /// <summary>A family walks from the sidewalk up to a door's gathering in about this long (decided a few metres before).</summary>
+        public const float TripSeconds = 10f;
+
+        /// <summary>
+        /// The line keeps this from a family walking up a door's path: two walkers' centres half a metre apart, plus the
+        /// family's side-by-side spread.
+        /// </summary>
+        public const float TripClearance = 0.9f;
+
+        private static Dictionary<string, List<(float X, float Z)>> _tripPaths;
+
+        /// <summary>
+        /// The way a family walks to <paramref name="door"/>: off its round where the door's trip leaves it, up to the
+        /// gathering, and back down to the round, every quarter metre (empty for a door no route visits).
+        /// </summary>
+        public static List<(float X, float Z)> TripPath(NeighbourDoor door)
+        {
+            _tripPaths ??= new Dictionary<string, List<(float X, float Z)>>();
+            if (_tripPaths.TryGetValue(door.Id, out var cached))
+            {
+                return cached;
+            }
+
+            var list = new List<(float X, float Z)>();
+            foreach (var route in CrowdRoutes.Street)
+            {
+                foreach (var trip in route.Detours)
+                {
+                    if (trip.Goal != RouteGoal.Door || trip.DoorId != door.Id || list.Count > 0)
+                    {
+                        continue;
+                    }
+
+                    var from = route.Plain[trip.At];
+                    float px = from.X, pz = from.Z;
+                    foreach (var node in trip.Nodes)
+                    {
+                        float dx = node.X - px, dz = node.Z - pz;
+                        int n = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dz * dz) / 0.25));
+                        for (int k = 0; k <= n; k++)
+                        {
+                            list.Add((px + dx * k / n, pz + dz * k / n));
+                        }
+
+                        px = node.X;
+                        pz = node.Z;
+                    }
+                }
+            }
+
+            _tripPaths[door.Id] = list;
+            return list;
+        }
+
+        /// <summary>
+        /// The doors the crowd keeps free for the line now (into <paramref name="doors"/>): those whose visiting family the
+        /// line would pass during a visit started now, and those whose path up from the sidewalk the line is about to cross
+        /// (a family walking up it now would cut through the line, as at Mr. Fogg's and Nana Pearl's, whose paths cross
+        /// the line's north stretch).
+        /// </summary>
         public void DoorsCrossedSoon(ICollection<string> doors)
         {
             doors.Clear();
             foreach (var door in LivingStreetLayout.Doors)
             {
-                if (Crosses(FamilyPlaces(door), DoorClearance, DoorVisitSeconds))
+                if (Crosses(FamilyPlaces(door), DoorClearance, DoorVisitSeconds) || Crosses(TripPath(door), TripClearance, TripSeconds))
                 {
                     doors.Add(door.Id);
                 }
@@ -712,6 +779,9 @@ namespace SpookyStreet.Core.LivingStreet
                 var old = _poses[i];
                 _route.At(_leaderS - _back[i], out float x, out float z, out float hx, out float hz);
                 StepRound(i, x, z, hx, hz, dt);
+                float routineX = x - _routineX[i], routineZ = z - _routineZ[i];
+                _routineX[i] = x;
+                _routineZ[i] = z;
                 x += hz * _side[i];
                 z -= hx * _side[i];
                 var p = new WalkerPose
@@ -730,7 +800,8 @@ namespace SpookyStreet.Core.LivingStreet
                 }
 
                 StandingClip(i, ref p);
-                _poses[i] = p;
+                // Stepping round Pip is walked and faced, never a glide (StepGait); positions are untouched.
+                _poses[i] = dt > 0f ? StepGait.Apply(p, old.X, old.Z, routineX, routineZ, ref _gait[i], dt) : p;
             }
         }
 
@@ -763,12 +834,42 @@ namespace SpookyStreet.Core.LivingStreet
                     {
                         want = _side[i] > 0f ? StepRoundMetres : -StepRoundMetres; // keep going round the side it chose
                     }
+
+                    want = RoomToStep(x, z, hx, hz, want);
                 }
             }
 
             float max = StepRoundSpeed * Math.Max(dt, 0f);
             float delta = want - _side[i];
             _side[i] += Math.Abs(delta) <= max ? delta : Math.Sign(delta) * max;
+        }
+
+        /// <summary>
+        /// A step round Pip never lands on a post, a hedge or a wall: the side it wants if there is room there, else the
+        /// other side, else as far as there is room (the Green turn passes 0.5 m from a string-light post).
+        /// </summary>
+        private static float RoomToStep(float x, float z, float hx, float hz, float want)
+        {
+            bool Clear(float side) => StreetObstacles.Clearance(x + hz * side, z - hx * side) >= StreetObstacles.WalkerClearance;
+            if (Clear(want))
+            {
+                return want;
+            }
+
+            if (Clear(-want))
+            {
+                return -want;
+            }
+
+            for (float f = 0.8f; f > 0.05f; f -= 0.2f)
+            {
+                if (Clear(want * f))
+                {
+                    return want * f;
+                }
+            }
+
+            return 0f;
         }
 
         /// <summary>The cheer, the lanterns raised, a wave: one-shots on the clock's time, staggered so nobody moves in unison.</summary>
