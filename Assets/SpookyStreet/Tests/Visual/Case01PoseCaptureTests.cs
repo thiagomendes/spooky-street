@@ -31,8 +31,9 @@ namespace SpookyStreet.Tests.Visual
         private const int Width = 1278;
         private const int Height = 590;
         private const float MaxMagenta = 0.005f;
-        private const float StageX = 1.8f;
-        private const float StageZ = -9.0f;
+        // open lawn east of the path, clear of the street lamp (2.2, -9.6) for every camera below
+        private const float StageX = 5.0f;
+        private const float StageZ = -8.0f;
         private const float Facing = 160f; // toward Pip's porch light
 
         private Canvas _blank;
@@ -221,11 +222,12 @@ namespace SpookyStreet.Tests.Visual
             // ---- Pip: Measure, her left boot planted beside the pointy prints ------------------------------------------
             var pip = Cast("Pip", root, stage, Facing);
             Transform me = pip.Root;
-            Spawn(yard, Case01Art.PointyPrints, root,
+            var prints = Spawn(yard, Case01Art.PointyPrints, root,
                 At(me, Case01PoseArt.MeasurePrintsForward, Case01PoseArt.MeasurePrintsLeft, 0.003f), Facing);
             Pose(pip, PipClips.Measure, 0.5f);
-            Look(me, new Vector3(1.0f, 1.2f, 0.75f), new Vector3(0.25f, 0.15f, 0.35f));
+            Look(me, new Vector3(1.5f, 1.5f, 0.9f), new Vector3(0.2f, 0.1f, 0.45f));
             yield return Shot("139_case01_pose_measure");
+            Object.Destroy(prints);
 
             // ---- Pip: FoldLantern at the lantern table -------------------------------------------------------------------
             var stageProps = new GameObject("FoldProps").transform;

@@ -28,7 +28,7 @@ character's own axes (X her left, -Y forward, Z up, metres from the root on the 
 import math
 
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 import gesture_fit as gf
 import junekit_anims as jk
@@ -114,6 +114,37 @@ def arm_keys(S, wrist=True, twist=True):
     return keys
 
 
+# Warm starts: key_clips evaluates a clip frame by frame, in order. A hand fit seeded from the previous frame's answer
+# stays on the same arm (no flip to another solution between two frames when a seed or a target changes).
+CTX = {"clip": None, "f": None}
+WARM = {}
+
+
+def at_frame(clip, f):
+    """The clip and frame the next hand fits belong to (None: fit cold)."""
+    CTX.update(clip=clip, f=f)
+
+
+def warm_seed(q, tag, keys):
+    w = WARM.get((CTX["clip"], tag))
+    if CTX["clip"] is not None and w is not None and 0.0 < CTX["f"] - w[0] <= 1.01:
+        q.update({k: w[1][k] for k in keys if k in w[1]})
+    return q
+
+
+def warm_store(q, tag, keys):
+    if CTX["clip"] is not None:
+        WARM[(CTX["clip"], tag)] = (CTX["f"], {k: q[k] for k in keys if k in q})
+
+
+def blend_dir(dirs, f):
+    """A direction that turns smoothly through [(frame, Vector)] (each turn eases over the frames between)."""
+    v = Vector(dirs[0][1])
+    for (f0, _a), (f1, b) in zip(dirs, dirs[1:]):
+        v = v.lerp(Vector(b), ramp(f, f0, f1))
+    return v.normalized()
+
+
 # --- Pip ---------------------------------------------------------------------------------------------------
 
 def pfk(p, rig=None):
@@ -144,8 +175,9 @@ def pip_hand(p, S, target, along=None, back=None, elbow=None, k=1.0):
     """Fit Pip's hand S (knuckles on target, optional orientation) and blend it in by k."""
     if k <= 0:
         return p
-    q = seed_arm(dict(p), S)
+    q = warm_seed(seed_arm(dict(p), S), S, arm_keys(S, twist=False))
     gf.fit_hand(pfk, PIP_RIG, q, S, target, along, back, keys=arm_keys(S, twist=False), elbow=elbow, limits=arm_limits(S))
+    warm_store(q, S, arm_keys(S, twist=False))
     return mix(p, q, arm_keys(S, twist=False), k)
 
 
@@ -204,6 +236,7 @@ def pip_measure(u):
     if u <= 0.0 or u >= 1.0:
         return pa.idle(0.0)
     f = u * MEASURE_FRAMES
+    at_frame(None, None)
     p = keyed_still(_keys("measure", _measure_keys, PIP_RIG), u)
     rest = pip_rest()
     ank_l, ank_r = ppoint(rest, "Foot_L"), ppoint(rest, "Foot_R")
@@ -277,6 +310,7 @@ def _fold_keys():
     cape(bounce, [7, 10, 13], flare=[3, 4, 6], sway=-2)
     lay = dict(base)
     lay.update(chest_yaw=12, head_yaw=20, head_pitch=22, hip_pitch=8)
+    cape(lay, [13, 15, 17], flare=[3, 6, 8])  # plumb, as at the grab: her right hand comes up past it
     grab = dict(base)
     grab.update(chest_yaw=-8, spine_yaw=-4, armL_out=7, head_yaw=-12, head_pitch=18, hip_pitch=7)
     cape(grab, [13, 15, 17], flare=[3, 6, 8])
@@ -298,6 +332,32 @@ def _path(f, pts):
     return Vector(pts[-1][1])
 
 
+def pail_reach(p, f, grip, k):
+    """Her right arm carries the pail's grip (the `Pail` bone) to `grip`, blended in by k: a limited hand fit on the
+    knuckles, offset by the grip. Carrying it to the table (to FOLD_PAIL_DOWN) each frame is warm-started from the
+    frame before, so the arm never flips between two frames; the arm that set it down is kept, and fetching it back
+    every frame starts from that arm (warm-starting the fetch from the hanging arm walked it out to its limits,
+    sideways, and missed the grip)."""
+    if k <= 0:
+        return p
+    keys = arm_keys("R", twist=False)
+    at_frame("FoldLantern", f)
+    q = seed_arm(dict(p), "R")
+    table = WARM.get(("FoldLantern", "R:pail@table"))
+    if f > FOLD_PAIL_DOWN + 1 and table is not None:
+        q.update(table[1])
+    else:
+        q = warm_seed(q, "R:pail", keys)
+    for _ in range(3):
+        off = ppoint(q, "Fingers_R") - ppoint(q, "Pail")
+        gf.fit_hand(pfk, PIP_RIG, q, "R", Vector(grip) + off, keys=keys, limits=arm_limits("R"))
+    warm_store(q, "R:pail", keys)
+    if abs(f - FOLD_PAIL_DOWN) < 1e-3:
+        warm_store(q, "R:pail@table", keys)
+    at_frame(None, None)
+    return mix(p, q, keys, k)
+
+
 def pip_fold(u):
     """FoldLantern (FOLD_FRAMES), at the lantern table: pail on the table (FOLD_PAIL_DOWN), the fold, the crease, a
     corner, the wings pinched open, the bat lantern up beside her (FOLD_SHOW), laid on the table (FOLD_SET_DOWN), the
@@ -309,6 +369,7 @@ def pip_fold(u):
         p["_pail_on"] = 0.0
         return p
     f = u * FOLD_FRAMES
+    at_frame(None, None)
     p = keyed_still(_keys("fold", _fold_keys, PIP_RIG), u)
     rest = pip_rest()
     for S in "LR":
@@ -321,27 +382,23 @@ def pip_fold(u):
     over = FOLD_PAIL + Vector((0.0, 0.03, 0.07))
     near = Vector((-0.24, -0.17, FOLD_PAIL.z + 0.07))
     carry = [(0, grip0), (9, near), (14, over), (FOLD_PAIL_DOWN, FOLD_PAIL)]
-    fetch = [(100, near + Vector((0.02, 0.04, 0.0))), (104, near), (108, over), (FOLD_PAIL_UP, FOLD_PAIL), (116, over),
+    fetch = [(99, grip0), (105, near), (108, over), (FOLD_PAIL_UP, FOLD_PAIL), (116, over),
              (120, near), (127, grip0)]
     corner = P + Vector((-0.1, 0.07, c + 0.01))
     if f <= FOLD_PAIL_DOWN or f >= 100:  # the right hand carries the pail (it hangs still from the grip meanwhile)
         if f <= FOLD_PAIL_DOWN:
-            target, k = _path(f, carry), ramp(f, 0, 3)
+            target, k = _path(f, carry), ramp(f, 0, 6)
         else:
-            target, k = _path(f, fetch), ramp(f, 99, 103) * (1 - ramp(f, 126, 130))
-        q = dict(p)
-        pa.reach_point(q, "R", target, bone="Pail")
-        mix(p, q, ("armR_fwd", "armR_out", "armR_twist", "elbowR"), k)
+            target, k = _path(f, fetch), ramp(f, 99, 104) * (1 - ramp(f, 125, 131))  # up close to her, then over
+        pail_reach(p, f, target, k)
         hold = ramp(f, 0, 4) if f <= FOLD_PAIL_DOWN else ramp(f, 100, 104) * (1 - ramp(f, 124, 130))
         p["pail_x"] *= 1 - hold
         p["pail_y"] *= 1 - hold
     elif f < 99:  # off the handle, up and over to the paper's near corner; holds it down; lets go for the show
         lift = FOLD_PAIL + Vector((0.04, 0.06, 0.06))
         right = [(FOLD_PAIL_DOWN, FOLD_PAIL), (21, lift), (25, corner), (74, corner),
-                 (80, P + Vector((-0.035, 0.0, c + 0.01))), (FOLD_SHOW, P + Vector((-0.04, 0.12, 0.2))), (93, Vector((-0.2, -0.12, 0.72)))]
-        q = dict(p)
-        pa.reach_point(q, "R", FOLD_PAIL, bone="Pail")
-        mix(p, q, ("armR_fwd", "armR_out", "armR_twist", "elbowR"), 1 - ramp(f, 19, 23))
+                 (80, P + Vector((-0.035, 0.0, c + 0.01))), (FOLD_SHOW, P + Vector((-0.04, 0.12, 0.2))), (95, Vector((-0.2, -0.12, 0.72)))]
+        pail_reach(p, f, FOLD_PAIL, 1 - ramp(f, 19, 23))
         pip_hand(p, "R", _path(f, right), along=flat_r, back=back_r, k=ramp(f, 18, 22) * (1 - ramp(f, 91, 98)))
         p["fingersR"] = 6 if f < 76 else 6 + 30 * ramp(f, 76, 80)
     # left hand: lifts the far edge over, creases it, folds a corner, pinches the wings, then the lantern
@@ -352,15 +409,17 @@ def pip_fold(u):
             (72, P + Vector((0.035, 0.0, c + 0.01))), (78, P + Vector((0.035, 0.0, c + 0.01))),
             (80, P + Vector((0.08, 0.0, c + 0.03))), (FOLD_SHOW, FOLD_HELD), (99, FOLD_HELD),
             (FOLD_SET_DOWN, FOLD_LAY), (110, FOLD_LAY + Vector((0, 0.06, 0.1))), (115, Vector((0.3, -0.16, 0.74))), (119, Vector((0.3, -0.08, 0.6))), (124, ppoint(rest, "Fingers_L"))]
-    kl = ramp(f, 18, 21) * (1 - ramp(f, 116, 124))
+    kl = ramp(f, 17, 23) * (1 - ramp(f, 116, 124))
     at = _path(f, left)
+    along_l = blend_dir([(79, Vector((-0.15, -0.92, -0.3))), (85, Vector((0.25, -0.35, 0.9))),
+                         (96, Vector((0.25, -0.35, 0.9))), (104, Vector((0.1, -0.85, -0.5)))], f)
+    back_l = blend_dir([(79, Vector((0.0, -0.3, 0.95))), (85, Vector((0.9, 0.2, -0.1))),
+                        (96, Vector((0.9, 0.2, -0.1))), (104, Vector((0.3, -0.45, 0.84)))], f)
+    pip_hand(p, "L", at, along=along_l, back=back_l, k=kl)
     if f < 82:
-        pip_hand(p, "L", at, along=Vector((-0.15, -0.92, -0.3)), back=Vector((0.0, -0.3, 0.95)), k=kl)
         p["fingersL"] = 8 + 26 * bell(f, 30, 3) + 26 * bell(f, 56, 3) + 30 * ramp(f, 68, 72)
     else:
-        pip_hand(p, "L", at, along=Vector((0.25, -0.35, 0.9)) if f < 101 else Vector((0.1, -0.85, -0.5)),
-                 back=Vector((0.9, 0.2, -0.1)) if f < 101 else Vector((0.3, -0.45, 0.84)), k=kl)
-        p["fingersL"] = 44 * (1 - ramp(f, FOLD_SET_DOWN, 108))
+        p["fingersL"] = rest["fingersL"] + (44 - rest["fingersL"]) * (1 - ramp(f, FOLD_SET_DOWN, 108))
     if 72 < f < 82:  # the wings pinched open: both hands part a little
         w = bell(f, 77, 2.5)
         p["armL_out"] += 4 * w
@@ -404,8 +463,9 @@ def jleg(p, S, ankle):
 def jhand(p, S, target, along=None, back=None, elbow=None, k=1.0, keys=None):
     if k <= 0:
         return p
-    q = seed_arm(dict(p), S)
+    q = warm_seed(seed_arm(dict(p), S), S, keys or arm_keys(S))
     gf.fit_hand(jk.fk, jk.RIG, q, S, target, along, back, keys=keys, elbow=elbow, limits=arm_limits(S), steps=60)
+    warm_store(q, S, keys or arm_keys(S))
     return mix(p, q, keys or arm_keys(S), k)
 
 
@@ -430,6 +490,7 @@ def june_shy_hello(u):
     if u <= 0.0 or u >= 1.0:
         return jk.june_idle(0.0)
     f = u * HELLO_FRAMES
+    at_frame("ShyHello", f)
     rest = june_rest()
     up = ramp(f, 0, 14) * (1 - ramp(f, 56, 70))
     peek = ramp(f, 26, 33) * (1 - ramp(f, 46, 53))
@@ -457,7 +518,7 @@ def june_shy_hello(u):
         jleg(p, S, ankle)
     p["ground"] = 0.0
     # both hands out of the cape (forward first, clear of her thighs), folded in front of her tummy
-    k = ramp(f, 0, 4) * (1 - ramp(f, 66, 70))
+    k = ramp(f, 0, 10) * (1 - ramp(f, 60, 70))
     door = ramp(f, 0, 10) * (1 - ramp(f, 60, 70))
     _door(p, "L", door, 28)
     _door(p, "R", door, 30)
@@ -472,14 +533,14 @@ def june_shy_hello(u):
              (64, rest_r + out), (70, rest_r)]
     jhand(p, "L", _path(f, left), along=Vector((-0.6, -0.78, -0.15)), back=Vector((0.25, -0.35, 0.9)),
           elbow=Vector((0.2, -0.02, 0.86)), k=k)
-    p["fingersL"] = 22 + 8 * math.sin(TAU * f / 14.0) * up
-    w = ramp(f, 22, 28) * (1 - ramp(f, 48, 54))
+    p["fingersL"] = rest["fingersL"] + (22 + 8 * math.sin(TAU * f / 14.0) * up - rest["fingersL"]) * k
+    w = ramp(f, 19, 28) * (1 - ramp(f, 48, 57))
     along_r = Vector((0.6, -0.78, -0.15)).lerp(Vector((0.1, -0.15, 0.98)), w).normalized()
     back_r = Vector((-0.25, -0.35, 0.9)).lerp(Vector((-0.1, 0.98, 0.1)), w).normalized()
     jhand(p, "R", _path(f, right), along=along_r, back=back_r, elbow=Vector((-0.2, -0.04, 0.86)), k=k)
     wig = math.sin(TAU * (f - 28) / 9.0) * ramp(f, 27, 30) * (1 - ramp(f, 45, 48))
     p["handR_side"] += 14 * wig
-    p["fingersR"] = 22 * (1 - w) + 6 * abs(wig)
+    p["fingersR"] = rest["fingersR"] + (22 * (1 - w) + 6 * abs(wig) - rest["fingersR"]) * k
     return p
 
 
@@ -561,6 +622,7 @@ def june_star_paper(u):
     toward her face and looks at it, head tilted (66-94), lays it back on her knees (94-108). Frame 0 is the rest of
     StarPaperLookUp."""
     f = (u % 1.0) * PAPER_FRAMES
+    at_frame(None, None)  # a loop: every frame is fitted cold, so its seam closes
     a = TAU * (u % 1.0)
     p = _sit_base(a)
     lift = ramp(f, 62, 74) * (1 - ramp(f, 94, 108))
@@ -619,6 +681,7 @@ def june_hang_lantern(u):
     if u <= 0.0 or u >= 1.0:
         return jk.june_idle(0.0)
     f = u * HANG_FRAMES
+    at_frame("HangLantern", f)
     rest = june_rest()
     hold = dict(rest)
     hold.update(spine_pitch=3, chest_pitch=3, neck_pitch=2, head_pitch=14, head_roll=6, head_yaw=0,
@@ -661,17 +724,15 @@ def june_hang_lantern(u):
             (48, chest + Vector((0.0, -0.25, -0.08))), (66, chin + Vector((0.03, 0, 0))), (88, chin + Vector((0.03, 0, 0))),
             (98, jpoint(rest, "Fingers_L") + out), (104, jpoint(rest, "Fingers_L"))]
     kh = ramp(f, 1, 13) * (1 - ramp(f, 90, 104))
-    if f < 60:
-        jhand(p, "R", _path(f, right), along=Vector((0.1, -0.35, 0.93)), back=Vector((-0.9, -0.3, 0.1)), k=kh)
-    else:
-        jhand(p, "R", _path(f, right), along=Vector((0.6, -0.4, 0.7)), back=Vector((-0.6, -0.7, 0.1)), k=kh)
-    if f < 46:
-        jhand(p, "L", _path(f, left), along=Vector((-0.4, -0.85, 0.3)), back=Vector((0.0, 0.3, -0.95)), k=kh)
-    else:
-        jhand(p, "L", _path(f, left), along=Vector((-0.6, -0.4, 0.7)), back=Vector((0.6, -0.7, 0.1)), k=kh)
+    jhand(p, "R", _path(f, right), along=blend_dir([(56, Vector((0.1, -0.35, 0.93))), (64, Vector((0.6, -0.4, 0.7)))], f),
+          back=blend_dir([(56, Vector((-0.9, -0.3, 0.1))), (64, Vector((-0.6, -0.7, 0.1)))], f), k=kh)
+    jhand(p, "L", _path(f, left), along=blend_dir([(42, Vector((-0.4, -0.85, 0.3))), (50, Vector((-0.6, -0.4, 0.7)))], f),
+          back=blend_dir([(42, Vector((0.0, 0.3, -0.95))), (50, Vector((0.6, -0.7, 0.1)))], f), k=kh)
     clasp = ramp(f, 60, 66) * (1 - ramp(f, 88, 96))
-    p["fingersR"] = 30 * ramp(f, 8, 13) * (1 - ramp(f, HANG_RELEASE, 58)) + 40 * clasp
-    p["fingersL"] = 20 * (1 - clasp) + 45 * clasp
+    fr = 30 * ramp(f, 8, 13) * (1 - ramp(f, HANG_RELEASE, 58)) + 40 * clasp
+    fl = 20 * (1 - clasp) + 45 * clasp
+    p["fingersR"] = rest["fingersR"] + (fr - rest["fingersR"]) * kh  # from and back to her rest hands
+    p["fingersL"] = rest["fingersL"] + (fl - rest["fingersL"]) * kh
     return p
 
 
@@ -755,6 +816,7 @@ def kit_pin_badge(u):
     if u <= 0.0 or u >= 1.0:
         return jk.kit_idle(0.0)
     f = u * PIN_FRAMES
+    at_frame("PinBadge", f)
     rest = kit_rest()
     p = keyed_still(_keys("pin", _kit_keys, jk.RIG), u)
     _kit_legs(p, f, rest)
@@ -764,7 +826,6 @@ def kit_pin_badge(u):
     # the lantern: up and out to her right while she is down
     kl = ramp(f, 12, 30) * (1 - ramp(f, 112, 134))
     chest = jpoint(p, "Chest")
-    A = jk.fk(p, jk.RIG)[2]
     lamp = jpoint(p, "UpperArm_R") + Vector((-0.4, -0.12, -0.02))
     jhand(p, "R", lamp, along=Vector((-0.7, -0.3, -0.3)), back=Vector((-0.2, 0.2, 0.95)), k=kl)
     p["lantern_y"] += 6 * math.sin(TAU * (f - 24) / 40.0) * kl * 0.5
@@ -782,16 +843,14 @@ def kit_pin_badge(u):
             (126, chest + Vector((0.1, -0.22, -0.2))), (140, jpoint(rest, "Fingers_L"))]
     target = _path(f, path) + Vector((0.0, 0.012, 0.0)) * pats * (1 if 80 < f < 98 else 0)
     k = ramp(f, 1, 12) * (1 - ramp(f, 126, 142))
-    if f < 62:
-        jhand(p, "L", target, along=Vector((0.1, -0.3, 0.95)), back=Vector((0.3, 0.9, 0.1)), k=k,
-              elbow=sh + Vector((0.25, 0.0, -0.15)))
-    elif f < 100:
-        jhand(p, "L", target, along=fingers, back=Vector((0.2, -0.6, -0.75)) * -1, k=k,
-              elbow=sh + Vector((0.15, 0.0, -0.25)))
-    else:
-        jhand(p, "L", target, along=Vector((0.6, -0.3, 0.75)), back=Vector((0.6, 0.5, -0.3)), k=k)
-    p["fingersL"] = 30 if 60 < f < 100 else 15
-    p["thumbL"] = -10
+    along = blend_dir([(58, Vector((0.1, -0.3, 0.95))), (66, fingers), (96, fingers), (104, Vector((0.6, -0.3, 0.75)))], f)
+    back = blend_dir([(58, Vector((0.3, 0.9, 0.1))), (66, Vector((-0.2, 0.6, 0.75))), (96, Vector((-0.2, 0.6, 0.75))),
+                      (104, Vector((0.6, 0.5, -0.3)))], f)
+    elbow = (sh + Vector((0.25, 0.0, -0.15))).lerp(sh + Vector((0.15, 0.0, -0.25)), ramp(f, 58, 66))
+    jhand(p, "L", target, along=along, back=back, k=k, elbow=elbow)
+    grip = 15 + 15 * ramp(f, 57, 63) * (1 - ramp(f, 97, 103))
+    p["fingersL"] = rest["fingersL"] + (grip - rest["fingersL"]) * k  # from and back to her rest hand
+    p["thumbL"] = rest.get("thumbL", 0.0) + (-10 - rest.get("thumbL", 0.0)) * k
     return p
 
 

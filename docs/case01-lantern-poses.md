@@ -16,8 +16,9 @@ papel num gancho alto (na ponta dos pés), junta as mãos e dá um pulinho de al
 mostra o distintivo bem alto, prende nas costas da capa, dá dois tapinhas, abre os braços e se levanta.
 
 **Pontos fracos:** sentada, a ponta da capa da June se espalha pelo chão e afunda um pouco nele (como já acontece no
-clipe sentado que ela já tinha); ao baixar as mãos no fim de alguns clipes, a mão encosta de leve na capa dela por um
-ou dois quadros, como nos clipes antigos; a lanterna de morcego fica grande perto das crianças.
+clipe sentado que ela já tinha); quando a June levanta a mão para pendurar a lanterna, a mão roça a capa por dois
+quadros, como no descanso dela; na mesa, os braços da Pip mudam de posição depressa em alguns momentos (ao pegar o
+papel e ao mostrar o morcego), rápido mas sem saltos; a lanterna de morcego fica grande perto das crianças.
 
 ## 1. Clips, sheets and checks
 
@@ -31,10 +32,10 @@ last frame beside the rest frame: `docs/evidence/case01-lantern-poses/<Character
 |---|---|---|---|---|---|---|
 | `Measure` (Pip) | 96 | no | Idle 0 | left boot set beside the print (still 26..68), lean, look boot/print/boot, back home | none | -4 mm (sole, flattening) |
 | `FoldLantern` (Pip) | 132 | no | Idle 0 | pail stood on the table 18..112, accordion fold, bat lantern shown 88..104, laid down, pail back | none | -1 mm |
-| `ShyHello` (June) | 72 | no | Idle 0 | hands folded, small low wave 28..48, toe scuff | only as the hands leave or reach Idle (frames 0..1, 69..72; at most 118 pairs) | -5 mm (toe) |
+| `ShyHello` (June) | 72 | no | Idle 0 | hands folded, small low wave 28..48, toe scuff | only her resting hands on her cape, as at Idle (at most 50 L / 27 R pairs, the Idle frame's own count) | -5 mm (toe) |
 | `StarPaper` (June) | 120 | yes | its own 0 | seated, paper in both hands on her knees, looked over, lifted to her face 62..108 | none | cape tip -11 cm (see §3) |
 | `StarPaperLookUp` (June) | 75 | no | StarPaper 0 | seated, looks up from the paper and back | none | cape tip -11 cm |
-| `HangLantern` (June) | 108 | no | Idle 0 | lantern shown 14, ring on the hook 54 (0.0 mm off), clasp, bounce | only as the hands leave or reach Idle (frames 0..6, 104..108; at most 122 pairs) | -5 mm |
+| `HangLantern` (June) | 108 | no | Idle 0 | lantern shown 14, ring on the hook 54 (0.0 mm off), clasp, bounce | right hand at most the Idle count (27); left hand 64 and 55 pairs at frames 2..3 as it lifts off the cape (Idle: 50), then none until it settles back 105..108 | -5 mm |
 | `PinBadge` (Kit) | 150 | no | Idle 0 | kneels behind Pip 42..102, badge shown high 50, pressed 76, pats 84 and 92, arms open, rises | none; never into Pip | -9 mm (skirt hem, toes) |
 
 The check (`tools/blender/export/case01_pose_review.py`, every frame, `case01_pose_check.json` beside the sheets):
@@ -43,7 +44,9 @@ character; the pail against the table; Kit's fingertips against the badge spot (
 and the cape); the lantern ring against the hook; start and end against the rest frame. Baseline, the same check on
 the clips June already had: Idle frame 0 itself has 50 left-hand and 27 right-hand contact pairs (her hands rest on
 her cape), Idle peaks at about 275 and Wave at about 446; the seated `KneeTap` puts her cape 8.4 cm under the floor.
-Kit's shipped clips, Pip's Idle and HandTreat measure 0. The new clips are at or under that baseline.
+Kit's shipped clips, Pip's Idle and HandTreat measure 0. The new clips are at or under the rest-frame count, except
+two frames of `HangLantern` (64 and 55 left-hand pairs against 50) while her hand lifts off the cape; well under
+Idle's own 275 and Wave's 446.
 
 Regress sheets (`<Character>_existing_case01.jpg`): key frames of the clips each character already had, rendered from
 the merged file: unchanged. `pip_fbx_diff.py` of the committed file against the merged one shows every shipped take's
@@ -84,6 +87,17 @@ Unity: Pip's clips are in `PipClips.All` (the mixer builds an input for each); J
   past 200 degrees. `case01_takes.py` logs each clip's joint ranges after export (all in range).
 - **June's cape** follows her upper arms (`cape_arm`); it is reduced while her hands are up (wave, hang) so the side
   panels do not open as wings, and the wave is made with the elbow low at her side (shy, not a greeting at a distance).
+- **Hands come home without a pop.** Every key the pose sets on top of the rest (finger curl, thumb) fades back to
+  the rest value before the last frame, so the clip ends on its rest frame without a jump and the resting hands are
+  never pressed deeper into the cape than at rest.
+- **No arm flips between frames.** Each hand fit in `ShyHello`, `HangLantern`, `PinBadge` and Pip's pail is
+  warm-started from the frame before (the clip is keyed in frame order), and hand orientations turn through blended
+  directions (`blend_dir`) instead of switching. Pip fetching her pail back (100..112) starts every frame from the
+  arm that set it down at frame 18 (a fit warm-started from the hanging arm walked out to the joint limits, sideways,
+  and missed the grip by 15 cm), and the cape hangs plumb at the lay key so her hand rises clear of it. Largest
+  per-frame bone turn left: Pip's arms 30..56 degrees in short bursts of `FoldLantern` (taking the paper, showing
+  the bat) and her right fingers 64 at frame 103 (the quick lift to the pail), continuous, no flips; Kit's left thumb
+  57 at frame 28; June's left forearm 33 at 92 of `HangLantern`.
 - **Kit's skirt and toes** follow the kneel (hips drop drives the skirt's scale; toes bend up on the floor).
 
 ## 4. How it was made and proved
