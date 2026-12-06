@@ -393,13 +393,72 @@ namespace SpookyStreet.Core.LivingStreet
             return list;
         }
 
-        /// <summary>The doors whose visiting family the line would pass during a visit started now (into <paramref name="doors"/>).</summary>
+        /// <summary>A family walks from the sidewalk up to a door's gathering in about this long (decided a few metres before).</summary>
+        public const float TripSeconds = 10f;
+
+        /// <summary>
+        /// The line keeps this from a family walking up a door's path: two walkers' centres half a metre apart, plus the
+        /// family's side-by-side spread.
+        /// </summary>
+        public const float TripClearance = 0.9f;
+
+        private static Dictionary<string, List<(float X, float Z)>> _tripPaths;
+
+        /// <summary>
+        /// The way a family walks to <paramref name="door"/>: off its round where the door's trip leaves it, up to the
+        /// gathering, and back down to the round, every quarter metre (empty for a door no route visits).
+        /// </summary>
+        public static List<(float X, float Z)> TripPath(NeighbourDoor door)
+        {
+            _tripPaths ??= new Dictionary<string, List<(float X, float Z)>>();
+            if (_tripPaths.TryGetValue(door.Id, out var cached))
+            {
+                return cached;
+            }
+
+            var list = new List<(float X, float Z)>();
+            foreach (var route in CrowdRoutes.Street)
+            {
+                foreach (var trip in route.Detours)
+                {
+                    if (trip.Goal != RouteGoal.Door || trip.DoorId != door.Id || list.Count > 0)
+                    {
+                        continue;
+                    }
+
+                    var from = route.Plain[trip.At];
+                    float px = from.X, pz = from.Z;
+                    foreach (var node in trip.Nodes)
+                    {
+                        float dx = node.X - px, dz = node.Z - pz;
+                        int n = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(dx * dx + dz * dz) / 0.25));
+                        for (int k = 0; k <= n; k++)
+                        {
+                            list.Add((px + dx * k / n, pz + dz * k / n));
+                        }
+
+                        px = node.X;
+                        pz = node.Z;
+                    }
+                }
+            }
+
+            _tripPaths[door.Id] = list;
+            return list;
+        }
+
+        /// <summary>
+        /// The doors the crowd keeps free for the line now (into <paramref name="doors"/>): those whose visiting family the
+        /// line would pass during a visit started now, and those whose path up from the sidewalk the line is about to cross
+        /// (a family walking up it now would cut through the line, as at Mr. Fogg's and Nana Pearl's, whose paths cross
+        /// the line's north stretch).
+        /// </summary>
         public void DoorsCrossedSoon(ICollection<string> doors)
         {
             doors.Clear();
             foreach (var door in LivingStreetLayout.Doors)
             {
-                if (Crosses(FamilyPlaces(door), DoorClearance, DoorVisitSeconds))
+                if (Crosses(FamilyPlaces(door), DoorClearance, DoorVisitSeconds) || Crosses(TripPath(door), TripClearance, TripSeconds))
                 {
                     doors.Add(door.Id);
                 }

@@ -824,6 +824,87 @@ namespace SpookyStreet.Tests.Core
             }
         }
 
+        [Test]
+        public void NoCrowdStopAndNoFamilyRoundStandsOnTheLinesWay()
+        {
+            var line = LanternWalkLayout.Route.Samples(0.1f);
+            float ToLine(float x, float z) => line.Min(p => (float)Math.Sqrt((p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z)));
+
+            // A stop to admire something lasts seconds: whoever stands there must not be where the line walks.
+            float closestLook = float.MaxValue;
+            foreach (var route in CrowdRoutes.Street)
+            {
+                foreach (var node in route.Plain.Where(n => n.Kind == RouteNodeKind.Look))
+                {
+                    float d = ToLine(node.X, node.Z);
+                    closestLook = Math.Min(closestLook, d);
+                    Assert.GreaterOrEqual(d, 1.3f, $"{route.Id}'s stop at {node} stands on the line's way");
+                }
+            }
+
+            // The families' round along the sidewalks and round the lane's end stays outside the line's loop: only the
+            // door paths cross it (kept free while the line passes) and the gap at the heart's edge.
+            float closestRound = float.MaxValue;
+            foreach (var route in CrowdRoutes.All.Where(r => r.Detours.Count > 0))
+            {
+                var nodes = route.Plain;
+                for (int i = 0; i < nodes.Length - 1; i++)
+                {
+                    for (float t = 0f; t <= 1f; t += 0.02f)
+                    {
+                        float x = nodes[i].X + (nodes[i + 1].X - nodes[i].X) * t;
+                        float z = nodes[i].Z + (nodes[i + 1].Z - nodes[i].Z) * t;
+                        if (x < 26f)
+                        {
+                            continue;
+                        }
+
+                        float d = ToLine(x, z);
+                        closestRound = Math.Min(closestRound, d);
+                        Assert.GreaterOrEqual(d, 1.0f, $"{route.Id}'s round at ({x:F2}, {z:F2}) is on the line's way");
+                    }
+                }
+            }
+
+            TestContext.WriteLine($"closest a stop comes to the line {closestLook:F2} m, the families' round {closestRound:F2} m");
+        }
+
+        [Test]
+        public void ADoorIsKeptWhileTheLineCrossesItsPath()
+        {
+            // Mr. Fogg's path crosses the north stretch: a family must not walk up it while the line goes by.
+            var fogg = LivingStreetLayout.Door(LivingStreetLayout.Fogg);
+            var path = LanternWalkClock.TripPath(fogg);
+            Assert.Greater(path.Count, 10, "the trip from the sidewalk up to the gathering and back");
+            var line = LanternWalkLayout.Route.Samples(0.1f);
+            Assert.IsTrue(path.Any(p => line.Any(q => Math.Abs(q.X - p.X) < 0.1f && Math.Abs(q.Z - p.Z) < 0.1f)), "it crosses the line");
+            var walk = new LanternWalkClock();
+            walk.SetLanterns(LanternWalkLayout.ChildRecipes.Count);
+            var doors = new HashSet<string>();
+            bool keptWhileNear = true;
+            int nearFrames = 0;
+            for (int frame = 0; frame < 60 * 240; frame += 6)
+            {
+                walk.Advance(0.1f, Away);
+                walk.DoorsCrossedSoon(doors);
+                bool near = false;
+                for (int w = 0; w < walk.WalkerCount; w++)
+                {
+                    var p = walk.Poses[w];
+                    near |= walk.IsActive(w) && path.Any(q => Math.Abs(q.X - p.X) < 0.6f && Math.Abs(q.Z - p.Z) < 0.6f);
+                }
+
+                if (near)
+                {
+                    nearFrames++;
+                    keptWhileNear &= doors.Contains(fogg.Id);
+                }
+            }
+
+            Assert.Greater(nearFrames, 0, "the line passes the path in four minutes");
+            Assert.IsTrue(keptWhileNear, "the door is kept whenever the line is on its path");
+        }
+
         private static float Dist(WalkerPose a, WalkerPose b) => (float)Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
 
         private static float Dist(WalkerPose a, float x, float z) => (float)Math.Sqrt((a.X - x) * (a.X - x) + (a.Z - z) * (a.Z - z));

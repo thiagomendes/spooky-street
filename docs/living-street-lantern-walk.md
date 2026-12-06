@@ -55,12 +55,23 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 - **With the crowd:** the walk is known ahead, so the crowd keeps a door free for it. When the line will pass a door's
   visiting places (the family's gathering, the children's arc, the grown-up, the hand-over) within the next 55 s, a
   family coming to that door walks on to the next one, and a family waiting its turn gives up its place
-  (`CrowdInputs.WalkCrosses`, `LanternWalkClock.DoorsCrossedSoon`). In front of Mr. Fogg's path the line steps a
-  little off the slabs (z = 2.05) so it passes in front of his visitors' grown-up and his door is never kept. In 12
-  simulated minutes the line never came within 0.70 m of a family standing at its door; walkers brush past each other
-  where paths cross in 3.3 % of frames (the turn at the Green and the trips across the sidewalk). Only the Abbotts'
-  door is kept for the line, a little over half of each two minutes; visits in those 12 minutes: Mr. Fogg 16, Nana
-  Pearl 15, the Abbotts 10.
+  (`CrowdInputs.WalkCrosses`, `LanternWalkClock.DoorsCrossedSoon`). A door is also kept while the line is about to
+  cross its path up from the sidewalk (the next 10 s, `TripPath`), so no family walks up Mr. Fogg's or Nana Pearl's
+  path through the line.
+- **Crossings (fix of 2026-12-06, `fix/crowd-crossing-and-steps`):** when crowd kit v2, the Lantern Walk and the
+  Green met on `main`, walkers brushed within 0.5 m in 5.09 % of frames (limit 4 %). Causes, measured over 12 to 72
+  simulated minutes: the strollers stopped for 4 s to admire the lantern table at (40.4, -3.2), right on the line's
+  Green turn (the Green's longer stroll moved their timing onto the line's); families walked the north line 0.45 m from
+  the line's step-off in front of Mr. Fogg's path; the families' turn at the lane's end crossed the line's turn twice;
+  and families walked up Mr. Fogg's and Nana Pearl's paths across the line. Fixes: the strollers admire the table from
+  its lane side (40.0, -4.4), 1.4 m south of the line; the north stretch stays on the slabs (z = 2.7, Mr. Fogg's door
+  is now kept while the line passes, like the Abbotts'); the line turns at the Green east of the families' turn
+  (x = 45.3, east of the string-light post), so their round never crosses it; door paths as above. Now (12 minutes, the
+  Core test): brushing 1.72 % of frames (0.8 to 0.9 % over 36 and 72 minutes), closest the line comes to a family at
+  its door 0.91 m, visits Mr. Fogg 12, Nana Pearl 13, the Abbotts 6 (4 to 6 in every 12 minutes of 72; kept 58 % of
+  the time, as before). Guarded by `NoCrowdStopAndNoFamilyRoundStandsOnTheLinesWay` and
+  `ADoorIsKeptWhileTheLineCrossesItsPath`. What still crosses: the strollers' way into the Green and through the
+  heart's gate (they never stop on the line).
 - **Pip in the line's way:** a Pip who stands still is never pulled into the line; whoever comes to her steps 0.75 m
   round her and back (closest 0.75 m over a lap). Walking up to her spot (toward it or along with it) joins her.
 - A cutscene, the notebook or a conversation steps Pip out of the line (a case question always wins the screen); the

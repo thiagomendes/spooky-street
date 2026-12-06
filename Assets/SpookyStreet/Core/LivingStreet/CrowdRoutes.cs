@@ -459,7 +459,9 @@ namespace SpookyStreet.Core.LivingStreet
             new RouteNode(24.8f, -0.4f),
             new RouteNode(31.4f, -0.4f, RouteNodeKind.Look, null, 180f, 4f),
             new RouteNode(38.4f, -0.4f),
-            new RouteNode(39.6f, -1.8f, RouteNodeKind.Look, null, 156f, 4f),
+            // The lantern table admired from its lane side, south of the Lantern Walk's south stretch and clear of the
+            // families' south line (it stood on the walk's line at (40.4, -3.2), and the line walked through it).
+            new RouteNode(40.0f, -4.4f, RouteNodeKind.Look, null, 141f, 4f),
             // Phase 2: on into the Green (past the corner's light post), round its plaza to admire the apple tub and the photo
             // board, and back to the lane.
             new RouteNode(43.0f, -1.6f),
