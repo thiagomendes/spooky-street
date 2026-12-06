@@ -10,7 +10,7 @@ One sheet per clip, <out_dir>/<Character>_<Clip>.png, four rows (as gesture_revi
      the badge, which sits on the back of Pip's cape)
   3. four frames at the GAMEPLAY camera (3.8 m, 50 degrees vertical, a phone-shaped frame)
   4. three close-ups of the hands at work, then the clip's last frame beside its rest loop's frame 0
-The props ride where the contract (Case01Clips.cs) says: the lantern table, the pail standing on it, the paper and the
+The props ride where the contract (Core/World/Case01PoseArt.cs) says: the lantern table, the pail standing on it, the paper and the
 bat lantern in Pip's hands; June's stool and star paper (on her left hand, with its offset at StarPaper frame 0), the
 bat lantern hanging plumb from her right knuckles and then on the hook in a stand-in round window; Pip in Idle in
 front of Aunt Kit with the badge in Kit's left hand until the pin, then on Pip's cape. Stand-ins (stool, hook, window

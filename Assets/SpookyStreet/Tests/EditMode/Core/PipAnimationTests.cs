@@ -66,7 +66,7 @@ namespace SpookyStreet.Tests.Core
             var once = new[]
             {
                 "JumpStart", "Land", "Roll", "Interact", "WallKick", "LedgeGrab", "LedgeClimb", "GlanceLeft", "GlanceRight",
-                "HandTreat",
+                "HandTreat", "Measure", "FoldLantern",
             };
             foreach (var name in loops)
             {
@@ -94,7 +94,12 @@ namespace SpookyStreet.Tests.Core
             Assert.AreEqual("GlanceRight", PipClips.All[16]);
             // ... and the living street's HandTreat after those.
             Assert.AreEqual("HandTreat", PipClips.All[17]);
-            Assert.AreEqual(18, PipClips.All.Length);
+            // ... and case 01's Measure and FoldLantern after it.
+            Assert.AreEqual("Measure", PipClips.All[18]);
+            Assert.AreEqual("FoldLantern", PipClips.All[19]);
+            Assert.AreEqual(20, PipClips.All.Length);
+            Assert.IsNull(PipClips.Fallback(PipClips.Measure), "a missing Measure is simply not played");
+            Assert.IsNull(PipClips.Fallback(PipClips.FoldLantern), "a missing FoldLantern is simply not played");
             Assert.IsNull(PipClips.Fallback(PipClips.HandTreat), "a missing HandTreat is simply not played");
         }
 

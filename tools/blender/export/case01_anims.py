@@ -150,7 +150,7 @@ def pip_hand(p, S, target, along=None, back=None, elbow=None, k=1.0):
 
 
 MEASURE_FRAMES = 96
-MEASURE_DOWN, MEASURE_UP = 26, 72  # her left boot is planted (still) from frame 26 to frame 72
+MEASURE_DOWN, MEASURE_UP = 26, 72  # her left boot is down from frame 26; still to frame 68, then the heel eases up into the step at 72
 MEASURE_ANKLE = Vector((0.085, -0.28, 0.0))  # her left ankle while planted (z: her rest ankle height)
 
 
@@ -281,7 +281,7 @@ def _fold_keys():
     grab.update(chest_yaw=-8, spine_yaw=-4, armL_out=7, head_yaw=-12, head_pitch=18, hip_pitch=7)
     cape(grab, [13, 15, 17], flare=[3, 6, 8])
     settle = dict(base)
-    cape(settle, [11, 13, 15], flare=[3, 6, 8])
+    cape(settle, [14, 16, 18], flare=[4, 8, 10])  # her left hand brings the pail home past the cape
     F = FOLD_FRAMES
     return [(0.0, rest), (10 / F, pail), (FOLD_PAIL_DOWN / F, pail), (28 / F, work1), (44 / F, work2),
             (60 / F, work1), (74 / F, pinch), (82 / F, pinch), (FOLD_SHOW / F, show), (94 / F, bounce),
