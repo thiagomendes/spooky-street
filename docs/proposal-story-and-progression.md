@@ -1,6 +1,6 @@
 # Proposal: a new case 01, the season's story spine, and progression
 
-Status: **proposal for the owner to choose from. Nothing here is decided or built.** Docs only. It answers the owner's
+Status: **decided by the owner on 2026-12-06: every recommended option (D36–D42 in `docs/decisions.md`).** The case design is `docs/case01-lantern.md`; its build plan is `docs/case01-lantern-build-plan.md`. Nothing is built yet. Docs only. It answers the owner's
 playtest notes of 2026-11-29 (quoted in §0) and his choice to replace case 01 with a new one rather than patch it,
 with the street's extras paused meanwhile. It is grounded in `Spooky-Street-Spec.md` v1.4, `docs/narrative-bible.md`
 (checklist in §2.6), `docs/world-and-cases.md`, `docs/mystery-first.md`, `docs/engagement.md`, `docs/roadmap.md`,
@@ -126,7 +126,7 @@ hook and a group is ringing her bell. Someone did this in secret. Who, and how d
 
 **True story (kind, no villain).** June, shy, watches the lane from her treehouse. She saw the new girl's dark porch
 and the groups walking past. Too shy to knock and say hello, she folded a star lantern at the lantern table on the
-Green, went the back way she always uses (west lane, alley, the backyard fences), slipped through Pip's back gate and
+Green, went the back way (the design doc settles it: the Green's garden gate and the backyards' path), slipped through Pip's back gate and
 the narrow gap beside Pip's house, hung and lit the lantern, and ran back the same way to watch from her treehouse.
 Mr. Vale, on his bench, watched Pip's front path all evening and truly saw nobody on it. Nana Pearl, at her door on the
 lane, saw "a little someone in a pointy hat" hurry along the backyards.

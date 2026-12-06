@@ -7,6 +7,22 @@ what exists, says what is retired, records the spec edits (applied in spec v1.4)
 increments, which are the agreed plan. Principle: **build the foundations once (data model, deduction, street
 state, cutscene system, frameworks), then pour content into them.**
 
+## 0. Current plan (owner, 2026-12-06: D36–D42; supersedes the order below where they differ)
+
+After his playtest of 2026-11-29 the owner replaced case 01 and the season's spine
+(`docs/proposal-story-and-progression.md`). The foundations of §1 (deduction notebook, hints, cutscene system, street
+state, keepsakes) stay; the knocks case's content is retired (D42).
+
+| Order | What | Status | Plan |
+|---|---|---|---|
+| — | **Street extras** (living street phase 2: the fourth door and Pip's own door, apple bobbing, pumpkin carving, the party house, the mask maker's, hide and seek, side stories) | **paused**; pumpkin carving waits on its branch unmerged | resume after case 01 "Lantern" is playable; each item re-checks the new case's reserved looks and clue zones |
+| 1 | **Case 01 "The Lantern on Pip's Porch"** | next | design `docs/case01-lantern.md`; build `docs/case01-lantern-build-plan.md` (8 packages, ≈ 26 agent-days) |
+| 2 | **Progression systems** (D38–D41): the badge's later steps and titles across cases, the lantern string as a season-wide progress bar, the Lantern Week album with frames for the current night only, the magnifier and its new spots in Lantern Lane, Pip's room with friends' gifts, places that open | after case 01 | its own plan, from the proposal §4.2, checked against the bible checklist |
+| 3 | Family playtest of the new case 01 with the street (`mystery-first.md` §9 method, the proposal's child-sense tests) | after 1 (2 may run alongside) | the rewritten kit from the build plan's WP7 |
+| 4 | Case 02 design, people-first (D37; outline in the proposal §3.3) | after the playtest | the case template |
+
+The stage map below is kept for the record; its case 01 rows describe the retired knocks case.
+
 ## 1. Stage map (ordered by dependencies)
 
 | Stage | Status | What belongs there now |
