@@ -1,4 +1,5 @@
 using System;
+using SpookyStreet.Core.Localization;
 
 namespace SpookyStreet.Core.Case
 {
@@ -69,7 +70,7 @@ namespace SpookyStreet.Core.Case
 
         /// <summary>The badge's title key (notebook cover, greetings after the stamp).</summary>
         public static string BadgeTitleKey(BadgeStep step) =>
-            step == BadgeStep.JuniorDetective ? LanternKeys.BadgeJuniorDetective : LanternKeys.BadgeNewKid;
+            step == BadgeStep.JuniorDetective ? LocalizationKeys.Lantern.BadgeJuniorDetective : LocalizationKeys.Lantern.BadgeNewKid;
 
         /// <summary>
         /// Pip's own lantern (the one she folded in the Lantern Walk) rests "packed in a box" while case 01 is open, so

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using SpookyStreet.Core.Case;
+using SpookyStreet.Core.Localization;
 using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.Core
@@ -408,7 +409,7 @@ namespace SpookyStreet.Tests.Core
             Assert.IsEmpty(last.Lines, "the reveal cutscene speaks June's lines");
             Assert.IsTrue(play.State.Stamped);
             Assert.AreEqual(1, play.Steps.Count(s => s.StampedCase), "stamped once");
-            CollectionAssert.AreEqual(new[] { LanternKeys.JuneDark, LanternKeys.JuneWelcome },
+            CollectionAssert.AreEqual(new[] { LocalizationKeys.Lantern.JuneDark, LocalizationKeys.Lantern.JuneWelcome },
                 LanternReducer.RevealLines.Select(l => l.Key).ToArray());
         }
 
@@ -418,7 +419,7 @@ namespace SpookyStreet.Tests.Core
             var play = new LanternPlay();
             play.Do(LanternActionKind.Intro);
             var hello = play.Talk(LanternWitness.June);
-            Assert.AreEqual(LanternKeys.JuneShy, hello.Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.JuneShy, hello.Lines.Single().Key);
             Assert.IsFalse(hello.PlayReveal);
             Assert.IsTrue(LanternProgress.JuneWaitsAtPorch(play.State), "she follows Pip to the porch");
             foreach (var action in LanternPlay.ClueActions)
@@ -538,20 +539,20 @@ namespace SpookyStreet.Tests.Core
         public void TestimoniesComeFromStatedPositionsAndChangeAfterTheStamp()
         {
             var play = new LanternPlay();
-            Assert.AreEqual(LanternKeys.ValeWatch, play.Talk(LanternWitness.Vale).Lines.Single().Key);
-            Assert.AreEqual(LanternKeys.ValeRepeat, play.Talk(LanternWitness.Vale).Lines.Single().Key);
-            Assert.AreEqual(LanternKeys.NanaHat, play.Talk(LanternWitness.Nana).Lines.Single().Key);
-            Assert.AreEqual(LanternKeys.NanaRepeat, play.Talk(LanternWitness.Nana).Lines.Single().Key);
-            Assert.AreEqual(LanternKeys.BeaDarkPorch, play.Talk(LanternWitness.Bea).Lines.Single().Key);
-            Assert.AreEqual(LanternKeys.BeaLantern, play.Talk(LanternWitness.Bea).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.ValeWatch, play.Talk(LanternWitness.Vale).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.ValeRepeat, play.Talk(LanternWitness.Vale).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.NanaHat, play.Talk(LanternWitness.Nana).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.NanaRepeat, play.Talk(LanternWitness.Nana).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.BeaDarkPorch, play.Talk(LanternWitness.Bea).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.BeaLantern, play.Talk(LanternWitness.Bea).Lines.Single().Key);
             var kit = play.Talk(LanternWitness.Kit);
-            Assert.AreEqual(LanternKeys.KitAsk, kit.Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.KitAsk, kit.Lines.Single().Key);
             Assert.IsEmpty(kit.Gained);
 
             var done = LanternPlay.Canonical();
-            Assert.AreEqual(LanternKeys.ValeAfter, done.Talk(LanternWitness.Vale).Lines.Single().Key);
-            Assert.AreEqual(LanternKeys.KitBadge, done.Talk(LanternWitness.Kit).Lines.Single().Key);
-            Assert.AreEqual(LanternKeys.JuneWelcome, done.Talk(LanternWitness.June).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.ValeAfter, done.Talk(LanternWitness.Vale).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.KitBadge, done.Talk(LanternWitness.Kit).Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.JuneWelcome, done.Talk(LanternWitness.June).Lines.Single().Key);
         }
 
         [Test]
@@ -581,7 +582,7 @@ namespace SpookyStreet.Tests.Core
             var step = LanternState.Empty.Apply(LanternAction.Of(LanternActionKind.MeasurePrints));
             Assert.IsTrue(step.State.Has(LanternFact.PrintsMeasured));
             Assert.IsTrue(step.State.Has(LanternFact.BootCompared));
-            Assert.AreEqual(LanternKeys.ExamineSmallPrintsBoot, step.Lines.Single().Key);
+            Assert.AreEqual(LocalizationKeys.Lantern.ExamineSmallPrintsBoot, step.Lines.Single().Key);
             var looked = LanternState.Empty.Apply(LanternAction.Of(LanternActionKind.LookAtPrints)).State;
             Assert.IsTrue(N.Sticker(N.SmallPrints).Found(looked), "looking is enough (§14)");
             Assert.IsFalse(looked.Has(LanternFact.BootCompared));
@@ -684,7 +685,7 @@ namespace SpookyStreet.Tests.Core
 
             Assert.AreEqual(HintMoves.LineKey(HintMove.Jump),
                 LanternHints.HintFor(LanternObjective.MeetJune, HintTier.Action, HintMove.Jump));
-            Assert.AreEqual(LanternKeys.HintPorchLocate, LanternHints.HintFor(LanternObjective.Porch, HintTier.Action),
+            Assert.AreEqual(LocalizationKeys.Lantern.HintPorchLocate, LanternHints.HintFor(LanternObjective.Porch, HintTier.Action),
                 "no move blocks the way: the radio stays on two pips");
         }
 
@@ -704,11 +705,11 @@ namespace SpookyStreet.Tests.Core
         {
             var session = new LanternHintSession();
             var state = LanternState.Empty.Apply(LanternAction.Of(LanternActionKind.Intro)).State;
-            Assert.AreEqual(LanternKeys.HintPorchObserve, session.Request(state));
-            Assert.AreEqual(LanternKeys.HintPorchLocate, session.Request(state));
-            Assert.AreEqual(LanternKeys.HintPorchLocate, session.Request(state), "two pips where no move blocks the way");
+            Assert.AreEqual(LocalizationKeys.Lantern.HintPorchObserve, session.Request(state));
+            Assert.AreEqual(LocalizationKeys.Lantern.HintPorchLocate, session.Request(state));
+            Assert.AreEqual(LocalizationKeys.Lantern.HintPorchLocate, session.Request(state), "two pips where no move blocks the way");
             state = state.Apply(LanternAction.Of(LanternActionKind.LookAtLantern)).State;
-            Assert.AreEqual(LanternKeys.HintPorchRailObserve, session.Request(state));
+            Assert.AreEqual(LocalizationKeys.Lantern.HintPorchRailObserve, session.Request(state));
         }
 
         [Test]
@@ -758,7 +759,7 @@ namespace SpookyStreet.Tests.Core
             Assert.AreEqual(BadgeStep.NewKid, LanternProgress.Badge(false, LanternState.Empty));
             Assert.AreEqual(BadgeStep.JuniorDetective, LanternProgress.Badge(false, LanternPlay.Canonical().State));
             Assert.AreEqual(BadgeStep.JuniorDetective, LanternProgress.Badge(true, LanternState.Empty), "a replay keeps it");
-            Assert.AreEqual(LanternKeys.BadgeJuniorDetective, LanternProgress.BadgeTitleKey(BadgeStep.JuniorDetective));
+            Assert.AreEqual(LocalizationKeys.Lantern.BadgeJuniorDetective, LanternProgress.BadgeTitleKey(BadgeStep.JuniorDetective));
         }
 
         [Test]

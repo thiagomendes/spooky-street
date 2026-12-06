@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using SpookyStreet.Core.Case;
+using SpookyStreet.Core.Localization;
 using SpookyStreet.Core.Street;
 
 namespace SpookyStreet.Core.Save
@@ -85,7 +86,7 @@ namespace SpookyStreet.Core.Save
         }
 
         /// <summary>The Continue card's text key while <see cref="NewMysteryWaiting"/>.</summary>
-        public static string NewMysteryCardKey => LanternKeys.ContinueNewMystery;
+        public static string NewMysteryCardKey => LocalizationKeys.Lantern.ContinueNewMystery;
 
         /// <summary>Runs the retirement if a knocks save is in place; otherwise does nothing.</summary>
         public static KnocksRetirementResult Run(ISaveFileSystem fs, string directory)

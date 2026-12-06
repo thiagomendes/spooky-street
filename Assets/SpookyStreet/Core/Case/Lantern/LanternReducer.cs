@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SpookyStreet.Core.Localization;
 
 namespace SpookyStreet.Core.Case
 {
@@ -45,48 +46,48 @@ namespace SpookyStreet.Core.Case
 
                 case LanternActionKind.LookAtLantern:
                     next = next.With(LanternFact.LanternSeen, gained);
-                    lines.Add(Pip(LanternKeys.ExamineStarLantern));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineStarLantern));
                     break;
 
                 case LanternActionKind.LookUp:
                     // Always re-earnable from the porch (§8); the hat ducks every time.
                     next = next.With(LanternFact.WindowGirl, gained);
-                    lines.Add(Pip(LanternKeys.ExamineWindowGirl));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineWindowGirl));
                     break;
 
                 case LanternActionKind.LookAtScrap:
                     next = next.With(LanternFact.ScrapExamined, gained);
-                    lines.Add(Pip(LanternKeys.ExamineOrangeScrap));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineOrangeScrap));
                     break;
 
                 case LanternActionKind.SitOnBench:
                     next = next.With(LanternFact.ViewChecked, gained);
-                    lines.Add(Pip(LanternKeys.ExamineBenchView));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineBenchView));
                     break;
 
                 case LanternActionKind.LookAtGate:
                     next = next.With(LanternFact.GateExamined, gained);
-                    lines.Add(Pip(LanternKeys.ExamineSideGate));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineSideGate));
                     break;
 
                 case LanternActionKind.LookAtPrints:
                     next = next.With(LanternFact.PrintsMeasured, gained);
-                    lines.Add(Pip(LanternKeys.ExamineSmallPrints));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineSmallPrints));
                     break;
 
                 case LanternActionKind.MeasurePrints:
                     next = next.With(LanternFact.BootCompared, gained);
-                    lines.Add(Pip(LanternKeys.ExamineSmallPrintsBoot));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineSmallPrintsBoot));
                     break;
 
                 case LanternActionKind.LookAtTable:
                     next = next.With(LanternFact.ScrapsExamined, gained);
-                    lines.Add(Pip(LanternKeys.ExamineStarScraps));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineStarScraps));
                     break;
 
                 case LanternActionKind.LookOutWindow:
                     next = next.With(LanternFact.ViewExamined, gained);
-                    lines.Add(Pip(LanternKeys.ExamineWindowView));
+                    lines.Add(Pip(LocalizationKeys.Lantern.ExamineWindowView));
                     break;
 
                 case LanternActionKind.Talk:
@@ -136,8 +137,8 @@ namespace SpookyStreet.Core.Case
         /// <summary>The lines the reveal cutscene speaks (§5), in order, for the cutscene package.</summary>
         public static readonly IReadOnlyList<LanternLine> RevealLines = new[]
         {
-            new LanternLine(LanternVoice.June, LanternKeys.JuneDark),
-            new LanternLine(LanternVoice.June, LanternKeys.JuneWelcome),
+            new LanternLine(LanternVoice.June, LocalizationKeys.Lantern.JuneDark),
+            new LanternLine(LanternVoice.June, LocalizationKeys.Lantern.JuneWelcome),
         };
 
         /// <summary>The fact a conversation records, if any (Aunt Kit's records none).</summary>
@@ -170,25 +171,25 @@ namespace SpookyStreet.Core.Case
             {
                 case LanternWitness.Vale:
                     lines.Add(new LanternLine(LanternVoice.Vale,
-                        before.Stamped ? LanternKeys.ValeAfter
-                        : before.Has(LanternFact.ValeSpoke) ? LanternKeys.ValeRepeat
-                        : LanternKeys.ValeWatch));
+                        before.Stamped ? LocalizationKeys.Lantern.ValeAfter
+                        : before.Has(LanternFact.ValeSpoke) ? LocalizationKeys.Lantern.ValeRepeat
+                        : LocalizationKeys.Lantern.ValeWatch));
                     return next.With(LanternFact.ValeSpoke, gained);
 
                 case LanternWitness.Bea:
                     lines.Add(new LanternLine(LanternVoice.Bea,
-                        before.Has(LanternFact.BeaSpoke) ? LanternKeys.BeaLantern : LanternKeys.BeaDarkPorch));
+                        before.Has(LanternFact.BeaSpoke) ? LocalizationKeys.Lantern.BeaLantern : LocalizationKeys.Lantern.BeaDarkPorch));
                     return next.With(LanternFact.BeaSpoke, gained);
 
                 case LanternWitness.Nana:
                     lines.Add(new LanternLine(LanternVoice.Nana,
-                        before.Has(LanternFact.NanaSpoke) ? LanternKeys.NanaRepeat : LanternKeys.NanaHat));
+                        before.Has(LanternFact.NanaSpoke) ? LocalizationKeys.Lantern.NanaRepeat : LocalizationKeys.Lantern.NanaHat));
                     return next.With(LanternFact.NanaSpoke, gained);
 
                 case LanternWitness.June:
                     if (before.Stamped)
                     {
-                        lines.Add(new LanternLine(LanternVoice.June, LanternKeys.JuneWelcome));
+                        lines.Add(new LanternLine(LanternVoice.June, LocalizationKeys.Lantern.JuneWelcome));
                         return next;
                     }
 
@@ -196,14 +197,14 @@ namespace SpookyStreet.Core.Case
                     // says a shy hello and hides her star paper (§8). She never names herself or her deed early.
                     if (!(before.Has(LanternFact.SolvedWho) && before.Has(LanternFact.SolvedWay)))
                     {
-                        lines.Add(new LanternLine(LanternVoice.June, LanternKeys.JuneShy));
+                        lines.Add(new LanternLine(LanternVoice.June, LocalizationKeys.Lantern.JuneShy));
                     }
 
                     return next.With(LanternFact.JuneMet, gained);
 
                 case LanternWitness.Kit:
                     // Aunt Kit is out only on a replay before the ending (§8): she asks; after the stamp, she beams.
-                    lines.Add(new LanternLine(LanternVoice.Kit, before.Stamped ? LanternKeys.KitBadge : LanternKeys.KitAsk));
+                    lines.Add(new LanternLine(LanternVoice.Kit, before.Stamped ? LocalizationKeys.Lantern.KitBadge : LocalizationKeys.Lantern.KitAsk));
                     return next;
 
                 default:

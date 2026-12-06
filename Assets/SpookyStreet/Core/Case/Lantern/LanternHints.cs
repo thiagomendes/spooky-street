@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SpookyStreet.Core.Localization;
 using HintKeys = SpookyStreet.Core.Localization.LocalizationKeys.Hints;
 
 namespace SpookyStreet.Core.Case
@@ -48,14 +49,14 @@ namespace SpookyStreet.Core.Case
     {
         private static readonly Dictionary<LanternObjective, string[]> Table = new Dictionary<LanternObjective, string[]>
         {
-            { LanternObjective.Porch, new[] { LanternKeys.HintPorchObserve, LanternKeys.HintPorchLocate } },
-            { LanternObjective.PorchRail, new[] { LanternKeys.HintPorchRailObserve, LanternKeys.HintPorchRailLocate } },
-            { LanternObjective.Green, new[] { LanternKeys.HintGreenObserve, LanternKeys.HintGreenLocate } },
-            { LanternObjective.NanaPorch, new[] { LanternKeys.HintNanaPorchObserve, LanternKeys.HintNanaPorchLocate } },
-            { LanternObjective.Bench, new[] { LanternKeys.HintBenchObserve, LanternKeys.HintBenchLocate } },
-            { LanternObjective.SidePassage, new[] { LanternKeys.HintSidePassageObserve, LanternKeys.HintSidePassageLocate } },
-            { LanternObjective.MeetJune, new[] { LanternKeys.HintTreehouseObserve, LanternKeys.HintTreehouseLocate } },
-            { LanternObjective.Notebook, new[] { LanternKeys.HintNotebookObserve, LanternKeys.HintNotebookLocate } },
+            { LanternObjective.Porch, new[] { LocalizationKeys.Lantern.HintPorchObserve, LocalizationKeys.Lantern.HintPorchLocate } },
+            { LanternObjective.PorchRail, new[] { LocalizationKeys.Lantern.HintPorchRailObserve, LocalizationKeys.Lantern.HintPorchRailLocate } },
+            { LanternObjective.Green, new[] { LocalizationKeys.Lantern.HintGreenObserve, LocalizationKeys.Lantern.HintGreenLocate } },
+            { LanternObjective.NanaPorch, new[] { LocalizationKeys.Lantern.HintNanaPorchObserve, LocalizationKeys.Lantern.HintNanaPorchLocate } },
+            { LanternObjective.Bench, new[] { LocalizationKeys.Lantern.HintBenchObserve, LocalizationKeys.Lantern.HintBenchLocate } },
+            { LanternObjective.SidePassage, new[] { LocalizationKeys.Lantern.HintSidePassageObserve, LocalizationKeys.Lantern.HintSidePassageLocate } },
+            { LanternObjective.MeetJune, new[] { LocalizationKeys.Lantern.HintTreehouseObserve, LocalizationKeys.Lantern.HintTreehouseLocate } },
+            { LanternObjective.Notebook, new[] { LocalizationKeys.Lantern.HintNotebookObserve, LocalizationKeys.Lantern.HintNotebookLocate } },
             { LanternObjective.FreeRoam, new[] { HintKeys.FreeRoamObserve, HintKeys.FreeRoamLocate } },
         };
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SpookyStreet.Core.Localization;
 using NotebookKeys = SpookyStreet.Core.Localization.LocalizationKeys.Notebook;
 
 namespace SpookyStreet.Core.Case
@@ -249,17 +250,17 @@ namespace SpookyStreet.Core.Case
         /// <summary>Every sticker, in case order (§5). The tray shows found ones in the order the child found them.</summary>
         public static readonly IReadOnlyList<LanternSticker> Stickers = new[]
         {
-            new LanternSticker(StarLantern, LanternFact.LanternSeen, LanternAnchors.Porch, LanternKeys.NoteStarLantern, LanternKeys.TagStarLantern),
-            new LanternSticker(WindowGirl, LanternFact.WindowGirl, LanternAnchors.Porch, LanternKeys.NoteWindowGirl, LanternKeys.TagWindowGirl),
-            new LanternSticker(ValeWatch, LanternFact.ValeSpoke, LanternAnchors.Bench, LanternKeys.NoteValeWatch, LanternKeys.TagValeWatch),
-            new LanternSticker(BenchView, LanternFact.ViewChecked, LanternAnchors.Bench, LanternKeys.NoteBenchView, LanternKeys.TagBenchView),
-            new LanternSticker(SideGate, LanternFact.GateExamined, LanternAnchors.SideGate, LanternKeys.NoteSideGate, LanternKeys.TagSideGate),
-            new LanternSticker(SmallPrints, LanternFact.PrintsMeasured, LanternAnchors.SideGate, LanternKeys.NoteSmallPrints, LanternKeys.TagSmallPrints),
-            new LanternSticker(NanaHat, LanternFact.NanaSpoke, LanternAnchors.NanaPorch, LanternKeys.NoteNanaHat, LanternKeys.TagNanaHat),
-            new LanternSticker(StarScraps, LanternFact.ScrapsExamined, LanternAnchors.Green, LanternKeys.NoteStarScraps, LanternKeys.TagStarScraps),
-            new LanternSticker(DarkPorch, LanternFact.BeaSpoke, LanternAnchors.BeaCorner, LanternKeys.NoteDarkPorch, LanternKeys.TagDarkPorch),
-            new LanternSticker(WindowView, LanternFact.ViewExamined, LanternAnchors.Loft, LanternKeys.NoteWindowView, LanternKeys.TagWindowView),
-            new LanternSticker(OrangeScrap, LanternFact.ScrapExamined, LanternAnchors.Porch, LanternKeys.NoteOrangeScrap, LanternKeys.TagOrangeScrap),
+            new LanternSticker(StarLantern, LanternFact.LanternSeen, LanternAnchors.Porch, LocalizationKeys.Lantern.NoteStarLantern, LocalizationKeys.Lantern.TagStarLantern),
+            new LanternSticker(WindowGirl, LanternFact.WindowGirl, LanternAnchors.Porch, LocalizationKeys.Lantern.NoteWindowGirl, LocalizationKeys.Lantern.TagWindowGirl),
+            new LanternSticker(ValeWatch, LanternFact.ValeSpoke, LanternAnchors.Bench, LocalizationKeys.Lantern.NoteValeWatch, LocalizationKeys.Lantern.TagValeWatch),
+            new LanternSticker(BenchView, LanternFact.ViewChecked, LanternAnchors.Bench, LocalizationKeys.Lantern.NoteBenchView, LocalizationKeys.Lantern.TagBenchView),
+            new LanternSticker(SideGate, LanternFact.GateExamined, LanternAnchors.SideGate, LocalizationKeys.Lantern.NoteSideGate, LocalizationKeys.Lantern.TagSideGate),
+            new LanternSticker(SmallPrints, LanternFact.PrintsMeasured, LanternAnchors.SideGate, LocalizationKeys.Lantern.NoteSmallPrints, LocalizationKeys.Lantern.TagSmallPrints),
+            new LanternSticker(NanaHat, LanternFact.NanaSpoke, LanternAnchors.NanaPorch, LocalizationKeys.Lantern.NoteNanaHat, LocalizationKeys.Lantern.TagNanaHat),
+            new LanternSticker(StarScraps, LanternFact.ScrapsExamined, LanternAnchors.Green, LocalizationKeys.Lantern.NoteStarScraps, LocalizationKeys.Lantern.TagStarScraps),
+            new LanternSticker(DarkPorch, LanternFact.BeaSpoke, LanternAnchors.BeaCorner, LocalizationKeys.Lantern.NoteDarkPorch, LocalizationKeys.Lantern.TagDarkPorch),
+            new LanternSticker(WindowView, LanternFact.ViewExamined, LanternAnchors.Loft, LocalizationKeys.Lantern.NoteWindowView, LocalizationKeys.Lantern.TagWindowView),
+            new LanternSticker(OrangeScrap, LanternFact.ScrapExamined, LanternAnchors.Porch, LocalizationKeys.Lantern.NoteOrangeScrap, LocalizationKeys.Lantern.TagOrangeScrap),
         };
 
         /// <summary>The three questions in case order (§4).</summary>
@@ -267,7 +268,7 @@ namespace SpookyStreet.Core.Case
         {
             // Raised by the intro (the lantern on the hook). Someone seen; her sign; a child. The orange scrap tempts the
             // "sign" idea and is set aside after many tries.
-            new LanternQuestion(QuestionWho, LanternKeys.QuestionWho, LanternKeys.AnswerWho, LanternFact.SolvedWho,
+            new LanternQuestion(QuestionWho, LocalizationKeys.Lantern.QuestionWho, LocalizationKeys.Lantern.AnswerWho, LanternFact.SolvedWho,
                 new[] { LanternFact.LanternGift },
                 new[]
                 {
@@ -279,7 +280,7 @@ namespace SpookyStreet.Core.Case
 
             // Raised by Vale's or Nana's first line, or by the side gate. Not the front; the side. The scrap lies on the
             // front path, so it tempts this question too.
-            new LanternQuestion(QuestionWay, LanternKeys.QuestionWay, LanternKeys.AnswerWay, LanternFact.SolvedWay,
+            new LanternQuestion(QuestionWay, LocalizationKeys.Lantern.QuestionWay, LocalizationKeys.Lantern.AnswerWay, LanternFact.SolvedWay,
                 new[] { LanternFact.ValeSpoke, LanternFact.NanaSpoke, LanternFact.GateExamined },
                 new[]
                 {
@@ -289,7 +290,7 @@ namespace SpookyStreet.Core.Case
                 new[] { OrangeScrap }, new[] { "pg.front_path", "pg.house_side" }),
 
             // The detective's extra, raised only once "who" is solved so its "she" gives nothing away.
-            new LanternQuestion(QuestionWhy, LanternKeys.QuestionWhy, LanternKeys.AnswerWhy, LanternFact.SolvedWhy,
+            new LanternQuestion(QuestionWhy, LocalizationKeys.Lantern.QuestionWhy, LocalizationKeys.Lantern.AnswerWhy, LanternFact.SolvedWhy,
                 new[] { LanternFact.SolvedWho },
                 new[]
                 {
