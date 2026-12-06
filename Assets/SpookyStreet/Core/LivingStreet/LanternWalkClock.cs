@@ -143,6 +143,8 @@ namespace SpookyStreet.Core.LivingStreet
         private readonly WalkerPose[] _out;
         private readonly float[] _back;
         private readonly float[] _side;
+        private readonly float[] _routineX, _routineZ;
+        private readonly StepGait.State[] _gait;
         private bool _avoid;
         private float _avoidX, _avoidZ;
         private readonly bool[] _waveArmed;
@@ -174,6 +176,9 @@ namespace SpookyStreet.Core.LivingStreet
             _out = new WalkerPose[walkers];
             _back = new float[walkers];
             _side = new float[walkers];
+            _routineX = new float[walkers];
+            _routineZ = new float[walkers];
+            _gait = new StepGait.State[walkers];
             _waveArmed = new bool[walkers];
             _waveT = new float[walkers];
             for (int i = 0; i < walkers; i++)
@@ -221,6 +226,9 @@ namespace SpookyStreet.Core.LivingStreet
 
         /// <summary>Lantern children walking this lap.</summary>
         public int ActiveChildren => _lanterns;
+
+        /// <summary>How fast the walker is stepping round Pip (smoothed; m/s).</summary>
+        public float GivingWay(int walker) => _gait[walker].Extra;
 
         /// <summary>True for Amara and the children walking this lap (the rest stay hidden).</summary>
         public bool IsActive(int walker) => walker == 0 || (walker > 0 && walker <= _lanterns);
@@ -771,6 +779,9 @@ namespace SpookyStreet.Core.LivingStreet
                 var old = _poses[i];
                 _route.At(_leaderS - _back[i], out float x, out float z, out float hx, out float hz);
                 StepRound(i, x, z, hx, hz, dt);
+                float routineX = x - _routineX[i], routineZ = z - _routineZ[i];
+                _routineX[i] = x;
+                _routineZ[i] = z;
                 x += hz * _side[i];
                 z -= hx * _side[i];
                 var p = new WalkerPose
@@ -789,7 +800,8 @@ namespace SpookyStreet.Core.LivingStreet
                 }
 
                 StandingClip(i, ref p);
-                _poses[i] = p;
+                // Stepping round Pip is walked and faced, never a glide (StepGait); positions are untouched.
+                _poses[i] = dt > 0f ? StepGait.Apply(p, old.X, old.Z, routineX, routineZ, ref _gait[i], dt) : p;
             }
         }
 

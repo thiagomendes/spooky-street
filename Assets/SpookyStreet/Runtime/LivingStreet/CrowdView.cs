@@ -138,7 +138,7 @@ namespace SpookyStreet.LivingStreet
             Place(0f, true);
         }
 
-        private WalkerPose PoseOf(int i) => Walk != null && i >= WalkFirst ? Walk.Poses[i - WalkFirst] : Clock.Poses[i];
+        private WalkerPose PoseOf(int i) => Walk != null && i >= WalkFirst ? Walk.Poses[i - WalkFirst] : Clock.ShownPoses[i];
 
         private void Build(MaterialLibrary materials, ICrowdBodyFactory[] factories)
         {
@@ -397,7 +397,7 @@ namespace SpookyStreet.LivingStreet
         {
             var route = _routes[group];
             Discard(group);
-            var poses = Clock.Poses;
+            var poses = Clock.ShownPoses;
             for (int m = 0; m < route.Size; m++)
             {
                 int i = _first[group] + m;
