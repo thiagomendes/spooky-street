@@ -240,30 +240,30 @@
    }
   },
   "atlas": "Case01Yard",
-  "px_per_m": 227
+  "px_per_m": 228
  },
  "SidePassageHedge": {
-  "triangles": 2255,
+  "triangles": 2251,
   "children": {},
   "atlas": "Case01Yard",
-  "px_per_m": 132
+  "px_per_m": 133
  },
  "PumpkinBed": {
   "triangles": 1899,
   "children": {},
   "atlas": "Case01Yard",
-  "px_per_m": 246
+  "px_per_m": 247
  },
  "PointyPrints": {
   "triangles": 414,
   "children": {},
   "atlas": "Case01Yard",
-  "px_per_m": 567
+  "px_per_m": 569
  },
  "PipBootPrint": {
   "triangles": 218,
   "children": {},
   "atlas": "Case01Yard",
-  "px_per_m": 567
+  "px_per_m": 569
  }
 }

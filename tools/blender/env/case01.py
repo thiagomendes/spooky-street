@@ -910,7 +910,9 @@ HEDGE_LEN = 2.37
 
 
 def build_hedge(craft):
-    return st.build_hedge_long(craft, w=HEDGE_LEN, d=0.8, h=1.05, seed=131, name=HEDGE)
+    # the builder's leaves reach about 0.13 m past each end (the street's 6 m modules overlap their neighbours so): built
+    # 0.17 m short, the module tucks its leaves round the gate post and its neighbour without poking into the opening
+    return st.build_hedge_long(craft, w=HEDGE_LEN - 0.17, d=0.8, h=1.05, seed=131, name=HEDGE)
 
 
 BED_W, BED_D = 1.7, 1.1  # along x, along y

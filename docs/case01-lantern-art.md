@@ -1,0 +1,112 @@
+# Case 01 art: the new objects of "The Lantern on Pip's Porch" (WP2)
+
+Branch `feature/case01-lantern-art` (from `main`, 2026-12-06). Plan: `docs/case01-lantern-build-plan.md` (WP2), case:
+`docs/case01-lantern.md`. Standards: `docs/art-bible.md`, `docs/graphics-agent-standards.md`. This package makes the art
+only; the world wiring (WP4) spawns and drives it from the contract `Core/World/Case01Art.cs`.
+
+## Resumo para o dono
+
+**O que a criança vai ver:** a lanterna-estrela da June (papel azul-noite com purpurina prateada, uma estrela laranja no
+meio, um brilho quente e calmo, que gira devagar no gancho da varanda); o papelzinho laranja caído (a pista falsa); na
+mesa das lanternas, retalhos de papel azul com estrelas recortadas, um saleiro de purpurina e um rastro de brilho; o
+portão de madeira verde do corredor ao lado da casa da Pip, com a tranca abaixada ou levantada e a folha fechada ou
+aberta, entre duas moitas; o canteiro de abóboras com terra fofa, três pegadinhas pequenas e pontudas e a pegada da
+bota da Pip ao lado para comparar; o varal de cinco lanternas de papel na frente do telhado da varanda (apagadas e
+acesas, a do meio maior, com um morceguinho); o distintivo de feltro de detetive nas costas da capa da Pip (uma estrela
+agora, as outras depois); o papel azul da June com o buraco da estrela recortada; o desenho antigo de criança com o
+brasão da coruja; e, na janela redonda da casa da coruja, um abajur que pisca e o chapéu pontudo da June que se abaixa.
+
+**Pontos fracos:** o corredor e as pegadas ficam escuros só com a luz da lua (o jogo precisa de uma luzinha ali); o
+distintivo é pequeno visto de trás no jogo, lê bem de perto; o varal visto da rua são pontinhos de luz sobre a varanda.
+
+## 1. Pieces, sheets and scores
+
+All renders are re-imports of the exported FBX with the committed atlases (headless Blender 4.0.2, Eevee), in the
+heart's night light. The gameplay tiles use the play camera (3.8 m behind Pip, FOV 50, phone 844x390). Overview:
+`docs/evidence/case01-lantern-art/case01_review.png` (half size); full-size tiles beside it.
+
+| Piece | Model (atlas) | Tris | Review tiles (`docs/evidence/case01-lantern-art/`) | Score |
+|---|---|---|---|---|
+| Star lantern | `StarLantern` (Props) | 564 | `case01_review_porch_play.png`, `_house_street.png`, `_star_trio.png` | 4 |
+| Orange scrap (decoy) | `OrangeScrap` (Props) | 326 | `_props.png` | 4 |
+| Star offcuts, glitter, shaker | `LanternTableStarScraps` (Props) | 579 | `_table_phone.png`, `_table_close.png` | 4 |
+| Lantern string (5, unlit / lit) | `LanternString` (Props) | 4,348 | `_string_pair.png`, `_house_street.png` | 4 close, 3 from the street |
+| Detective badge | `DetectiveBadge` (Props) | 972 | `_badge_play.png`, `_badge_close.png`, `_props.png` | 4 close, 3 at play distance |
+| June's star paper | `JuneStarPaper` (Props) | 181 | `_props.png` | 4 |
+| Old drawing with the owl crest | `JuneOldDrawing` (Props) | 240 | `_props.png` | 4 |
+| Window lamp card | `WindowLampCard` (Props) | 63 | `_window_tele.png`, `_window_close.png` | 4 in a close shot, tiny at 1x |
+| Side gate (shut / open, latch down / up) | `SideGate` (Yard) | 1,265 | `_gate_phone.png`, `_gate_states.png`, `_passage.png` | 4 |
+| Hedge module | `SidePassageHedge` (Yard) | 2,251 | `_gate_phone.png`, `_passage.png` | 4 |
+| Pumpkin bed | `PumpkinBed` (Yard) | 1,899 | `_passage.png`, `_measure.png` | 3.5 (dark) |
+| Pointy prints | `PointyPrints` (Yard) | 414 | `_measure.png` | 3.5 (dark) |
+| Pip's boot print | `PipBootPrint` (Yard) | 218 | `_measure.png`, `_props.png` | 4 |
+
+Greyscale tiles in the overview check that each clue reads by value, not only by hue. Two 1024 atlases
+(`Case01Props_*`, `Case01Yard_*`: BaseColor, Normal, Emission). Total 13,220 triangles, of which a scene shows at
+most the yard set (6,047) or the porch set plus the string.
+
+**Glows.** Every lit part is a `_Glow` child read by `GlowLevels.IntensityFor`: the star and the string lanterns at
+`PaperLantern` (0.9), the drawing at `CrestSign` (0.6), the window lamp at `PaperLantern`; all under the bloom
+threshold (Core test `EveryLitPartGlowsUnderTheBloomThreshold`).
+
+## 2. What the world wiring (WP4) must know
+
+Unity frame: models face -Z, Y up, metres, scale 1. Positions marked "proposed" are where the review placed them and
+tested them; WP4 owns the final placement.
+
+- **Star lantern.** Origin at the top of its hang ring: hang it at `LanternArt.HookHang`. Its light centre is
+  `StarDropToCentre` (0.245 m) below. Idle: a slow pendulum turn about Y of at most ±`StarSwayDegrees` (40), not a spin.
+  Glow child `PaperLanternStar_Glow`.
+- **Orange scrap.** Origin on the ground under its middle; lies flat.
+- **Table scraps.** Same position and yaw as the shipped `LanternTable`, raised by `LanternArt.TableTopHeight`.
+- **String.** Origin midway between the hooks at hook height; hooks at x ±2.1. Proposed (0, 2.86, -16.34), yaw 180:
+  along the front of the porch roof, over the valance stripes. A Core test proves its lowest point stays above the top
+  of `PorchPlayView`. Children `StringLantern1..5` (pivot at each hang point, may sway), lantern 3 the big one; each has
+  a nested `PaperLanternString{n}_Glow`: active = lit, inactive = unlit. The FBX is exported all lit.
+- **Badge.** Children `BadgeStar1`, `BadgeStar2`, `BadgeRibbon`, `BadgeStar3`, `BadgeRim` (one per step); case 01 shows
+  `BadgeStar1` only. Disc, stitched lantern and pin are always on. Pin in Pip's Idle pose at height 0.80, 0.128 m
+  behind her root, with Pip's yaw (front of the badge along her back), then parent to bone `Cape_M1` keeping the world
+  placement. It sits on the cape's back: a ceremony shot must come from behind or the side.
+- **June's papers.** Star paper 0.21x0.15, drawing 0.30x0.22; both lie flat (origin on the paper's centre). The drawing's
+  face is `CrestSignDrawing_Glow` so it reads in a night close-up.
+- **Window card.** Place at the owl house's round window: (HouseX, 4.3, HouseZ - 2), the house's yaw; it sits between
+  the lit pane and the muntins. Flicker `PaperLanternWindowLamp_Glow` (at most the paper-lantern level). Child
+  `WindowHat`: duck it by moving it down 0.36 along its up; it is then fully under the sill.
+- **Gate.** Child `SideGateLeaf`, pivot on the hinge (x 0.488 in the model). Open = `rest * AngleAxis(-72, forward)` on
+  the leaf: it swings into the yard (+Z), away from the street. Children of the leaf: `SideGateLatch` (down, shut) and
+  `SideGateLatchUp` (lifted); show one. Proposed at (6, 0, -17.5) (the heart's south hedge line, `-HedgeLineZ`), yaw 180, replacing the
+  heart's 6 m hedge module at x 3..9; one `SidePassageHedge` either side at `HedgeXs` (4.185 and 7.815).
+- **Bed and prints.** Bed proposed at (5.6, 0, -19.35), yaw 90 (its level patch toward the house). Prints at
+  (5.32, 0.045, -19.3), yaw 180, three steps along the model's +Z; the boot print goes beside them on the same soil
+  level (y 0.045 over the bed's origin). Prints are pressed geometry, no alpha.
+
+## 3. Weak points
+
+- **The passage is dark.** In the moonlight alone the bed, the prints and the boot print are low in value
+  (`_measure.png`, `_passage.png`). WP4 should add a small warm light (the house's side window or a garden lantern) or
+  the case's look highlight when Pip examines the bed.
+- **The bed fills the passage width** between the house wall (x 5) and the shipped `Divider_PipEast` (x 5.2) /
+  `North_EastYard` fence (z -19.15 from x 5.3), which cross the passage as placed today. WP4 must move or shorten those.
+- **The badge at play distance** is a small dot on the cape (`_badge_play.png`); it reads in the close shot. Pip's
+  cape already carries printed stars, so the badge's ring and lantern are what set it apart.
+- **The window card at 1x** is a few pixels from the heart; it is meant for the case's telephoto shot.
+- **The string from the street** reads as small lights over the valance; the bat on the big lantern needs the close shot.
+- **June's modelled sole** (0.215 m) is longer than the pointy prints: the prints read as "small and pointy", not as
+  her shoe. The case logic does not rely on matching her shoe.
+- **The gate's open sign** (-72 about forward) follows the shipped keepsake wings' axis evidence; the import test
+  `GateLeafSwingsIntoTheYardByTheDocumentedTurnWithBothLatchesOnIt` checks it in Unity.
+
+## 4. Tests and pipeline
+
+- Contract `Assets/SpookyStreet/Core/World/Case01Art.cs`; Core tests `Tests/EditMode/Core/Case01ArtTests.cs` (9).
+- Import tests `Tests/EditMode/Project/Case01ArtImportTests.cs`: import settings, atlases, sizes measured on the FBX,
+  nesting, the gate's swing, budgets.
+- Capture tests `Tests/Visual/Case01ArtCaptureTests.cs`: frames `134_case01_porch`, `134b_case01_house`,
+  `134c_case01_side_gate`, `134d_case01_prints`, `134e_case01_table`, `134f_case01_window`, `134g_case01_props`.
+- Rebuild: `blender -b -t 2 --python tools/blender/env/env_export_case01.py` (writes the FBX, atlases and
+  `tools/blender/env/case01_manifest.json`), then `blender -b -t 2 --python tools/blender/env/case01_review.py`. The
+  drawing is painted with Pillow by `tools/blender/env/case01_paint.py` (system `python3`).
+
+## 5. CI
+
+Filled in after the validation run (below).
