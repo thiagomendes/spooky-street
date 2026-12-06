@@ -276,20 +276,27 @@ namespace SpookyStreet.Tests.Core
                 Assert.Greater(d, passage.Contains(near) ? LivingStreetRules.ClueClearance : 5f, panel.Model);
             }
 
-            // Out of the case's views: no backyard piece lies within the 50-degree frame of one of case 01's shots (the
-            // bench shot of Pip's front path, Look up from the porch rail to the round window, the window view back down
-            // the lane to her hook), so nothing there sits behind a clue or competes with it.
-            var bench = LanternStage.Find(LanternStage.Bench).Position;
-            var path = new StagePoint(LivingStreetRules.SightlineEndX, 0f, LivingStreetRules.SightlineEndZ);
-            var rail = LanternStage.WindowLookSpot;
-            var window = new StagePoint(0f, 7.55f, 10.9f);
-            var views = new[] { (bench, path), (rail, window), (window, LanternStage.StarLanternSpot) };
-            foreach (var (eye, target) in views)
+            // Out of the case's views: no backyard piece shows in one of case 01's shots (the bench view of Pip's front path,
+            // Look up from the porch rail to the round window, the loft's view of Pip's dark porch), so nothing there sits
+            // behind a clue or competes with it. The shots look over Pip's house and the south hedge, so a piece counts as
+            // hidden only when it lies outside the frame the game really uses (its eye, its held width, the narrowest and
+            // the widest screen) or the house's volume or the hedge, at their real heights, blocks every sample of it
+            // (D43: the case 01 lantern shots look over Pip's house, so the visibility rule checks occlusion).
+            foreach (var shot in LanternShots.All)
             {
-                foreach (var p in BackyardsLayout.Placements)
+                foreach (float aspect in new[] { LanternShots.NarrowestAspect, LanternShots.WidestAspect })
                 {
-                    double angle = Angle(target.X - eye.X, target.Z - eye.Z, p.X - eye.X, p.Z - eye.Z);
-                    Assert.Greater(angle, 25.0, $"{p.Model} at ({p.X}, {p.Z}) in the view from ({eye.X}, {eye.Z}) to ({target.X}, {target.Z})");
+                    foreach (var p in BackyardsLayout.Placements)
+                    {
+                        Assert.IsFalse(Seen(shot, aspect, p.X, p.Z, p.Y, PieceTop(p), p.HalfX, p.HalfZ),
+                            $"{p.Model} at ({p.X}, {p.Z}) shows in the {shot.Name} shot on a {aspect:F2} screen");
+                    }
+
+                    foreach (float z in BackyardsLayout.Festoons)
+                    {
+                        Assert.IsFalse(Seen(shot, aspect, BackyardsLayout.AlleyX, z, BackyardsLayout.LowestOverhead, BackyardsLayout.FestoonY,
+                            BackyardsLayout.AlleyHalfWidth, 0.1f), $"the alley's festoon at z {z} shows in the {shot.Name} shot on a {aspect:F2} screen");
+                    }
                 }
             }
 
@@ -301,6 +308,33 @@ namespace SpookyStreet.Tests.Core
             }
 
             Assert.AreEqual(6, CaseSightlines.Expectations.Count);
+        }
+
+        [Test]
+        public void TheShotVisibilityCheckCatchesAPieceInOpenView()
+        {
+            // The check above passes pieces the house or the hedge hides, so it must still catch one that nothing hides: a
+            // garden lantern on the spot each shot looks at is seen, on both screens; the same lantern straight behind Pip's
+            // house from the loft, or low behind the hedge from the bench, is hidden; one well off to the side is out of frame.
+            float top = BackyardsLayout.LanternPostTop;
+            foreach (var shot in LanternShots.All)
+            {
+                foreach (float aspect in new[] { LanternShots.NarrowestAspect, LanternShots.WidestAspect })
+                {
+                    float floor = Math.Max(0f, shot.LookAt.Y - 0.5f);
+                    Assert.IsTrue(Seen(shot, aspect, shot.LookAt.X, shot.LookAt.Z, floor, floor + top, 0.15f, 0.15f),
+                        $"a lantern in open view in the {shot.Name} shot on a {aspect:F2} screen");
+                    Assert.IsFalse(Seen(shot, aspect, shot.LookAt.X + 60f, shot.LookAt.Z, 0f, top, 0.15f, 0.15f), "out of frame");
+                }
+            }
+
+            var loft = LanternShots.WindowView;
+            Assert.IsTrue(Seen(loft, LanternShots.WidestAspect, -0.15f, -14f, 0f, top, 0.15f, 0.15f), "on Pip's porch");
+            Assert.IsFalse(Seen(loft, LanternShots.WidestAspect, 0f, -30f, 0f, top, 0.15f, 0.15f), "behind Pip's house");
+            var bench = LanternShots.Bench;
+            Assert.IsTrue(Seen(bench, LanternShots.NarrowestAspect, -2.5f, -16.6f, 0f, top, 0.15f, 0.15f), "on the lawn before the hedge");
+            Assert.IsTrue(bench.InFrame(LanternShots.NarrowestAspect, -3.6f, top, -18f), "just behind the hedge, in frame");
+            Assert.IsFalse(Seen(bench, LanternShots.NarrowestAspect, -3.6f, -18f, 0f, top, 0.1f, 0.1f), "hidden by the hedge");
         }
 
         // ------------------------------------------------------------------------------------------------- the ground path
@@ -650,12 +684,114 @@ namespace SpookyStreet.Tests.Core
 
         // ------------------------------------------------------------------------------------------------- helpers
 
-        private static double Angle(float ax, float az, float bx, float bz)
+        /// <summary>
+        /// True when any sample of a piece (its top and mid-height, at its centre and four corners) lies inside the shot's
+        /// frame on a screen of <paramref name="aspect"/> with nothing between it and the eye: Pip's house (walls to the
+        /// eave, the roof to the ridge) or the south hedge (its modules and the side passage's, up to the hedge top).
+        /// </summary>
+        private static bool Seen(LanternShot shot, float aspect, float x, float z, float bottom, float top, float halfX, float halfZ)
         {
-            double dot = ax * bx + az * bz;
-            double la = Math.Sqrt(ax * ax + az * az);
-            double lb = Math.Sqrt(bx * bx + bz * bz);
-            return Math.Acos(Math.Max(-1.0, Math.Min(1.0, dot / Math.Max(la * lb, 1e-9)))) * 180.0 / Math.PI;
+            foreach (float y in new[] { top, (top + bottom) * 0.5f })
+            {
+                foreach (var (sx, sz) in new[] { (0f, 0f), (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+                {
+                    float px = x + sx * halfX, pz = z + sz * halfZ;
+                    if (shot.InFrame(aspect, px, y, pz) && !Blocked(shot.Eye, px, y, pz))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static bool Blocked(StagePoint eye, float x, float y, float z)
+        {
+            float dx = x - eye.X, dy = y - eye.Y, dz = z - eye.Z;
+            float length = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            int steps = Math.Max(2, (int)(length / 0.04f));
+            for (int i = 1; i < steps; i++)
+            {
+                float t = i / (float)steps;
+                float rx = eye.X + dx * t, ry = eye.Y + dy * t, rz = eye.Z + dz * t;
+                if (InHouse(rx, ry, rz) || InSouthHedge(rx, ry, rz))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool InHouse(float x, float y, float z)
+        {
+            float ax = Math.Abs(x - PipHouseArt.X);
+            bool walls = ax <= PipHouseArt.HalfWidth && z <= PipHouseArt.FrontZ && z >= PipHouseArt.BackZ && y >= 0f &&
+                         y <= PipHouseArt.EaveY;
+            bool roof = ax <= PipHouseArt.RoofHalfWidth && y >= PipHouseArt.EaveY && y <= PipHouseArt.RoofY(z);
+            return walls || roof;
+        }
+
+        private static readonly (float X0, float X1, float Z0, float Z1)[] SouthHedge = BuildSouthHedge();
+
+        private static (float, float, float, float)[] BuildSouthHedge()
+        {
+            var list = new List<(float, float, float, float)>();
+            foreach (var h in EnvironmentLayout.BoundaryHedges.Concat(EnvironmentLayout.SidePassage))
+            {
+                if (Math.Abs(h.Z + EnvironmentLayout.HedgeLineZ) > 0.01f)
+                {
+                    continue;
+                }
+
+                float halfX = h.Model == EnvironmentLayout.BoundaryHedgeLong ? EnvironmentLayout.HedgeLength * 0.5f : h.HalfX;
+                list.Add((h.X - halfX, h.X + halfX, h.Z - EnvironmentLayout.HedgeDepth * 0.5f, h.Z + EnvironmentLayout.HedgeDepth * 0.5f));
+            }
+
+            return list.ToArray();
+        }
+
+        private static bool InSouthHedge(float x, float y, float z)
+        {
+            if (y < 0f || y > PaperBatLayout.HedgeTop)
+            {
+                return false;
+            }
+
+            foreach (var (x0, x1, z0, z1) in SouthHedge)
+            {
+                if (x >= x0 && x <= x1 && z >= z0 && z <= z1)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The height of a backyard piece's top (its layout's own figure; 1 m where none is given, on the safe side).</summary>
+        private static float PieceTop(Placement p)
+        {
+            switch (p.Model)
+            {
+                case BackyardsLayout.GardenShed: return BackyardsLayout.ShedRoofNorthY;
+                case BackyardsLayout.WaterButt: return BackyardsLayout.ButtTop;
+                case BackyardsLayout.PumpkinPatch: return BackyardsLayout.RowTop;
+                case BackyardsLayout.CompostBins: return BackyardsLayout.BinTop;
+                case BackyardsLayout.BoxFort: return BackyardsLayout.FortTop;
+                case BackyardsLayout.SwingTree: return 6f;
+                case BackyardsLayout.GardenLantern: return BackyardsLayout.LanternPostTop;
+                case BackyardsLayout.WashingLineA:
+                case BackyardsLayout.WashingLineB:
+                case BackyardsLayout.WashingLinePip: return BackyardsLayout.PostTop;
+                case BackyardsLayout.YardGate: return BackyardsLayout.FenceTop;
+                case BackyardsLayout.GardenArch: return BackyardsLayout.ArchBeamY + 0.6f;
+                case EnvironmentLayout.Crate: return p.Y + BackyardsLayout.CrateTop;
+                case EnvironmentLayout.Pumpkin:
+                case EnvironmentLayout.JackOLantern: return p.Y + 0.45f;
+                default: return p.Y + 1f;
+            }
         }
 
         private static float Dist(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));

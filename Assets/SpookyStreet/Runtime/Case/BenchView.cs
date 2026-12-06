@@ -16,9 +16,9 @@ namespace SpookyStreet.Case
     {
         public const float HoldSeconds = 3f;
         public const float BlendSeconds = 0.6f;
-        public const float FieldOfView = 50f;
-
         private CinemachineCamera _camera;
+        private Camera _output;
+        private LanternShot _shot;
         private PipMotor _pip;
         private GameInput _input;
         private Vector3 _pipAtStart;
@@ -35,15 +35,17 @@ namespace SpookyStreet.Case
             var view = go.AddComponent<BenchView>();
             view._pip = pip;
             view._input = input;
+            view._output = output;
 
             var cameraObject = new GameObject("BenchViewCamera");
             cameraObject.transform.SetParent(go.transform, false);
-            EnvironmentSeat(out Vector3 eye);
-            cameraObject.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(BenchLookAt - eye, Vector3.up));
+            var bench = LanternShots.Bench;
+            Vector3 eye = V(bench.Eye);
+            cameraObject.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(V(bench.LookAt) - eye, Vector3.up));
             cameraObject.SetActive(false);
             var vcam = cameraObject.AddComponent<CinemachineCamera>();
             var lens = vcam.Lens;
-            lens.FieldOfView = FieldOfView;
+            lens.FieldOfView = bench.VerticalFov(LanternShots.NarrowestAspect);
             lens.NearClipPlane = 0.1f;
             lens.FarClipPlane = 200f;
             vcam.Lens = lens;
@@ -58,16 +60,6 @@ namespace SpookyStreet.Case
             return view;
         }
 
-        /// <summary>Eye position on the bench seat (the free end, beside Mr. Vale).</summary>
-        private static void EnvironmentSeat(out Vector3 eye)
-        {
-            var seat = LanternStage.Find(LanternStage.Bench).Position;
-            eye = new Vector3(seat.X, CaseStage.BenchEyeHeight, seat.Z);
-        }
-
-        /// <summary>Case 01 "Lantern": from the bench Mr. Vale sees Pip's front path, all of it (the bench view).</summary>
-        public static readonly Vector3 BenchLookAt = new Vector3(0f, 0.7f, -11.2f);
-
         /// <summary>The shot now showing (Bench, or a case shot such as the round window).</summary>
         public string Shot { get; private set; }
 
@@ -75,27 +67,40 @@ namespace SpookyStreet.Case
         public const string BenchShot = "bench";
 
         /// <summary>
-        /// Holds a case shot from <paramref name="eye"/> toward <paramref name="lookAt"/> (the round window from the
-        /// porch rail, the lane from the loft's window) the same way as the bench view: moving or time ends it.
+        /// Holds one of case 01's shots (<see cref="LanternShots"/>: the bench view, Look up to the round window, the
+        /// loft's view of Pip's porch): moving or time ends it. Its width is held on every screen; the lens's vertical
+        /// angle follows the screen's aspect each frame (<see cref="LanternShot.VerticalFov"/>).
         /// </summary>
-        public void Begin(string shot, Vector3 eye, Vector3 lookAt, float fieldOfView, float seconds = HoldSeconds)
+        public void Begin(LanternShot shot, float seconds = HoldSeconds)
         {
-            _camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(lookAt - eye, Vector3.up));
-            var lens = _camera.Lens;
-            lens.FieldOfView = fieldOfView;
-            _camera.Lens = lens;
-            Shot = shot;
+            Vector3 eye = V(shot.Eye);
+            _camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(V(shot.LookAt) - eye, Vector3.up));
+            _shot = shot;
+            FitLens();
+            Shot = shot.Name;
             Active = true;
             _left = seconds;
             _pipAtStart = _pip.transform.position;
             _camera.gameObject.SetActive(true);
         }
 
-        public void Begin()
+        /// <summary>The bench view of Pip's front path.</summary>
+        public void Begin() => Begin(LanternShots.Bench);
+
+        /// <summary>The screen's aspect (the output camera's), the narrowest supported when it is unknown.</summary>
+        public float Aspect => _output != null && _output.aspect > 0f ? _output.aspect : LanternShots.NarrowestAspect;
+
+        /// <summary>The lens's vertical angle now (tests).</summary>
+        public float FieldOfView => _camera.Lens.FieldOfView;
+
+        private void FitLens()
         {
-            EnvironmentSeat(out Vector3 eye);
-            Begin(BenchShot, eye, BenchLookAt, FieldOfView);
+            var lens = _camera.Lens;
+            lens.FieldOfView = _shot.VerticalFov(Aspect);
+            _camera.Lens = lens;
         }
+
+        private static Vector3 V(StagePoint p) => new Vector3(p.X, p.Y, p.Z);
 
         public void End()
         {
@@ -111,6 +116,7 @@ namespace SpookyStreet.Case
                 return;
             }
 
+            FitLens(); // a rotated or resized screen keeps the shot's width
             float dt = Time.deltaTime;
             if (dt <= 0f)
             {

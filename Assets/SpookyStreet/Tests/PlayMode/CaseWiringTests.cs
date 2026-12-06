@@ -402,9 +402,19 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsNotNull(director.SolveQuestion(LanternNotebook.QuestionWay, new[] { LanternNotebook.ValeWatch, LanternNotebook.SmallPrints }));
             Assert.IsTrue(director.Lantern.Stamped);
             yield return Frames(3);
-            while (director.Dialogue.IsOpen)
+            // June's reveal lines, then the reveal and the ending cutscenes (skipped here).
+            for (int guard = 0; guard < 40 && (director.Dialogue.IsOpen || director.RevealLinesWaiting ||
+                                               (director.Cutscenes != null && (director.Cutscenes.Playing || director.Cutscenes.RevealPending))); guard++)
             {
-                director.Dialogue.Skip();
+                if (director.Cutscenes != null && director.Cutscenes.Playing)
+                {
+                    director.Cutscenes.Player.SkipNow();
+                }
+                else if (director.Dialogue.IsOpen)
+                {
+                    director.Dialogue.Skip();
+                }
+
                 yield return Frames(2);
             }
 

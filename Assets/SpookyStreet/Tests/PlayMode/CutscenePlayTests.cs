@@ -14,15 +14,17 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.PlayMode
 {
     /// <summary>
-    /// S002.5b cutscenes in the running game (D28): a new game plays the opening and gives control on the arrival
-    /// porch; skip works on touch, keyboard and gamepad; the third deduction plays the reveal once, built from the
-    /// child's stickers; the notebook rewatches both; Continue and a reload never replay a seen cutscene; pause freezes
-    /// it. Fresh temporary save folder per test.
+    /// S002.5b cutscenes in the running game (D28), on case 01 "Lantern" (docs/case01-lantern.md §9): a new game plays
+    /// the opening and gives control on the arrival porch; skip works on touch, keyboard and gamepad; meeting June after
+    /// both deductions plays the reveal once, built from the child's stickers, and the ending follows it; the notebook
+    /// rewatches the opening and the reveal; Continue and a reload never replay a seen cutscene; pause freezes it. Fresh
+    /// temporary save folder per test.
     /// </summary>
     public class CutscenePlayTests : InputTestFixture
     {
@@ -163,6 +165,7 @@ namespace SpookyStreet.Tests.PlayMode
                     }
 
                     Assert.IsFalse(Game.Controls.GameplayEnabled);
+                    Assert.IsFalse(Director.Lantern.Has(LanternFact.LanternGift), "the star lantern appears after the opening, in play");
                 }
 
                 yield return null;
@@ -173,15 +176,17 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.GreaterOrEqual(lines.Count, 3, "the text line plays its captions");
             yield return Frames(3);
             AssertOnThePorchInControl();
-            Assert.AreEqual(0, Director.State.Count, "the three knocks happen in play, not in the opening");
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "the star lantern glows on her hook once the opening ends");
+            Assert.AreEqual(1, Director.Lantern.Count, "nothing else of the case happens in the opening");
             Assert.IsFalse(Player.LastSkipped);
 
-            // The child can walk at once: the knocks come during the first steps.
+            // The child can walk at once.
+            float before = Game.Pip.DistanceWalked;
             Press(_keyboard.wKey);
             yield return Wait(1.2f);
             Release(_keyboard.wKey);
             yield return Frames(3);
-            Assert.IsTrue(Director.State.Has(CaseFact.HeardKnocks), "the arrival knocks play in play");
+            Assert.Greater(Game.Pip.DistanceWalked - before, 0.5f, "Pip walks off the porch in play");
             Assert.AreEqual(1, Player.PlayCount);
         }
 
@@ -266,82 +271,88 @@ namespace SpookyStreet.Tests.PlayMode
             AssertOnThePorchInControl();
         }
 
-        /// <summary>Plays the case to the reopening with every clue found and nothing solved.</summary>
-        private static IEnumerator PlayToTheReopening()
+        private static readonly string[] Who = { N.WindowGirl, N.StarLantern, N.SmallPrints };
+        private static readonly string[] Way = { N.ValeWatch, N.SideGate };
+
+        /// <summary>Plays the lantern case to its two deductions with every clue they need found; June is not met yet.</summary>
+        private static IEnumerator PlayToBothDeductions()
         {
             var director = Director;
+            for (int guard = 0; guard < 200 && !director.Lantern.Has(LanternFact.LanternGift); guard++)
+            {
+                yield return null;
+            }
+
             foreach (var action in new[]
                      {
-                         CaseAction.Of(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-                         CaseAction.Of(CaseActionKind.SitOnBench), CaseAction.Of(CaseActionKind.ExamineCloth),
-                         CaseAction.Of(CaseActionKind.EnterAttic), CaseAction.Of(CaseActionKind.ExamineSill),
-                         CaseAction.Talk(Speaker.June), CaseAction.Of(CaseActionKind.EnterFoyer),
-                         CaseAction.Of(CaseActionKind.LiftLatch), CaseAction.Of(CaseActionKind.ExamineGrille),
-                         CaseAction.Of(CaseActionKind.LinkArm), CaseAction.Of(CaseActionKind.TurnCrank),
+                         LanternAction.Of(LanternActionKind.LookAtLantern), LanternAction.Of(LanternActionKind.LookUp),
+                         LanternAction.Talk(LanternWitness.Vale), LanternAction.Of(LanternActionKind.SitOnBench),
+                         LanternAction.Of(LanternActionKind.LookAtGate), LanternAction.Of(LanternActionKind.LookAtPrints),
                      })
             {
-                director.Perform(action);
-                director.Dialogue.Skip();
-                director.Cutaway.Skip();
-                yield return Frames(2);
-            }
-
-            director.Captions.Clear();
-            yield return Wait(0.3f);
-            director.Perform(CaseAction.Of(CaseActionKind.ArriveAtPorch));
-            Assert.IsTrue(director.State.Has(CaseFact.CaseClosed));
-            Assert.IsTrue(director.FinalePlaying, "the reopening (the world action's show) plays");
-            yield return Wait(FinaleView.IntroSeconds + 0.3f);
-            while (director.Dialogue.IsOpen)
-            {
+                director.Do(action);
                 director.Dialogue.Skip();
                 yield return Frames(2);
+                director.Bench.End();
             }
 
-            yield return Wait(FinaleView.HoldAfterLines + 0.4f);
-            Assert.IsTrue(director.Notebook.IsOpen, "Kit asks; the notebook opens");
-            Assert.IsFalse(Cutscenes.Playing, "no reveal before the child's deductions");
+            Assert.IsNotNull(director.SolveQuestion(N.QuestionWho, Who));
+            Assert.IsNotNull(director.SolveQuestion(N.QuestionWay, Way));
+            yield return Frames(5);
+            Assert.IsFalse(director.Lantern.Stamped, "the stamp waits for June");
+            Assert.IsFalse(Cutscenes.Playing, "no reveal before the child has met June");
             Assert.IsFalse(Cutscenes.RevealPending);
+        }
+
+        /// <summary>Meets June (the stamp), lets her own reveal lines play on the card, then waits for the reveal cutscene.</summary>
+        private static IEnumerator MeetJuneAndHearHer()
+        {
+            var director = Director;
+            director.Do(LanternAction.Talk(LanternWitness.June));
+            Assert.IsTrue(director.Lantern.Stamped, "meeting June after both deductions stamps the case");
+            var heard = new List<string>();
+            for (int guard = 0; guard < 60 && !Cutscenes.Playing; guard++)
+            {
+                if (director.Dialogue.IsOpen)
+                {
+                    Assert.IsFalse(Cutscenes.Playing, "never over June's own lines");
+                    heard.Add(director.Dialogue.CurrentLine.Key);
+                    director.Dialogue.Skip();
+                }
+
+                yield return Frames(2);
+            }
+
+            CollectionAssert.IsSubsetOf(new[] { LanternKeys.JuneDark }, heard, "June's own reveal lines come first");
+            Assert.IsTrue(Cutscenes.Playing, "then the reveal plays");
         }
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator TheThirdDeductionPlaysTheRevealOnceAndAReloadNeverReplaysIt()
+        public IEnumerator MeetingJuneAfterBothDeductionsPlaysTheRevealOnceThenTheEnding()
         {
             CaseCutscenes.AutoPlayOpening = false;
             yield return NewGame();
-            yield return PlayToTheReopening();
+            yield return PlayToBothDeductions();
             var director = Director;
-            director.Notebook.Close();
-            yield return Frames(2);
 
-            // Never ahead of the child: the reveal refuses to play before the stamp.
+            // Never ahead of the child: the reveal and the ending refuse to play before the stamp.
             Assert.IsFalse(Cutscenes.Play(C01Cutscenes.RevealId, false));
+            Assert.IsFalse(Cutscenes.Play(LanternCutscenes.EndingId, false));
             Assert.IsFalse(Cutscenes.WatchAgain(C01Cutscenes.RevealId));
 
             var audio = new RecordingAudio();
             Cutscenes.Audio = audio;
-            var entry = new[] { N.SillSnag, N.ValeDoor, N.BeaFlash };
-            Assert.IsNotNull(director.SolveQuestion(N.QuestionSource, new[] { N.WoodenPiece, N.FloorHum }));
-            Assert.IsNotNull(director.SolveQuestion(N.QuestionEntry, entry));
-            yield return Frames(5);
-            Assert.IsFalse(Cutscenes.Playing, "two deductions: no reveal yet");
-            Assert.IsNotNull(director.SolveQuestion(N.QuestionMoved, new[] { N.LooseArm, N.OwlBooth }));
-            Assert.IsTrue(director.State.Has(CaseFact.CaseStamped));
-            yield return Frames(2);
-            Assert.IsTrue(Cutscenes.Playing, "the third deduction plays the reveal");
+            yield return MeetJuneAndHearHer();
             Assert.AreEqual(C01Cutscenes.RevealId, Player.LastId);
-            Assert.IsFalse(director.FinalePlaying, "never on top of the reopening");
             Assert.IsFalse(Game.Controls.GameplayEnabled);
-            var expected = new List<string>();
-            expected.AddRange(CaseDeduction.Comic(N.Question(N.QuestionEntry), entry));
-            expected.AddRange(CaseDeduction.Comic(N.Question(N.QuestionSource), new[] { N.WoodenPiece, N.FloorHum }));
-            expected.AddRange(CaseDeduction.Comic(N.Question(N.QuestionMoved), new[] { N.LooseArm, N.OwlBooth }));
-            CollectionAssert.AreEqual(expected, Player.Current.Stickers, "staged from the child's own stickers");
+            Assert.AreEqual("duck:True", audio.Calls.FirstOrDefault(), "the street ducks under it");
+            var expected = Way.Concat(Who).ToList();
+            CollectionAssert.AreEqual(expected, Player.Current.Stickers, "staged from the child's own stickers, the way first");
 
-            // The child's sticker shows on each sticker shot; the page turns between the street and the interior.
+            // The child's sticker shows on each sticker shot; June's way follows with its captions; Pip stays out of frame.
             var stickers = new HashSet<string>();
-            bool turned = false;
+            var captions = new List<string>();
             bool pipHidden = false;
             while (Player.Active && Player.LastId == C01Cutscenes.RevealId)
             {
@@ -350,184 +361,87 @@ namespace SpookyStreet.Tests.PlayMode
                     stickers.Add(Player.Playback.Beat.StickerId);
                 }
 
-                turned |= Player.PageTurning;
+                string caption = Player.Playback?.CaptionKey;
+                if (caption != null && !captions.Contains(caption))
+                {
+                    captions.Add(caption);
+                }
+
                 pipHidden |= Game.Pip.GetComponentsInChildren<Renderer>().All(r => !r.enabled);
                 yield return null;
             }
 
             CollectionAssert.AreEquivalent(expected, stickers);
-            // In the data's time order (S003a: the witnesses' babble on their stickers, the score timed to end at the
-            // reopening, so it starts a little after the first sticker's babble).
-            var reveal = C01Cutscenes.Reveal(director.State, director.Answers);
-            var heard = new List<(float at, string call)>();
-            for (int i = 0; i < reveal.Beats.Count; i++)
-            {
-                foreach (var cue in reveal.Beats[i].Signals)
-                {
-                    if (cue.Channel == CueChannel.Music)
-                    {
-                        heard.Add((reveal.BeatStart(i) + cue.At, "play:" + cue.Id));
-                    }
-                    else if (cue.Channel == CueChannel.Babble && CutsceneAudio.TryParseBabble(cue.Id, out var who, out var how))
-                    {
-                        heard.Add((reveal.BeatStart(i) + cue.At, "babble:" + who + "." + how));
-                    }
-                }
-            }
-
-            var calls = new List<string> { "duck:True" };
-            calls.AddRange(heard.OrderBy(h => h.at).Select(h => h.call));
-            calls.Add("stop:" + CutsceneAudio.MusicReveal);
-            calls.Add("duck:False");
-            CollectionAssert.IsSubsetOf(new[] { "play:" + CutsceneAudio.MusicReveal, "babble:Vale.Neutral", "babble:Bea.Surprised",
-                "babble:Kit.Happy", "babble:June.Happy" }, calls);
-            CollectionAssert.AreEqual(calls, audio.Calls.Take(calls.Count), "the audio hook hears the reveal's cues");
-            Assert.IsTrue(turned, "the page turns into the house");
+            CollectionAssert.AreEqual(new[] { LanternKeys.RevealTable, LanternKeys.RevealGardenGate, LanternKeys.RevealStones, LanternKeys.RevealHook },
+                captions, "June's way: the table, the garden gate, the stones, the hook");
             Assert.IsTrue(pipHidden, "Pip stays out of the reveal's frames");
 
-            // S004: the seed follows at once (the bars stay down), marked seen, the photo's puppets glinting.
-            Assert.IsTrue(Player.Active, "the seed follows the reveal");
-            Assert.AreEqual(C01Cutscenes.SeedId, Player.LastId);
+            // The ending follows at once (the bars stay down), marked seen, and play starts behind Pip on her porch.
+            Assert.IsTrue(Player.Active, "the ending follows the reveal");
+            Assert.AreEqual(LanternCutscenes.EndingId, Player.LastId);
             Assert.IsFalse(Player.Rewatching);
             Assert.AreEqual(1f, Player.Playback.Letterbox, "no slide out and in between the two");
-            CollectionAssert.Contains(Cutscenes.Progress.Seen, C01Cutscenes.SeedId);
-            Assert.IsFalse(Game.Controls.GameplayEnabled);
-            var glints = new HashSet<string>();
-            bool crestPage = false;
+            CollectionAssert.Contains(Cutscenes.Progress.Seen, LanternCutscenes.EndingId);
+            captions.Clear();
             while (Player.Active)
             {
-                if (Cutscenes.GlintPart != null)
+                string caption = Player.Playback?.CaptionKey;
+                if (caption != null && !captions.Contains(caption))
                 {
-                    glints.Add(Cutscenes.GlintPart);
+                    captions.Add(caption);
                 }
 
-                crestPage |= Player.PageTurning && Player.Playback?.Beat?.Id == "mount";
                 yield return null;
             }
 
-            CollectionAssert.AreEquivalent(new[] { SpookyStreet.Core.World.KeepsakeArt.PuppetOwl, C01Cutscenes.SeedPuppet }, glints, "the owl, then the moon");
-            Assert.IsTrue(crestPage, "the page turns from the photo's crest to the booth's");
+            CollectionAssert.AreEqual(new[]
+            {
+                LanternKeys.EndingFold, LanternKeys.EndingWindow, LanternKeys.EndingBooth, LanternKeys.EndingBadge, LanternKeys.EndingString,
+                LanternKeys.EndingDrawing,
+            }, captions, "the bat lantern, the round window, the booth, the badge, the string, the old drawing");
             Assert.IsFalse(Player.LastSkipped);
+            Assert.AreEqual("duck:False", audio.Calls.LastOrDefault(), "the street comes back after it");
             yield return Frames(3);
             AssertOnThePorchInControl();
-            Assert.AreEqual(1f, HudAlpha);
             Assert.IsTrue(Game.Pip.GetComponentsInChildren<Renderer>().Any(r => r.enabled), "Pip is back");
-            if (director.Cast != null && director.Cast.Kit != null)
-            {
-                Assert.IsTrue(director.Cast.Kit.gameObject.activeSelf, "Kit is back at her booth");
-                Assert.IsTrue(director.Cast.June.gameObject.activeSelf, "June is back on the porch");
-            }
 
-            if (director.House != null)
-            {
-                Assert.IsTrue(director.House.DoorOpen, "the door is as the facts say");
-                Assert.IsFalse(director.House.ForceInteriorVisible);
-            }
-
-            // Once: nothing plays them again by itself, not even "the street remembers" in the run of the stamp.
+            // Once: nothing plays them again by itself.
             yield return Wait(2f);
             Assert.AreEqual(2, Player.PlayCount);
             CollectionAssert.Contains(Cutscenes.Progress.Seen, C01Cutscenes.RevealId);
             Assert.IsTrue(Cutscenes.StampedThisSession);
-            CaseCutscenes.AutoPlayOpening = true;
-            Cutscenes.OnContinue();
-            Assert.IsFalse(Cutscenes.Playing, "not in the session where the stamp happened");
-            CaseCutscenes.AutoPlayOpening = false;
-
-            // Reload and Continue: the first load after the stamp plays "the street remembers" once, before control.
-            CaseCutscenes.AutoPlayOpening = true;
-            yield return LoadGame();
-            Assert.IsTrue(Director.State.Has(CaseFact.CaseStamped));
-            Assert.IsTrue(Director.Street.WorldView.Any, "the street lays its memories over the world");
-            Game.Ui.ContinueButton.onClick.Invoke();
-            yield return Frames(3);
-            Assert.AreEqual(GameState.Playing, Game.Flow.State);
-            Assert.IsTrue(Cutscenes.Playing, "the street remembers");
-            Assert.AreEqual(C01Cutscenes.StreetRemembersId, Player.LastId);
-            Assert.IsFalse(Game.Controls.GameplayEnabled, "before control");
-            CollectionAssert.Contains(Cutscenes.Progress.Seen, C01Cutscenes.StreetRemembersId, "marked before it plays");
-            int bells = Director.Street.BellDings;
-            var lines = new HashSet<string>();
-            bool sawHour = false, sawKit = false;
-            string lastBeat = null;
-            while (Player.Active)
-            {
-                if (Player.Line.gameObject.activeInHierarchy)
-                {
-                    lines.Add(Player.Line.text);
-                }
-
-                // S004 polish: on the hour, Mr. Vale's face on one side and the bowing roof owl on the other, in the
-                // same picture; Kit's wave in the middle of hers (the models where they really stand, through the real
-                // camera, one frame into the beat so the camera has moved there).
-                var beat = Player.Playback?.Beat;
-                var cam = Game.CameraRig.OutputCamera;
-                if (beat != null && beat.Id == "hour" && lastBeat == "hour" && Player.Playback.BeatTime >= 0.3f && !sawHour)
-                {
-                    sawHour = true;
-                    var vale = ModelKit.RendererBounds(Game.Witnesses.Vale.gameObject);
-                    var head = OnPhone(cam, new Vector3(vale.center.x, vale.max.y - 0.15f, vale.center.z));
-                    var owl = OnPhone(cam, ModelKit.RendererBounds(Game.Environment.OwlPuppet.gameObject).center);
-                    Assert.Greater(head.z, 0f);
-                    Assert.Greater(owl.z, 0f);
-                    Assert.That(head.x, Is.InRange(0.03f, 0.45f), "Mr. Vale on the left: " + head);
-                    Assert.That(owl.x, Is.InRange(0.55f, 0.97f), "the roof owl on the right: " + owl);
-                    Assert.That(owl.y, Is.InRange(0.15f, 0.86f), "the owl clears the letterbox: " + owl);
-                }
-
-                if (beat != null && beat.Id == "kit" && lastBeat == "kit" && Player.Playback.BeatTime >= 0.3f && !sawKit)
-                {
-                    sawKit = true;
-                    var kit = OnPhone(cam, ModelKit.RendererBounds(Director.Cast.Kit.gameObject).center);
-                    Assert.Greater(kit.z, 0f);
-                    Assert.That(kit.x, Is.InRange(0.3f, 0.7f), "Kit in the middle of the picture: " + kit);
-                }
-
-                lastBeat = beat?.Id;
-                yield return null;
-            }
-
-            Assert.IsTrue(sawHour && sawKit, "both reframed beats played");
-            Assert.GreaterOrEqual(lines.Count, 4, "its captions play");
-            Assert.AreEqual(bells + 1, Director.Street.BellDings, "the booth's bell dings on the hour");
-            yield return Frames(3);
-            AssertOnThePorchInControl();
             Assert.IsFalse(Cutscenes.RevealPending);
-            Assert.AreEqual(1, Player.PlayCount);
 
-            // The next load: nothing plays by itself; the seen set and the stamp are kept.
+            // Reload and Continue: nothing replays, and the seen set and the stamp are kept.
+            CaseCutscenes.AutoPlayOpening = true;
             yield return LoadGame();
+            Assert.IsTrue(Director.Lantern.Stamped);
             Game.Ui.ContinueButton.onClick.Invoke();
             yield return Frames(10);
+            Assert.AreEqual(GameState.Playing, Game.Flow.State);
             Assert.IsFalse(Cutscenes.Playing, "Continue never replays a seen cutscene");
             Assert.AreEqual(0, Player.PlayCount);
-            CollectionAssert.IsSupersetOf(Cutscenes.Progress.Seen,
-                new[] { C01Cutscenes.RevealId, C01Cutscenes.SeedId, C01Cutscenes.StreetRemembersId }, "still seen after the reload");
+            CollectionAssert.IsSupersetOf(Cutscenes.Progress.Seen, new[] { C01Cutscenes.RevealId, LanternCutscenes.EndingId },
+                "still seen after the reload");
             Assert.IsTrue(Game.Controls.GameplayEnabled);
         }
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator TheNewCutscenesSkipOnEveryScheme()
+        public IEnumerator TheLanternCutscenesSkipOnEveryScheme()
         {
             CaseCutscenes.AutoPlayOpening = false;
             yield return NewGame();
-            yield return PlayToTheReopening();
-            var director = Director;
-            director.Notebook.Close();
-            yield return Frames(2);
-            director.SolveQuestion(N.QuestionSource, new[] { N.FloorHum, N.WoodenPiece });
-            director.SolveQuestion(N.QuestionEntry, new[] { N.ValeDoor, N.Cloth, N.SillSnag });
-            director.SolveQuestion(N.QuestionMoved, new[] { N.OwlBooth, N.LooseArm });
-            yield return Frames(3);
+            yield return PlayToBothDeductions();
+            yield return MeetJuneAndHearHer();
             Assert.AreEqual(C01Cutscenes.RevealId, Player.LastId);
 
-            // Skipping the reveal (the disc) still ends the night on the seed; two taps skip the seed.
+            // Skipping the reveal (the disc) still ends the night on the ending; two taps skip the ending.
             yield return Wait(1f);
             Player.Frame.SkipButton.onClick.Invoke();
             yield return Wait(CutscenePlayback.SkipExitBlend + 0.2f);
             Assert.IsTrue(Player.Active);
-            Assert.AreEqual(C01Cutscenes.SeedId, Player.LastId, "the seed follows a skipped reveal too");
+            Assert.AreEqual(LanternCutscenes.EndingId, Player.LastId, "the ending follows a skipped reveal too");
             yield return Wait(1f);
             Player.Frame.TapCatcher.onClick.Invoke();
             Assert.IsTrue(Player.Active && Player.Gate.Armed, "one stray tap never skips");
@@ -537,24 +451,22 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(Player.Active);
             AssertOnThePorchInControl();
 
-            // "The street remembers" on the next load: keyboard Space twice skips it.
-            CaseCutscenes.AutoPlayOpening = true;
-            yield return LoadGame();
-            Game.Ui.ContinueButton.onClick.Invoke();
+            // Keyboard Space twice skips a rewatch of the reveal.
+            Director.OpenNotebook();
             yield return Frames(3);
-            Assert.AreEqual(C01Cutscenes.StreetRemembersId, Player.LastId);
+            Assert.IsTrue(Cutscenes.WatchAgain(C01Cutscenes.RevealId));
+            yield return Frames(2);
             yield return Wait(1f);
             yield return Tap(_keyboard.spaceKey);
             yield return Tap(_keyboard.spaceKey);
             Assert.IsTrue(Player.LastSkipped, "keyboard skips");
-            yield return Wait(CutscenePlayback.SkipExitBlend + 0.2f);
-            AssertOnThePorchInControl();
+            yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
+            Assert.IsFalse(Player.Active, "a rewatch never chains");
+            Assert.IsTrue(Director.Notebook.IsOpen, "back to the notebook");
 
-            // Gamepad South twice under reduced motion, through a rewatch of the seed (a cut straight back).
+            // Gamepad South twice under reduced motion (a cut straight back).
             AmbientMotion.ReducedMotion = true;
-            Director.OpenNotebook();
-            yield return Frames(3);
-            Assert.IsTrue(Cutscenes.WatchAgain(C01Cutscenes.SeedId));
+            Assert.IsTrue(Cutscenes.WatchAgain(C01Cutscenes.RevealId));
             yield return Frames(2);
             Assert.IsTrue(Player.ReducedMotion);
             yield return Wait(1f);
@@ -568,18 +480,19 @@ namespace SpookyStreet.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator TheNotebookRewatchesBothCutscenes()
+        public IEnumerator TheNotebookRewatchesTheOpeningAndTheReveal()
         {
             CaseCutscenes.AutoPlayOpening = false;
             yield return NewGame();
-            yield return PlayToTheReopening();
+            yield return PlayToBothDeductions();
             var director = Director;
             var notebook = director.Notebook;
             var rewatch = Cutscenes.Rewatch;
 
             // Before the stamp: the opening is offered from any page, the reveal is not.
+            director.OpenNotebook();
+            yield return Frames(3);
             Assert.IsTrue(notebook.IsOpen);
-            yield return Frames(2);
             Assert.IsTrue(rewatch.OpeningButton.gameObject.activeInHierarchy, "the opening is rewatchable");
             Assert.IsNull(rewatch.RevealButton, "no reveal before the case is stamped");
             var pipBefore = Game.Pip.transform.position;
@@ -597,16 +510,12 @@ namespace SpookyStreet.Tests.PlayMode
             notebook.Close();
             yield return Frames(2);
 
-            // Solve, let the reveal start and skip it, then rewatch it from the case page with the gamepad.
-            director.SolveQuestion(N.QuestionSource, new[] { N.FloorHum, N.WoodenPiece });
-            director.SolveQuestion(N.QuestionEntry, new[] { N.ValeDoor, N.Cloth, N.SillSnag });
-            director.SolveQuestion(N.QuestionMoved, new[] { N.OwlBooth, N.LooseArm });
-            yield return Frames(3);
-            Assert.IsTrue(Cutscenes.Playing);
+            // Meet June, let the reveal start and skip it and the ending, then rewatch it from the case page.
+            yield return MeetJuneAndHearHer();
             yield return Wait(1f);
             Player.SkipNow();
             yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
-            Assert.AreEqual(C01Cutscenes.SeedId, Player.LastId, "the seed follows");
+            Assert.AreEqual(LanternCutscenes.EndingId, Player.LastId, "the ending follows");
             Player.SkipNow();
             yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
             Assert.IsFalse(Cutscenes.Playing);
@@ -615,8 +524,8 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Frames(3);
             Assert.IsNotNull(notebook.FinalCard, "the case page");
             Assert.IsNotNull(rewatch.RevealButton, "the case page offers the reveal");
-            Assert.IsNotNull(rewatch.SeedButton, "and the old photo");
-            Assert.IsNotNull(rewatch.StreetButton, "and the street the next day");
+            Assert.IsNull(rewatch.SeedButton, "the retired old photo is not offered");
+            Assert.IsNull(rewatch.StreetButton, "nor the knocks case's street scene");
             rewatch.RevealButton.onClick.Invoke();
             yield return Frames(2);
             Assert.IsTrue(Cutscenes.Playing && Player.Rewatching);
@@ -627,43 +536,22 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(notebook.IsOpen, "back to the case page after watching it through (a rewatch never chains)");
             Assert.AreEqual(plays + 1, Player.PlayCount);
 
-            // Touch: the two new discs.
+            // Keyboard and gamepad rewatch too: on the case page V and North play the reveal.
             pipBefore = Game.Pip.transform.position;
-            foreach (string id in new[] { C01Cutscenes.SeedId, C01Cutscenes.StreetRemembersId })
-            {
-                notebook.ShowPage(notebook.PageCount - 1);
-                yield return Frames(2);
-                var button = id == C01Cutscenes.SeedId ? rewatch.SeedButton : rewatch.StreetButton;
-                Assert.IsNotNull(button, id);
-                button.onClick.Invoke();
-                yield return Frames(2);
-                Assert.IsTrue(Cutscenes.Playing && Player.Rewatching, id);
-                Assert.AreEqual(id, Player.LastId);
-                yield return Wait(1.5f);
-                Player.SkipNow();
-                yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
-                Assert.IsTrue(notebook.IsOpen, id + ": back to the notebook");
-                Assert.Less(Vector3.Distance(pipBefore, Game.Pip.transform.position), 0.05f, id + ": a rewatch never moves Pip");
-            }
-
-            // Keyboard and gamepad rewatch too: on the case page V and North step through the reveal, the photo and
-            // the street.
-            var order = new List<string>();
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 2; i++)
             {
                 notebook.ShowPage(notebook.PageCount - 1);
                 yield return Frames(2);
                 yield return Tap(i % 2 == 0 ? _keyboard.vKey : _gamepad.buttonNorth);
                 yield return Frames(2);
                 Assert.IsTrue(Cutscenes.Playing, i % 2 == 0 ? "V rewatches" : "gamepad North rewatches");
-                order.Add(Player.LastId);
+                Assert.AreEqual(C01Cutscenes.RevealId, Player.LastId);
                 Player.SkipNow();
                 yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
                 Assert.IsTrue(notebook.IsOpen);
+                Assert.Less(Vector3.Distance(pipBefore, Game.Pip.transform.position), 0.05f, "a rewatch never moves Pip");
             }
 
-            CollectionAssert.AreEqual(new[] { C01Cutscenes.RevealId, C01Cutscenes.SeedId, C01Cutscenes.StreetRemembersId,
-                C01Cutscenes.RevealId }, order);
             notebook.Close();
             yield return Frames(3);
             Assert.IsTrue(Game.Controls.GameplayEnabled);

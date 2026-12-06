@@ -46,7 +46,8 @@ namespace SpookyStreet.Case
         public const float HatDuck = 0.36f;
 
         /// <summary>The round attic window of the owl house, where the WindowLampCard sits (WP2 contract).</summary>
-        public static readonly Vector3 RoundWindow = new Vector3(EnvironmentLayout.HouseX, 4.3f, EnvironmentLayout.HouseZ - 2f);
+        public static readonly Vector3 RoundWindow =
+            new Vector3(LanternShots.RoundWindow.X, LanternShots.RoundWindow.Y, LanternShots.RoundWindow.Z);
 
         /// <summary>The badge on Pip's cape: this high over her soles, this far behind her root (WP2 contract).</summary>
         public const float BadgeHeight = 0.8f;

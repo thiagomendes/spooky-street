@@ -119,6 +119,9 @@ namespace SpookyStreet.Case
         /// <summary>The last step applied (tests and debugging).</summary>
         public LanternStep LastStep { get; private set; }
 
+        /// <summary>June's reveal lines wait for the screen (the reveal cutscene follows them, never cuts in first).</summary>
+        public bool RevealLinesWaiting => _revealAfterNotebook != null;
+
         public string SaveDirectory { get; private set; }
 
         public CaseUseTargets Targets { get; private set; }
@@ -863,14 +866,11 @@ namespace SpookyStreet.Case
             return script;
         }
 
-        /// <summary>The eye of the "Look up" shot: Pip's eye at the porch rail.</summary>
-        public static Vector3 LookUpEye => new Vector3(LanternStage.WindowLookSpot.X, 1.65f, LanternStage.WindowLookSpot.Z);
+        /// <summary>The "Look up" shot's name (<see cref="LanternShots.LookUp"/>).</summary>
+        public static readonly string LookUpShot = LanternShots.LookUp.Name;
 
-        /// <summary>The loft's view out of the round window: just outside the glass, down the lane to Pip's porch hook.</summary>
-        public static Vector3 WindowViewEye => LanternSet.RoundWindow + new Vector3(0f, 0.15f, -0.7f);
-
-        public const string LookUpShot = "look_up";
-        public const string WindowViewShot = "window_view";
+        /// <summary>The loft's view of Pip's porch (<see cref="LanternShots.WindowView"/>).</summary>
+        public static readonly string WindowViewShot = LanternShots.WindowView.Name;
 
         private void Stage(LanternAction action, LanternStep step)
         {
@@ -883,13 +883,12 @@ namespace SpookyStreet.Case
                     break;
                 case LanternActionKind.LookUp:
                     // A telephoto look up the lane: the pointy hat ducks at the round window, every time (§8).
-                    Bench.Begin(LookUpShot, LookUpEye, LanternSet.RoundWindow, 16f, BenchView.HoldSeconds + 1.5f);
+                    Bench.Begin(LanternShots.LookUp, BenchView.HoldSeconds + 1.5f);
                     Props?.DuckHat();
                     _shotHeld = true;
                     break;
                 case LanternActionKind.LookOutWindow:
-                    var hook = LanternStage.StarLanternSpot;
-                    Bench.Begin(WindowViewShot, WindowViewEye, new Vector3(hook.X, hook.Y, hook.Z), 24f, BenchView.HoldSeconds + 1.5f);
+                    Bench.Begin(LanternShots.WindowView, BenchView.HoldSeconds + 1.5f);
                     _shotHeld = true;
                     break;
                 case LanternActionKind.Talk:
