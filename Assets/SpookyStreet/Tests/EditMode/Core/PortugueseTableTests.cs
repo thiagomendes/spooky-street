@@ -168,7 +168,7 @@ namespace SpookyStreet.Tests.Core
             };
             var prefixes = new[]
             {
-                "c01.caption.", "c01.examine.", "c01.notebook.note_", "c01.notebook.tag_", "c01.cutscene.", "c01.hint.",
+                "c01.caption.", "c01.examine.", "c01.notebook.note_", "c01.notebook.tag_", "c01.notebook.musing_", "c01.cutscene.", "c01.hint.",
                 "ui.hint.",
             };
             int checkedLines = 0;
