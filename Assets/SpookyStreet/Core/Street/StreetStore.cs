@@ -140,6 +140,38 @@ namespace SpookyStreet.Core.Street
             return true;
         }
 
+        /// <summary>
+        /// The lantern case's counterpart of <see cref="Observe(string, CaseState)"/>: after its stamp, the street
+        /// remembers it. Returns true when the street changed.
+        /// </summary>
+        public bool Observe(LanternState caseState) => Set(StreetRules.Observe(State, caseState));
+
+        /// <summary>
+        /// Drops the retired knocks case from the street (its memories and its solved entry), keeping every other
+        /// memory. Loads first. A newer build's file is left untouched on disk. Returns true when the street changed.
+        /// </summary>
+        public bool RetireKnocksCase()
+        {
+            Load();
+            return Set(StreetRules.WithoutKnocksCase(State));
+        }
+
+        private bool Set(StreetState next)
+        {
+            if (next.Equals(State))
+            {
+                return false;
+            }
+
+            State = next;
+            if (!_slot.WritesBlocked)
+            {
+                _slot.Write(StreetCodec.Serialize(State));
+            }
+
+            return true;
+        }
+
         /// <summary>Confirmed "Replay case": nothing to write, the street keeps its memories (D29).</summary>
         public StreetState Replay()
         {

@@ -169,10 +169,14 @@ namespace SpookyStreet.Tests.Core
                 Assert.IsTrue(ids.Add(id), id);
                 Assert.IsTrue(StreetMemories.TryParse(id, out var parsed));
                 Assert.AreEqual(memory, parsed);
-                Assert.AreEqual(C01, StreetMemories.CaseOf(memory));
+                // Case 01 is the retired knocks case (D42) or the lantern case that replaced it (D36).
+                CollectionAssert.Contains(new[] { C01, LanternCase.CaseId }, StreetMemories.CaseOf(memory));
             }
 
             Assert.LessOrEqual(StreetMemories.ForCase(C01).Count, 5, "a small set per case (world-and-cases §5)");
+            Assert.LessOrEqual(StreetMemories.ForCase(LanternCase.CaseId).Count, 5, "a small set per case");
+            Assert.AreEqual(StreetMemories.All.Count,
+                StreetMemories.ForCase(C01).Count + StreetMemories.ForCase(LanternCase.CaseId).Count);
             Assert.IsFalse(StreetMemories.TryParse("street.c01.unknown", out _));
         }
     }

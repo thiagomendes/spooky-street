@@ -4,6 +4,31 @@ using System.Collections.Generic;
 namespace SpookyStreet.Core.Case
 {
     /// <summary>
+    /// What the deduction rules need from a question, whichever case it belongs to: its ideas (one slot each), the
+    /// stickers that can stand for each idea and its honest decoys. Implemented by the knocks case's
+    /// <see cref="CaseQuestion"/> and the lantern case's <see cref="LanternQuestion"/>, so both share one matching,
+    /// one scaffold and one board.
+    /// </summary>
+    public interface IDeductionQuestion
+    {
+        /// <summary>Stable question ID (saved in answers).</summary>
+        string Id { get; }
+
+        /// <summary>Each idea lists the stickers that can stand for it. One slot per idea.</summary>
+        IReadOnlyList<IReadOnlyList<string>> Ideas { get; }
+
+        int SlotCount { get; }
+
+        /// <summary>The honest decoys a board may set aside after many tries.</summary>
+        IReadOnlyList<string> Decoys { get; }
+
+        bool IsDecoy(string stickerId);
+
+        /// <summary>True when the sticker can stand for at least one idea.</summary>
+        bool Fits(string stickerId);
+    }
+
+    /// <summary>
     /// The deduction rules of the notebook (D26, docs/mystery-first.md §5). A set is right when every slot holds a
     /// different sticker and each idea of the question is covered by its own sticker (a perfect matching between
     /// stickers and ideas; slot order never matters). Decoys cover no idea, so they never complete a set. Pure.
@@ -24,7 +49,7 @@ namespace SpookyStreet.Core.Case
         /// Returns, per sticker, the idea index it stands for, or -1. Earlier stickers win ties, so the stickers a
         /// child placed first are the ones that stay.
         /// </summary>
-        public static int[] Match(CaseQuestion question, IReadOnlyList<string> stickers)
+        public static int[] Match(IDeductionQuestion question, IReadOnlyList<string> stickers)
         {
             if (question == null)
             {
@@ -60,7 +85,7 @@ namespace SpookyStreet.Core.Case
             return ideaOf;
         }
 
-        private static bool Augment(CaseQuestion question, IReadOnlyList<string> stickers, int i, int[] ideaOf,
+        private static bool Augment(IDeductionQuestion question, IReadOnlyList<string> stickers, int i, int[] ideaOf,
             int[] stickerOf, bool[] visited)
         {
             for (int j = 0; j < question.SlotCount; j++)
@@ -83,7 +108,7 @@ namespace SpookyStreet.Core.Case
         }
 
         /// <summary>How many ideas the best assignment of <paramref name="stickers"/> covers.</summary>
-        public static int Covered(CaseQuestion question, IReadOnlyList<string> stickers)
+        public static int Covered(IDeductionQuestion question, IReadOnlyList<string> stickers)
         {
             int count = 0;
             foreach (int idea in Match(question, stickers))
@@ -98,7 +123,7 @@ namespace SpookyStreet.Core.Case
         }
 
         /// <summary>True for a full set of different stickers that covers every idea.</summary>
-        public static bool IsCorrect(CaseQuestion question, IReadOnlyList<string> stickers)
+        public static bool IsCorrect(IDeductionQuestion question, IReadOnlyList<string> stickers)
         {
             if (question == null || stickers == null || stickers.Count != question.SlotCount)
             {
@@ -109,14 +134,14 @@ namespace SpookyStreet.Core.Case
         }
 
         /// <summary>The found stickers can answer the question (every needed clue is in the tray).</summary>
-        public static bool CanSolve(CaseQuestion question, IEnumerable<string> found)
+        public static bool CanSolve(IDeductionQuestion question, IEnumerable<string> found)
         {
             var list = new List<string>(found ?? Array.Empty<string>());
             return Covered(question, list) == question.SlotCount;
         }
 
         /// <summary>The answer comic's panels: the child's stickers in idea order (a right set only).</summary>
-        public static IReadOnlyList<string> Comic(CaseQuestion question, IReadOnlyList<string> stickers)
+        public static IReadOnlyList<string> Comic(IDeductionQuestion question, IReadOnlyList<string> stickers)
         {
             if (!IsCorrect(question, stickers))
             {
@@ -312,14 +337,18 @@ namespace SpookyStreet.Core.Case
         private readonly string[] _slots;
         private readonly bool[] _kept;
 
-        public DeductionBoard(CaseQuestion question)
+        public DeductionBoard(IDeductionQuestion question)
         {
-            Question = question ?? throw new ArgumentNullException(nameof(question));
+            Definition = question ?? throw new ArgumentNullException(nameof(question));
             _slots = new string[question.SlotCount];
             _kept = new bool[question.SlotCount];
         }
 
-        public CaseQuestion Question { get; }
+        /// <summary>The question this board answers (any case's: the knocks case or the lantern case).</summary>
+        public IDeductionQuestion Definition { get; }
+
+        /// <summary>The knocks case's question, or null for another case's board.</summary>
+        public CaseQuestion Question => Definition as CaseQuestion;
 
         public IReadOnlyList<string> Slots => _slots;
 
@@ -405,7 +434,7 @@ namespace SpookyStreet.Core.Case
                 return false;
             }
 
-            if (DecoyAside && Question.IsDecoy(stickerId))
+            if (DecoyAside && Definition.IsDecoy(stickerId))
             {
                 return false;
             }
@@ -465,9 +494,9 @@ namespace SpookyStreet.Core.Case
                     placed, null);
             }
 
-            if (CaseDeduction.IsCorrect(Question, placed))
+            if (CaseDeduction.IsCorrect(Definition, placed))
             {
-                var comic = CaseDeduction.Comic(Question, placed);
+                var comic = CaseDeduction.Comic(Definition, placed);
                 Clear();
                 Tries = 0;
                 return new DeductionCheck(DeductionVerdict.Right, 0, Array.Empty<int>(), Array.Empty<int>(), false, placed,
@@ -477,7 +506,7 @@ namespace SpookyStreet.Core.Case
             Tries++;
             var returned = new List<int>(_slots.Length);
             var kept = new List<int>(_slots.Length);
-            var ideaOf = Tries >= CaseDeduction.KeepFittingFromTry ? CaseDeduction.Match(Question, placed) : null;
+            var ideaOf = Tries >= CaseDeduction.KeepFittingFromTry ? CaseDeduction.Match(Definition, placed) : null;
             for (int i = 0; i < _slots.Length; i++)
             {
                 if (ideaOf != null && ideaOf[i] >= 0)
@@ -494,8 +523,8 @@ namespace SpookyStreet.Core.Case
             }
 
             bool aside = false;
-            if (!DecoyAside && Question.Decoys.Count > 0 && Tries >= CaseDeduction.DecoyAsideAfterTries &&
-                CaseDeduction.CanSolve(Question, found))
+            if (!DecoyAside && Definition.Decoys.Count > 0 && Tries >= CaseDeduction.DecoyAsideAfterTries &&
+                CaseDeduction.CanSolve(Definition, found))
             {
                 DecoyAside = true;
                 aside = true;
@@ -510,7 +539,7 @@ namespace SpookyStreet.Core.Case
     {
         private readonly Dictionary<string, DeductionBoard> _boards = new Dictionary<string, DeductionBoard>(StringComparer.Ordinal);
 
-        public DeductionBoard Board(CaseQuestion question)
+        public DeductionBoard Board(IDeductionQuestion question)
         {
             if (question == null)
             {

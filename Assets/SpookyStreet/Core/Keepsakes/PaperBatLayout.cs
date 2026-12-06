@@ -272,7 +272,7 @@ namespace SpookyStreet.Core.Keepsakes
             return true;
         }
 
-        /// <summary>Every clue and Use target the bats keep clear of: the case's Use targets, the cloth and the wooden owl.</summary>
+        /// <summary>Every clue and Use target the bats keep clear of: the case's Use targets, the cloth, the wooden owl and the lantern case's marks.</summary>
         public static IReadOnlyList<StagePoint> ClueMarks
         {
             get
@@ -285,6 +285,26 @@ namespace SpookyStreet.Core.Keepsakes
 
                 marks.Add(new StagePoint(CaseRouteLayout.ClothX, CaseRouteLayout.ClothY, CaseRouteLayout.ClothZ));
                 marks.Add(CaseStage.WoodenOwl);
+                marks.AddRange(LanternClueMarks);
+                return marks;
+            }
+        }
+
+        /// <summary>
+        /// The lantern case's clues and Use targets (docs/case01-lantern.md §12): the star lantern, the window-look rail,
+        /// the orange scrap, the side gate and its prints, Nana Pearl's door, the lantern table, June's lookout and the
+        /// window view (the bench, Vale and Bea are already marks of the stage above).
+        /// </summary>
+        public static IReadOnlyList<StagePoint> LanternClueMarks
+        {
+            get
+            {
+                var marks = new List<StagePoint>();
+                foreach (var target in LanternStage.Targets)
+                {
+                    marks.Add(target.Position);
+                }
+
                 return marks;
             }
         }

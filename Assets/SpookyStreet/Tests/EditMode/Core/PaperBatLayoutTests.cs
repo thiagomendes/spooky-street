@@ -82,8 +82,53 @@ namespace SpookyStreet.Tests.Core
                 Assert.IsFalse(PaperBatLayout.InWorkshopNook(bat.X, bat.Z), bat + ": no bats in the workshop nook");
             }
 
-            // The clue list covers every Use target, the cloth and the wooden owl.
-            Assert.AreEqual(CaseStage.AllPoints.Count + 2, PaperBatLayout.ClueMarks.Count);
+            // The clue list covers every Use target, the cloth, the wooden owl and every lantern case target.
+            Assert.AreEqual(CaseStage.AllPoints.Count + 2 + LanternStage.Targets.Count, PaperBatLayout.ClueMarks.Count);
+        }
+
+        [Test]
+        public void NoBatMovesForTheLanternCase()
+        {
+            // docs/case01-lantern.md §12: each new clue spot is at least 1.5 m (plan) from every bat on its floor, the
+            // design's nearest bats included, so no bat moves.
+            foreach (var target in LanternStage.Targets)
+            {
+                foreach (var bat in Bats)
+                {
+                    if (Math.Abs(bat.Y - target.Position.Y) >= PaperBatLayout.OtherFloorHeight)
+                    {
+                        continue;
+                    }
+
+                    float d = LanternStage.PlanDistance(target.Position, new StagePoint(bat.X, bat.Y, bat.Z));
+                    Assert.GreaterOrEqual(d, PaperBatLayout.ClueClearance, bat + $" is {d:F2} m from {target.Id}");
+                }
+            }
+
+            Assert.Greater(Distance(2, LanternStage.StarLantern), 1.5f, "bat 02 and the star lantern");
+            Assert.Greater(Distance(1, LanternStage.WindowLook), 1.5f, "bat 01 and the window-look rail");
+            Assert.Greater(Distance(4, LanternStage.OrangeScrap), 3.5f, "bat 04 and the orange scrap");
+            Assert.Greater(Distance(9, LanternStage.JuneLookout), 1.5f, "bat 09 and June's lookout");
+            Assert.Greater(Distance(9, LanternStage.WindowView), 1.5f, "bat 09 and the window view");
+        }
+
+        [Test]
+        public void NoBatSitsInTheSidePassageSoNoneIsSeenIntoIt()
+        {
+            // The new side passage beside Pip's house holds no bat, so none there is visible from the plaza or bench.
+            foreach (var bat in Bats)
+            {
+                Assert.IsFalse(LanternStage.InSidePassage(bat.X, bat.Z), bat + " is in the side passage");
+            }
+
+            Assert.IsTrue(LanternStage.InSidePassage(LanternStage.SideGateSpot.X, LanternStage.SideGateSpot.Z));
+            Assert.IsTrue(LanternStage.InSidePassage(LanternStage.SmallPrintsSpot.X, LanternStage.SmallPrintsSpot.Z));
+        }
+
+        private static float Distance(int batNumber, string targetId)
+        {
+            var bat = Bats.Single(b => b.Id == PaperBatLayout.IdFor(batNumber));
+            return LanternStage.PlanDistance(LanternStage.Find(targetId).Position, new StagePoint(bat.X, bat.Y, bat.Z));
         }
 
         [Test]

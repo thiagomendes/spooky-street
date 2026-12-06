@@ -24,6 +24,25 @@ namespace SpookyStreet.Core.Street
 
         /// <summary>June plays outside by her treehouse way instead of up in the attic.</summary>
         JuneOutside,
+
+        // The lantern case 01 (D36, docs/case01-lantern.md §9, §10). The five memories above belong to the retired knocks
+        // case (D42): they stay readable only until the world package re-points the street, and the knocks case's
+        // retirement drops them from street.json (Save/KnocksCaseRetirement).
+
+        /// <summary>The lantern string over Pip's porch glows (its lit lanterns, D38).</summary>
+        PorchLanterns,
+
+        /// <summary>June's bat lantern hangs in the round window.</summary>
+        JuneBatLantern,
+
+        /// <summary>Aunt Kit's booth is open and the owl bows on the hour: her show, opened by the ending.</summary>
+        OwlShow,
+
+        /// <summary>Bea rides by with a lantern of her own and waves.</summary>
+        BeaLantern,
+
+        /// <summary>Trick-or-treat groups turn in at Pip's porch and ring her bell.</summary>
+        GroupsAtPip,
     }
 
     /// <summary>The stable IDs of the memories and which case leaves each one (<c>street.*</c>, world-and-cases §5).</summary>
@@ -36,6 +55,11 @@ namespace SpookyStreet.Core.Street
             (StreetMemory.BeaOwlSticker, "street.c01.bea_owl_sticker", CaseDefinition.CaseId),
             (StreetMemory.FrontDoorOpen, "street.c01.front_door_open", CaseDefinition.CaseId),
             (StreetMemory.JuneOutside, "street.c01.june_outside", CaseDefinition.CaseId),
+            (StreetMemory.PorchLanterns, "street.c01.porch_lanterns", LanternCase.CaseId),
+            (StreetMemory.JuneBatLantern, "street.c01.june_bat_lantern", LanternCase.CaseId),
+            (StreetMemory.OwlShow, "street.c01.owl_show", LanternCase.CaseId),
+            (StreetMemory.BeaLantern, "street.c01.bea_lantern", LanternCase.CaseId),
+            (StreetMemory.GroupsAtPip, "street.c01.groups_at_pip", LanternCase.CaseId),
         };
 
         /// <summary>Every memory, in table order.</summary>
@@ -53,7 +77,7 @@ namespace SpookyStreet.Core.Street
             }
         }
 
-        /// <summary>Cases that leave memories (only case 01 so far).</summary>
+        /// <summary>Cases that leave memories (case 01: the retired knocks case and the lantern case).</summary>
         public static bool IsKnownCase(string caseId) => ForCase(caseId).Count > 0;
 
         public static string StableId(StreetMemory memory)
@@ -250,6 +274,46 @@ namespace SpookyStreet.Core.Street
             return Solved(caseState) ? street.Remember(caseId) : street;
         }
 
+        /// <summary>The lantern case counts as solved for the street once it carries its stamp.</summary>
+        public static bool Solved(LanternState caseState) => caseState != null && caseState.Stamped;
+
+        /// <summary>The street after observing the lantern case: it remembers the case and its memories once stamped.</summary>
+        public static StreetState Observe(StreetState street, LanternState caseState)
+        {
+            street = street ?? StreetState.Empty;
+            return Solved(caseState) ? street.Remember(LanternCase.CaseId) : street;
+        }
+
+        /// <summary>
+        /// The street without the retired knocks case (D42, docs/case01-lantern.md §11): its five memories and its
+        /// "c01" solved entry go; every other memory stays. Pure and idempotent. Run by the knocks case's retirement
+        /// only (Save/KnocksCaseRetirement), never on an ordinary load.
+        /// </summary>
+        public static StreetState WithoutKnocksCase(StreetState street)
+        {
+            street = street ?? StreetState.Empty;
+            var cases = new List<string>(street.SolvedCases.Count);
+            foreach (string id in street.SolvedCases)
+            {
+                if (!string.Equals(id, CaseDefinition.CaseId, StringComparison.Ordinal))
+                {
+                    cases.Add(id);
+                }
+            }
+
+            var memories = new List<StreetMemory>(street.Memories.Count);
+            foreach (var memory in street.Memories)
+            {
+                if (!string.Equals(StreetMemories.CaseOf(memory), CaseDefinition.CaseId, StringComparison.Ordinal))
+                {
+                    memories.Add(memory);
+                }
+            }
+
+            var next = StreetState.From(cases, memories);
+            return next.Equals(street) ? street : next;
+        }
+
         /// <summary>Confirmed "Replay case": the street keeps every memory (only the case save resets).</summary>
         public static StreetState AfterReplay(StreetState street) => street ?? StreetState.Empty;
 
@@ -330,11 +394,22 @@ namespace SpookyStreet.Core.Street
             }
         }
 
-        public static StreetView From(StreetState street, string currentCaseId, CaseState current)
+        public static StreetView From(StreetState street, string currentCaseId, CaseState current) =>
+            From(street, currentCaseId, StreetRules.Solved(current));
+
+        /// <summary>The view with the lantern case as the current case (its memories rest while it is replayed).</summary>
+        public static StreetView From(StreetState street, LanternState current) =>
+            From(street, LanternCase.CaseId, StreetRules.Solved(current));
+
+        /// <summary>
+        /// The view for any current case: <paramref name="currentStamped"/> false means that case is open (a first play or
+        /// a replay), so its own memories rest; memories of other cases always show.
+        /// </summary>
+        public static StreetView From(StreetState street, string currentCaseId, bool currentStamped)
         {
             street = street ?? StreetState.Empty;
             var shown = new bool[Enum.GetValues(typeof(StreetMemory)).Length];
-            bool replaying = !StreetRules.Solved(current);
+            bool replaying = !currentStamped;
             bool resting = false;
             foreach (var memory in street.Memories)
             {
