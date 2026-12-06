@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using SpookyStreet.Core.Cutscenes;
+using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.World;
 
 namespace SpookyStreet.Tests.Core
@@ -118,6 +119,7 @@ namespace SpookyStreet.Tests.Core
             float bedNorth = Case01Art.BedZ + Case01Art.BedWidth * 0.5f;
             float leafReach = Case01Art.GateOpening * (float)Math.Sin(Math.Abs(Case01Art.GateOpenDegrees) * Math.PI / 180.0);
             Assert.Less(bedNorth, Case01Art.GateZ - leafReach, "the open leaf swings clear of the bed's edging");
+            Assert.Less(bedNorth, BackyardsLayout.HeartNorthZ - BackyardsLayout.Inset - 0.2f, "wholly past the east yard's north fence");
             Assert.GreaterOrEqual(Case01Art.BedX - Case01Art.BedDepth * 0.5f, PipHouseArt.HalfWidth, "outside the house wall");
             Assert.Less(Math.Abs(Case01Art.PrintsX - Case01Art.BedX), Case01Art.BedDepth * 0.5f - 0.1f, "prints inside the bed");
             Assert.Less(Math.Abs(Case01Art.PrintsZ - Case01Art.BedZ), Case01Art.BedWidth * 0.5f - Case01Art.PrintStep - 0.1f, "the trail inside the bed");

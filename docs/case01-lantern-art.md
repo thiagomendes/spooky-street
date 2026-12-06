@@ -41,9 +41,9 @@ heart's night light. The gameplay tiles use the play camera (3.8 m behind Pip, F
 | Pointy prints | `PointyPrints` (Yard) | 414 | `_measure.png` | 3.5 (dark) |
 | Pip's boot print | `PipBootPrint` (Yard) | 218 | `_measure.png`, `_props.png` | 4 |
 
-Greyscale tiles in the overview check that each clue reads by value, not only by hue. Two 1024 atlases
-(`Case01Props_*`, `Case01Yard_*`: BaseColor, Normal, Emission). Total 13,220 triangles, of which a scene shows at
-most the yard set (6,047) or the porch set plus the string.
+Greyscale tiles in the overview (porch and gate) check that the star and the gate read by value, not only by hue.
+Two 1024 atlases (`Case01Props_*`, `Case01Yard_*`: BaseColor, Normal, Emission). Total 13,320 triangles; the side
+passage with its two hedge modules is 8,298, the porch with the star and the string 4,912.
 
 **Glows.** Every lit part is a `_Glow` child read by `GlowLevels.IntensityFor`: the star and the string lanterns at
 `PaperLantern` (0.9), the drawing at `CrestSign` (0.6), the window lamp at `PaperLantern`; all under the bloom
@@ -76,17 +76,24 @@ tested them; WP4 owns the final placement.
   the leaf: it swings into the yard (+Z), away from the street. Children of the leaf: `SideGateLatch` (down, shut) and
   `SideGateLatchUp` (lifted); show one. Proposed at (6, 0, -17.5) (the heart's south hedge line, `-HedgeLineZ`), yaw 180, replacing the
   heart's 6 m hedge module at x 3..9; one `SidePassageHedge` either side at `HedgeXs` (4.185 and 7.815).
-- **Bed and prints.** Bed proposed at (5.6, 0, -19.35), yaw 90 (its level patch toward the house). Prints at
-  (5.32, 0.045, -19.3), yaw 180, three steps along the model's +Z; the boot print goes beside them on the same soil
-  level (y 0.045 over the bed's origin). Prints are pressed geometry, no alpha.
+- **The east yard's north fence.** The shipped `North_EastYard` fence (BackyardsLayout, z -19.15, from x 5.3 east)
+  closes the passage 1.65 m inside the gate, leaving a 0.3 m slot at the house wall. WP4 must open it at x 5.0..6.4
+  (a gap, or a second gate) for Pip and June's route. The first CI run's prints shot proved it: the play camera
+  collided with it and closed in on Pip's head.
+- **Bed and prints.** Bed proposed past that fence at (5.6, 0, -20.35), yaw 90 (its level patch toward the house, the
+  pumpkins on the yard side). Prints at (5.32, 0.045, -20.3), yaw 180, three steps along the model's +Z (toward the back
+  yard); the boot print goes beside them on the same soil level (y 0.045 over the bed's origin). Prints are pressed
+  geometry, no alpha. Frame `134d` is the play camera with Pip at (6.3, -21.3) facing north up the passage: the prints
+  are on her left, clear of her figure.
 
 ## 3. Weak points
 
 - **The passage is dark.** In the moonlight alone the bed, the prints and the boot print are low in value
-  (`_measure.png`, `_passage.png`). WP4 should add a small warm light (the house's side window or a garden lantern) or
-  the case's look highlight when Pip examines the bed.
-- **The bed fills the passage width** between the house wall (x 5) and the shipped `Divider_PipEast` (x 5.2) /
-  `North_EastYard` fence (z -19.15 from x 5.3), which cross the passage as placed today. WP4 must move or shorten those.
+  (`_passage.png`, `_passage_grey` in the overview, `_measure.png`); the print floor was lifted (pressed soil
+  0x8A7A86 to 0xA09298) after the first run. WP4 should add a small warm light (the house's side window or a garden
+  lantern) or the case's look highlight when Pip examines the bed.
+- **The bed sits against the house wall** in the open east yard; Pip walks round it on the yard side. Nothing shipped
+  stands there (the east divider starts at the house's back, z -25.3).
 - **The badge at play distance** is a small dot on the cape (`_badge_play.png`); it reads in the close shot. Pip's
   cape already carries printed stars, so the badge's ring and lantern are what set it apart.
 - **The window card at 1x** is a few pixels from the heart; it is meant for the case's telephoto shot.

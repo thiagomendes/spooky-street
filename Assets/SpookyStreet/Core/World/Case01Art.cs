@@ -243,10 +243,11 @@ namespace SpookyStreet.Core.World
         /// <summary>The soil's top in the level patch, over the bed's origin: the prints sit on it.</summary>
         public const float SoilTop = 0.045f;
 
-        /// <summary>Proposed: inside the gate along the house's east wall, its long side along the passage and its patch
-        /// toward the house (yaw 90: the model's -Z looks west), clear of the open leaf's sweep.</summary>
+        /// <summary>Proposed: along the house's east wall just past the east yard's north fence (BackyardsLayout
+        /// "North_EastYard", z -19.15, which the passage must open at x 5.0..6.4), its long side along the passage and its
+        /// patch toward the house (yaw 90: the model's -Z looks west); clear of the open leaf's sweep.</summary>
         public const float BedX = 5.6f;
-        public const float BedZ = -19.35f;
+        public const float BedZ = -20.35f;
         public const float BedYaw = 90f;
 
         /// <summary>Three small pointy prints (left, right, left) walking along the model's +Z, origin the middle one's
@@ -263,7 +264,7 @@ namespace SpookyStreet.Core.World
         /// <summary>Proposed: on the bed's level patch, the trail running from the gate toward the back yard.</summary>
         public const float PrintsX = 5.32f;
         public const float PrintsY = SoilTop;
-        public const float PrintsZ = -19.3f;
+        public const float PrintsZ = -20.3f;
         public const float PrintsYaw = 180f;
 
         // ---- every lit part ----

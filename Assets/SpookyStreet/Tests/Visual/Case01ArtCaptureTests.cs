@@ -105,7 +105,7 @@ namespace SpookyStreet.Tests.Visual
         /// <summary>Hides the shipped south hedge module the side passage replaces (x 3..9), for this capture only.</summary>
         private static void HideReplacedHedge()
         {
-            foreach (var t in Object.FindObjectsOfType<Transform>())
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
             {
                 if (t.name == EnvironmentLayout.BoundaryHedgeLong && Mathf.Abs(t.position.x - Case01Art.GateX) < 0.5f &&
                     Mathf.Abs(t.position.z - Case01Art.GateZ) < 0.6f)
@@ -224,9 +224,9 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(2.0f);
             yield return Shot("134c_case01_side_gate");
 
-            // 134d: inside the gate, the bed and the prints
-            game.Pip.Teleport(new Vector3(5.95f, Ground(5.95f, -18.3f) + 0.1f, -18.3f));
-            Face(new Vector3(-0.35f, 0f, -1f));
+            // 134d: the play camera in the east yard, Pip past the bed's end facing north up the passage (prints on her left)
+            game.Pip.Teleport(new Vector3(6.3f, Ground(6.3f, -21.3f) + 0.1f, -21.3f));
+            Face(Vector3.forward);
             yield return Wait(2.0f);
             yield return Shot("134d_case01_prints");
 

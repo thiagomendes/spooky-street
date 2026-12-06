@@ -13,7 +13,7 @@ Tiles (each also written as its own PNG next to the sheet):
   star_trio       the star at yaw 0, 45 and 90 (it sways on its ring)
   table_phone     the gameplay camera behind Pip at the lantern table with the star offcuts; table_close
   gate_phone      the gameplay camera behind Pip in the street, at the side gate (open, latch up) and the hedge
-  passage         behind Pip inside the gate: the pumpkin bed, the prints
+  passage         the play camera in the east yard, Pip beside the pumpkin bed facing the prints
   measure         Pip's boot print beside a pointy print, as the Measure beat frames it
   gate_states     the gate shut and latched / open with the latch up, close
   badge_play      the gameplay camera behind Pip: the badge on her cape; badge_close
@@ -73,8 +73,11 @@ WINDOW_CARD = (0.0, 4.3, 11.0, 0.0)  # the owl house's front wall plane: its ori
 STRING_AT = (0.0, 2.86, -16.34, 180.0)
 GATE_AT = (6.0, 0.0, -17.5, 180.0)
 HEDGES_AT = [(4.185, 0.0, -17.5, 180.0), (7.815, 0.0, -17.5, 180.0)]
-BED_AT = (5.6, 0.0, -19.35, 90.0)
-PRINTS_AT = (5.32, c1.SOIL_TOP + 0.0004, -19.3, 180.0)
+BED_AT = (5.6, 0.0, -20.35, 90.0)
+PRINTS_AT = (5.32, c1.SOIL_TOP + 0.0004, -20.3, 180.0)
+# Pip in the east yard past the bed's end, facing north up the passage: the prints are left of her, clear of her
+PASSAGE_AT = (6.3, 0.0, -21.3)
+PASSAGE_YAW = 0.0
 TABLE_AT = (30.0, 0.0, 30.0, 180.0)
 PIP_AT_TABLE = (30.0, 0.0, 31.05)
 LINEUP = (-30.0, 0.0, 30.0)
@@ -235,7 +238,7 @@ def main():
     sc.load(c1.PRINTS, PRINTS_AT, "Yard")
     sc.load("PipHouse", PIP_HOUSE, "Yard")
     pip_badge(sc, (7.0, 0.0, -15.6), 180.0, "Yard")
-    pip_badge(sc, (6.25, 0.0, -17.75), 200.0, "Passage")
+    pip_badge(sc, PASSAGE_AT, PASSAGE_YAW, "Passage")
     for h in HEDGES_AT:
         sc.load(c1.HEDGE, h, "Passage")
     pg = sc.load(c1.GATE, GATE_AT, "Passage")
@@ -249,7 +252,7 @@ def main():
     # the measure close: a boot print beside the trail's middle print (Pip lifts her boot away to compare)
     pm = place(PRINTS_AT)
     sc.load(c1.BOOT, pm @ Matrix.Translation((c1.PRINT_GAIT + 0.13, 0.02, 0.0)), "Yard")
-    pip_badge(sc, (5.32 + 0.4, c1.SOIL_TOP, -19.05), 240.0, "Measure", badge=False)
+    pip_badge(sc, (5.32 + 0.4, c1.SOIL_TOP, -20.05), 240.0, "Measure", badge=False)
     sc.load("PipHouse", PIP_HOUSE, "Measure")
     sc.load(c1.BED, BED_AT, "Measure")
     sc.load(c1.PRINTS, PRINTS_AT, "Measure")
@@ -292,8 +295,8 @@ def main():
         "table_phone": (*lr.gameplay((PIP_AT_TABLE[0], 0.95, PIP_AT_TABLE[2]), 180.0), lens, *lr.PHONE, ["Table"]),
         "table_close": (Vector((TABLE_AT[0] - 0.9, TABLE_AT[2] + 1.3, 1.5)), Vector((TABLE_AT[0], TABLE_AT[2], 0.66)), 40, 844, 560, ["Table"]),
         "gate_phone": (*lr.gameplay((7.0, 0.95, -15.6), 180.0), lens, *lr.PHONE, ["Yard"]),
-        "passage": (*lr.gameplay((6.25, 0.95, -17.75), 200.0, 30.0, 2.8), lens, *lr.PHONE, ["Passage"]),
-        "measure": (eye((6.05, 1.25, -19.75)), eye((5.36, 0.05, -19.3)), 32, 844, 560, ["Measure"]),
+        "passage": (*lr.gameplay((PASSAGE_AT[0], 0.95, PASSAGE_AT[2]), PASSAGE_YAW, 18.0), lens, *lr.PHONE, ["Passage"]),
+        "measure": (eye((6.05, 1.25, -20.75)), eye((5.36, 0.05, -20.3)), 32, 844, 560, ["Measure"]),
         "gate_states": (Vector((LINEUP[0] + 20.0, LINEUP[2] - 3.6, 1.3)), Vector((LINEUP[0] + 20.0, LINEUP[2], 0.6)), 40, 1000, 520, ["Gates"]),
         "badge_play": (*lr.gameplay((LINEUP[0] + 30.0, 0.95, LINEUP[2]), 0.0), lens, *lr.PHONE, ["Badge"]),
         "badge_close": (Vector((LINEUP[0] + 30.0 + 0.25, LINEUP[2] - 0.9, 1.05)), Vector((LINEUP[0] + 30.0, LINEUP[2] + 0.05, 0.8)), 40, 600, 600, ["Badge"]),
@@ -309,11 +312,11 @@ def main():
         tiles[name] = el.render_view(cam, loc, target, lns, int(w * k), int(h * k), f"{tmp}_{name}.png")
         el.co.save_sheet(tiles[name], f"{tmp}_{name}.png")
         print("rendered", name, flush=True)
-    for name in ("porch_play", "gate_phone"):
+    for name in ("porch_play", "gate_phone", "passage"):
         if name in tiles:
             tiles[name + "_grey"] = lr.grey(tiles[name])
     order = [["porch_play", "window_tele"], ["house_street", "porch_play_grey"], ["window_close", "star_trio"], ["string_pair"],
-             ["table_phone", "table_close"], ["gate_phone", "gate_phone_grey"], ["passage", "measure"], ["gate_states"],
+             ["table_phone", "table_close"], ["gate_phone", "gate_phone_grey"], ["passage", "passage_grey"], ["measure"], ["gate_states"],
              ["badge_play", "badge_close"], ["props"]]
     rows = []
     for row in order:
