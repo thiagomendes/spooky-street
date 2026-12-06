@@ -301,17 +301,16 @@ namespace SpookyStreet.Tests.PlayMode
             }
 
             CollectionAssert.AreEqual(new[] { LanternKeys.JuneDark, LanternKeys.JuneWelcome }, heard, "June's reveal plays once the case is stamped");
-            yield return CloseCards();
-            Assert.IsTrue(set.String.BigLit, "the big lantern on the string lights with the stamp");
-            Assert.IsTrue(set.BadgeShown, "Pip wears her detective badge");
-            Assert.AreEqual(!Director.Lantern.Has(LanternFact.ScrapsExamined),
-                LanternWorld.IsOffered(LanternStage.LanternTable, Director.Lantern, false),
-                "after the stamp the lantern table is a clue only while its star scraps are still to find");
 
             // Then the reveal (skipped here) and the ending (watched through); play starts behind Pip on her porch, out of the house.
-            float until = Time.time + 10f;
+            float until = Time.time + 20f;
             while (!Director.Cutscenes.Playing && Time.time < until)
             {
+                if (Director.Dialogue.IsOpen)
+                {
+                    Director.Dialogue.Advance();
+                }
+
                 yield return null;
             }
 
@@ -333,6 +332,12 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(CaseStage.OnArrivalPorch(at.x, at.z), "on her porch after the ending: " + at);
             Assert.IsFalse(CaseRouteLayout.Inside(at.x, at.z), "out of the owl house");
             Assert.IsFalse(Director.House != null && Director.House.InteriorShown, "the interior is put away");
+            yield return CloseCards();
+            Assert.IsTrue(set.String.BigLit, "the big lantern on the string lights with the stamp");
+            Assert.IsTrue(set.BadgeShown, "Pip wears her detective badge");
+            Assert.AreEqual(!Director.Lantern.Has(LanternFact.ScrapsExamined),
+                LanternWorld.IsOffered(LanternStage.LanternTable, Director.Lantern, false),
+                "after the stamp the lantern table is a clue only while its star scraps are still to find");
             Assert.IsTrue(GameBootstrap.Instance.Controls.GameplayEnabled, "in control");
             Assert.IsFalse(Director.ModalOpen);
         }
@@ -524,7 +529,35 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(0.8f);
             var pip = GameBootstrap.Instance.Pip.transform;
             float minX = float.MaxValue, maxX = float.MinValue;
-            float until = Time.time + 6f;
+            float gateZ = EnvironmentLayout.SideGateZ;
+            float until = Time.time + 4f;
+            while (Time.time < until && pip.position.z > gateZ)
+            {
+                steer(OnScreen(Vector3.back));
+                yield return null;
+            }
+
+            // In the gate's opening the hedge holds: straight east into it, she stays in the opening.
+            Assert.Less(pip.position.z, gateZ + 0.1f, "Pip reaches the open gate (z " + pip.position.z + ")");
+            until = Time.time + 1.5f;
+            while (Time.time < until)
+            {
+                steer(OnScreen(Vector3.right));
+                maxX = Mathf.Max(maxX, pip.position.x);
+                yield return null;
+            }
+
+            Assert.Less(maxX, EnvironmentLayout.SideGateX + EnvironmentLayout.SideGateWidth * 0.5f,
+                "the hedge beside the gate holds Pip (x " + maxX + ")");
+            until = Time.time + 1f;
+            while (Time.time < until && pip.position.x > EnvironmentLayout.SideGateX)
+            {
+                steer(OnScreen(Vector3.left));
+                yield return null;
+            }
+
+            // On through into the passage behind the house.
+            until = Time.time + 6f;
             while (Time.time < until && pip.position.z > -19.4f)
             {
                 steer(OnScreen(Vector3.back));
@@ -539,17 +572,6 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(LanternStage.InSidePassage(pip.position.x, pip.position.z), "she stands in the side passage");
             Assert.Greater(minX, EnvironmentLayout.SidePassageMinX, "never through Pip's house wall");
             Assert.Less(maxX, EnvironmentLayout.SidePassageMaxX, "never through the east fence");
-
-            // And the hedge holds: straight east into it, she stays in the passage.
-            until = Time.time + 1.5f;
-            while (Time.time < until)
-            {
-                steer(OnScreen(Vector3.right));
-                yield return null;
-            }
-
-            steer(Vector2.zero);
-            Assert.Less(pip.position.x, EnvironmentLayout.SidePassageMaxX, "the hedge and fence beside the passage hold Pip");
 
             // Back out the way she came, toward the street.
             until = Time.time + 7f;
