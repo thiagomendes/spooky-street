@@ -181,9 +181,18 @@ namespace SpookyStreet.Tests.Visual
             var vale = game.Witnesses.Vale;
             Assert.IsNotNull(bea);
             Assert.IsNotNull(vale);
-            Director.Do(LanternAction.Of(LanternActionKind.LookAtLantern));
-            Director.Do(LanternAction.Of(LanternActionKind.LookUp));
-            Director.Dialogue.Skip();
+            foreach (var kind in new[] { LanternActionKind.LookAtLantern, LanternActionKind.LookUp })
+            {
+                Director.Do(LanternAction.Of(kind));
+                for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+                {
+                    Director.Dialogue.Skip();
+                }
+
+                Director.Bench.End();
+            }
+
+            yield return Wait(0.8f); // the camera blends back from the look-up shot
             Director.Captions.Clear();
 
             // 66: Mr. Vale, second talk: seated, he shows the listener his watch (gesture 1.5 s in: the dial rolled toward

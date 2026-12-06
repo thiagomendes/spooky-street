@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using SpookyStreet.Core.Case;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.World;
 
@@ -69,7 +70,9 @@ namespace SpookyStreet.Tests.Core
                 float range = LivingStreetLayout.PorchLightRange;
                 Assert.IsTrue(LivingStreetLayout.InEastLane(x, z) || LivingStreetLayout.InWestLane(x, z), door.Id + ": the light is in a lane");
                 Assert.Greater(Math.Abs(x) - EnvironmentLayout.BlockHalfX, range, door.Id + ": its reach ends before the case block");
-                float clue = LivingStreetRules.ClueDistance(x, z, out string nearest);
+                // Case 01 "Lantern": Nana Pearl's own lamp warms when she testifies at her door (docs/case01-lantern.md §4),
+                // so it is left out with the lantern table; every other clue stays out of a porch light's reach.
+                float clue = LanternWorld.ClueDistance(x, z, out string nearest, LanternWorld.OnTheLane);
                 Assert.Greater(clue, range + 1.5f, door.Id + ": far from " + nearest);
             }
         }

@@ -60,8 +60,9 @@ namespace SpookyStreet.Tests.Core
                 Assert.IsFalse(LivingStreetLayout.InHeart(p.X, p.Z), $"({p.X:F2}, {p.Z:F2}) is in the case block (D34's cap)");
                 Assert.IsTrue(LivingStreetLayout.InEastLane(p.X, p.Z), $"({p.X:F2}, {p.Z:F2}) is on the east lane or the Green");
                 Assert.IsTrue(CollisionRules.InsideWalls(p.X, p.Z, 0.3f), $"({p.X:F2}, {p.Z:F2}) leaves the street");
-                // Case 01 "Lantern": the walk passes its lantern table, a clue until the stamp (1.5 m kept, §3.4 rule 3).
-                closestClue = Math.Min(closestClue, LanternWorld.ClueDistance(p.X, p.Z, out _, LanternStage.LanternTable));
+                // Case 01 "Lantern": the walk passes its lantern table, a clue until the stamp, and Nana Pearl's door on the
+                // east lane (1.5 m kept from both, §3.4 rule 3).
+                closestClue = Math.Min(closestClue, LanternWorld.ClueDistance(p.X, p.Z, out _, LanternWorld.OnTheLane));
                 closestTable = Math.Min(closestTable, LivingStreetRules.ClueDistance(p.X, p.Z, out _));
                 float clearance = StreetObstacles.Clearance(p.X, p.Z, out string what);
                 Assert.GreaterOrEqual(clearance, 0.45f, $"({p.X:F2}, {p.Z:F2}) passes too close to {what}");
@@ -79,7 +80,7 @@ namespace SpookyStreet.Tests.Core
 
             TestContext.WriteLine($"closest a walk comes to a case target {closestClue:F1} m, to an obstacle {closestObstacle:F2} m");
             Assert.Greater(closestClue, 10f, "far from every case target (§3.4 rule 3)");
-            Assert.GreaterOrEqual(closestTable, LivingStreetRules.ClueClearance, "clear of the lantern table while it is a clue");
+            Assert.GreaterOrEqual(closestTable, LivingStreetRules.ClueClearance, "clear of the lantern table and Nana Pearl's door");
         }
 
         [Test]

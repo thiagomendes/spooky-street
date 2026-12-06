@@ -32,9 +32,9 @@ namespace SpookyStreet.Tests.Core
             {
                 Assert.IsTrue(LivingStreetLayout.InEastLane(door.StandX, door.StandZ), door + ": stand on the east lane");
                 Assert.IsFalse(LivingStreetLayout.InHeart(door.DoorX, door.DoorZ), door + " is not in the case block");
-                // Case 01 "Lantern" puts one clue on the Green, the lantern table: every stand keeps the crowd's 1.5 m
-                // from it and stays more than 10 m from every other clue.
-                Assert.Greater(LanternWorld.ClueDistance(door.StandX, door.StandZ, out _, LanternStage.LanternTable), 10f);
+                // Case 01 "Lantern" puts two targets on the east lane, the lantern table and Nana Pearl at her door: every
+                // stand keeps the crowd's 1.5 m from them and stays more than 10 m from every other clue.
+                Assert.Greater(LanternWorld.ClueDistance(door.StandX, door.StandZ, out _, LanternWorld.OnTheLane), 10f);
                 Assert.GreaterOrEqual(LivingStreetRules.ClueDistance(door.StandX, door.StandZ, out _), LivingStreetRules.ClueClearance);
                 StringAssert.StartsWith("street.free.door.", door.StableId, "free-world memory IDs (§6 rule 8)");
                 Assert.IsTrue(CollisionRules.InsideWalls(door.StandX, door.StandZ, 0.5f), door + ": Pip can reach its steps");
@@ -50,7 +50,7 @@ namespace SpookyStreet.Tests.Core
             // The table's Use is case 01's lantern table clue itself; it stays far from every other clue.
             Assert.Less(LivingStreetRules.ClueDistance(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ, out string tableClue), 1.6f);
             Assert.AreEqual(LanternStage.LanternTable, tableClue);
-            Assert.Greater(LanternWorld.ClueDistance(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ, out _, LanternStage.LanternTable), 20f);
+            Assert.Greater(LanternWorld.ClueDistance(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ, out _, LanternWorld.OnTheLane), 20f);
             Assert.AreEqual(3, LivingStreetLayout.EastDoors.Select(d => d.Gag.OpenDegrees).Distinct().Count(),
                 "each house answers its own way");
         }

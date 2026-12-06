@@ -428,17 +428,24 @@ namespace SpookyStreet.Core.Case
         public static float ClueDistance(float x, float z, out string nearest) => ClueDistance(x, z, out nearest, null);
 
         /// <summary>
-        /// <see cref="ClueDistance(float, float, out string)"/> leaving out one target: the street's own pieces around
-        /// the lantern table keep the crowd's 1.5 m from it, but the "far from every clue" checks of the Green and the
-        /// east lane ask about the others (the table is a clue only in case 01, and only until the stamp).
+        /// The case's two targets the living street hosts by design (docs/case01-lantern.md §3): the lantern table on the
+        /// Green and Nana Pearl at her own door on the east lane. The street's pieces keep the crowd's 1.5 m from them;
+        /// the "far from every clue" rules of the lanes ask about the others.
         /// </summary>
-        public static float ClueDistance(float x, float z, out string nearest, string except)
+        public static readonly string[] OnTheLane = { LanternStage.LanternTable, LanternStage.NanaDoor };
+
+        /// <summary>
+        /// <see cref="ClueDistance(float, float, out string)"/> leaving out some targets (<see cref="OnTheLane"/>): the
+        /// street's own pieces around them keep the crowd's 1.5 m, but the "far from every clue" checks of the Green and
+        /// the east lane ask about the others.
+        /// </summary>
+        public static float ClueDistance(float x, float z, out string nearest, params string[] except)
         {
             float best = float.MaxValue;
             nearest = null;
             foreach (var point in Points)
             {
-                if (point.Inside || point.Id == except)
+                if (point.Inside || (except != null && Array.IndexOf(except, point.Id) >= 0))
                 {
                     continue;
                 }

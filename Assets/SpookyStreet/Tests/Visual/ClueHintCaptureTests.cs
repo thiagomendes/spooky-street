@@ -160,8 +160,14 @@ namespace SpookyStreet.Tests.Visual
             yield return Stand(gateAt + new Vector3(-0.3f, 0.1f, 2.6f), gateAt, 1.2f);
             var brain = Frame(gateAt + new Vector3(-2.2f, 2.0f, 4.6f), gateAt + new Vector3(0f, 0.8f, 0f));
             var props = director.Props;
+            float timeout = Time.time + 3f;
+            while (!props.GateBreeze && Time.time < timeout)
+            {
+                yield return null;
+            }
+
             Assert.IsTrue(props.GateBreeze, "58_gate_swing: the gate calls from the passage");
-            float timeout = Time.time + 4f;
+            timeout = Time.time + 4f;
             while (Mathf.Abs(props.GateSwingDegrees) < LanternSet.GateSwingAmplitude * 0.6f && Time.time < timeout)
             {
                 yield return null;
@@ -208,6 +214,11 @@ namespace SpookyStreet.Tests.Visual
             var stand = CaseRouteLayout.SkilledAscent[0];
             yield return Stand(new Vector3(stand.X, 0.1f, stand.Z), new Vector3(crate.X, crate.Y, crate.Z), 1.2f);
             ControlSchemeTracker.Override = ControlScheme.Touch;
+            // A new objective starts the radio at its first tier: the breeze, then the bats, then the move.
+            layer.RadioButton.onClick.Invoke();
+            layer.RadioButton.onClick.Invoke();
+            layer.Guide.Stop();
+            director.Captions.Clear();
             Assert.AreEqual(HintTier.Action, director.NextHintTier, "34_hint_ghost_hand: a move blocks here");
             layer.RadioButton.onClick.Invoke();
             Assert.IsTrue(layer.Demo.Active, "34_hint_ghost_hand: tier 3 should demonstrate");
