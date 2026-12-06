@@ -107,6 +107,13 @@ namespace SpookyStreet.Case
 
         public Transform GateLeaf => _gateLeaf;
 
+        /// <summary>
+        /// Whether the set loads the WP2 art kit's models (docs/case01-lantern-art.md). Off until the switch to the kit,
+        /// which also wires each model's own atlas (the yard pieces are on Case01Yard, not Case01Props): until then the
+        /// case plays on its greybox stand-ins.
+        /// </summary>
+        public static bool UseArtKit { get; } = false;
+
         /// <summary>How many models came from WP2 art rather than the greybox fallback.</summary>
         public int ArtModels { get; private set; }
 
@@ -116,7 +123,7 @@ namespace SpookyStreet.Case
             go.transform.SetParent(parent, false);
             var set = go.AddComponent<LanternSet>();
             set._materials = materials;
-            set._kit = materials != null ? new ModelKit(materials, Folder) { FallbackAtlas = "Case01Props" } : null;
+            set._kit = UseArtKit && materials != null ? new ModelKit(materials, Folder) { FallbackAtlas = "Case01Props" } : null;
             set._pip = pip;
             set._glowOn = materials != null ? materials.Glow(Palette.CandyCornYellow, 2.2f) : null;
             set._glowOff = materials != null ? materials.Get(Palette.WarmPaper * 0.55f) : null;

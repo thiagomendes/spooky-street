@@ -151,7 +151,10 @@ namespace SpookyStreet.Tests.Visual
             var lantern = Target(LanternStage.StarLantern);
             yield return Stand(new Vector3(lantern.x, 0.75f, lantern.z + 0.9f), lantern);
             Assert.IsTrue(Director.Props.StarLanternShown, "120: the star lantern is on the hook");
-            var brain = Frame(new Vector3(lantern.x + 1.6f, 1.9f, lantern.z + 3.4f), lantern + new Vector3(0f, -0.5f, 0f));
+            // The lantern hangs from the hook arm, above the hook's foot (the target's point): frame it with Pip below.
+            var hanging = new Vector3(lantern.x - LanternArt.HangX,
+                lantern.y + LanternArt.HangHeight - LanternMemories.StarHangDrop, lantern.z);
+            var brain = Frame(new Vector3(hanging.x + 1.8f, hanging.y + 0.3f, hanging.z + 3.6f), hanging + new Vector3(0f, -0.8f, 0f));
             yield return Shot("120_star_lantern_porch");
             Release(brain);
 
@@ -225,7 +228,11 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(0.8f);
             Assert.IsTrue(Director.Dialogue.IsOpen, "124: June speaks");
             Assert.AreEqual(LanternKeys.JuneShy, Director.Dialogue.CurrentLine.Key, "124: before the deductions she is shy");
+            // From the side (the follow camera is behind Pip, who would hide June): both of them over the card.
+            var side = Frame(new Vector3(june.x - 0.5f, june.y + 1.45f, june.z - 1.8f),
+                new Vector3(june.x - 0.55f, june.y + 0.35f, june.z + 0.45f));
             yield return Shot("124_june_lookout");
+            Release(side);
             SkipTalk();
             yield return Wait(0.5f);
 
