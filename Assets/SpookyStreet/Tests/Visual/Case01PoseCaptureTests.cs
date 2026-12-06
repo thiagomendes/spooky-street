@@ -23,7 +23,7 @@ namespace SpookyStreet.Tests.Visual
     /// lantern held up. 139d_case01_pose_june_hello: June's shy wave. 139e_case01_pose_june_star: June seated with
     /// the star paper. 139f_case01_pose_june_star_lift: the paper lifted to her face. 139g_case01_pose_june_hang: the
     /// lantern's ring on the hook. 139h_case01_pose_kit_show: Aunt Kit kneeling behind Pip, the badge up.
-    /// 139i_case01_pose_kit_pin: the badge pinned on the back of Pip's cape.
+    /// 139i_case01_pose_kit_pin: the badge pinned on the back of Pip's cape, Kit's arms open.
     /// </summary>
     [Category("Visual")]
     public class Case01PoseCaptureTests : InputTestFixture
@@ -222,8 +222,10 @@ namespace SpookyStreet.Tests.Visual
             // ---- Pip: Measure, her left boot planted beside the pointy prints ------------------------------------------
             var pip = Cast("Pip", root, stage, Facing);
             Transform me = pip.Root;
+            // the lawn mesh has no collider: its swells rise up to 18 mm over the ground the rays meet (street.py
+            // LAWN_MAX), so the prints lie just above them (in the game they are pressed into the bed's soil)
             var prints = Spawn(yard, Case01Art.PointyPrints, root,
-                At(me, Case01PoseArt.MeasurePrintsForward, Case01PoseArt.MeasurePrintsLeft, 0.003f), Facing);
+                At(me, Case01PoseArt.MeasurePrintsForward, Case01PoseArt.MeasurePrintsLeft, 0.022f), Facing);
             Pose(pip, PipClips.Measure, 0.5f);
             Look(me, new Vector3(1.5f, 1.5f, 0.9f), new Vector3(0.2f, 0.1f, 0.45f));
             yield return Shot("139_case01_pose_measure");
@@ -311,9 +313,12 @@ namespace SpookyStreet.Tests.Visual
             Look(me, new Vector3(0.7f, -1.9f, 1.1f), new Vector3(0.35f, 0.05f, 0.7f));
             yield return Shot("139h_case01_pose_kit_show");
 
+            // pinned: from Pip's side, a little behind her, as Kit opens her arms (the line of sight to the badge keeps
+            // 0.2 m from Kit's open hand at this frame)
             Pose(kit, CharacterClips.PinBadge, Case01PoseArt.PinAt);
             badge.transform.SetParent(Bone(front, Case01Art.BadgeMountBone), true);
-            Pose(kit, CharacterClips.PinBadge, 86f / Case01PoseArt.PinBadgeFrames);
+            Pose(kit, CharacterClips.PinBadge, 104f / Case01PoseArt.PinBadgeFrames);
+            Look(me, new Vector3(-0.2f, 1.9f, 1.1f), new Vector3(0.49f, 0.12f, 0.8f));
             yield return Shot("139i_case01_pose_kit_pin");
 
             var camera = game.CameraRig.OutputCamera;

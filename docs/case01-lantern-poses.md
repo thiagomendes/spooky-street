@@ -52,6 +52,15 @@ Regress sheets (`<Character>_existing_case01.jpg`): key frames of the clips each
 the merged file: unchanged. `pip_fbx_diff.py` of the committed file against the merged one shows every shipped take's
 curves and every mesh identical (§4).
 
+### In the game
+
+`Tests/Visual/Case01PoseCaptureTests.cs` holds each clip on a key frame in the game's light (frames 139..139i, a
+stage of open lawn east of the path, clear of the street lamp). Looked at from CI: the boot beside the prints, the
+fold and the bat held up at the lantern table (pail on the table), June's low wave, seated with the star paper and
+lifting it, the ring at the hook, Aunt Kit kneeling with the badge up and then pinning it, all read as in the sheets,
+with nothing in front of them. The prints lie 22 mm up in that capture: the lawn mesh has no collider and its swells
+rise up to 18 mm over the ground rays meet (in the game they are pressed into the bed's soil).
+
 ## 2. What the cutscenes (WP5) must know
 
 Unity: Pip's clips are in `PipClips.All` (the mixer builds an input for each); June's and Kit's are loaded by
