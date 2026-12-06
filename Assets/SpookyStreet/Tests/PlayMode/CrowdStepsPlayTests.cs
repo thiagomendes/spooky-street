@@ -34,6 +34,9 @@ namespace SpookyStreet.Tests.PlayMode
         /// <summary>Feet travelling less than this share of the root's travel (in the walker's frame) are not stepping.</summary>
         private const float SteppingShare = 0.25f;
 
+        /// <summary>Windows measured per detail tier (the log shows which tiers the run covered).</summary>
+        private static readonly Dictionary<WalkerDetail, int> ByDetail = new Dictionary<WalkerDetail, int>();
+
         public override void Setup()
         {
             base.Setup();
@@ -157,6 +160,7 @@ namespace SpookyStreet.Tests.PlayMode
                 if (w.Measured && w.Time >= Window)
                 {
                     w.Windows++;
+                    ByDetail[w.Body.Detail] = (ByDetail.TryGetValue(w.Body.Detail, out int seen) ? seen : 0) + 1;
                     if (w.Root >= MovingMetres && w.Feet < SteppingShare * w.Root)
                     {
                         w.Slides++;
@@ -175,6 +179,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return StartGame();
             var crowd = Stage.Crowd;
             crowd.Budget = CrowdBudget.For(tier);
+            ByDetail.Clear();
             var controller = GameBootstrap.Instance.Pip.GetComponent<CharacterController>();
             var watchers = Watchers(crowd);
             if (watchers.Count == 0)
@@ -250,7 +255,7 @@ namespace SpookyStreet.Tests.PlayMode
             }
 
             Debug.Log($"[CrowdStepsPlayTests] {tier}: {windows} windows of {Window} s measured on {watchers.Count(w => w.Windows > 0)} walkers, " +
-                      $"{sliding.Sum(w => w.Slides)} sliding");
+                      $"{sliding.Sum(w => w.Slides)} sliding; by detail: " + string.Join(", ", ByDetail.Select(kv => kv.Key + " " + kv.Value)));
             Assert.Greater(windows, 20, "walkers were measured");
             Assert.IsEmpty(sliding.Select(w => w.Name + ": " + w.Worst).ToList(), "a walker's root moves while its feet do not step");
         }
@@ -264,5 +269,10 @@ namespace SpookyStreet.Tests.PlayMode
         [Timeout(240000)]
         public IEnumerator WalkersStepWheneverTheyMoveUnderTheTabletsLowBudget() =>
             PipWalksIntoAFamilyThenStands(CrowdTier.Low);
+
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator WalkersStepWheneverTheyMoveUnderTheMediumBudget() =>
+            PipWalksIntoAFamilyThenStands(CrowdTier.Medium);
     }
 }

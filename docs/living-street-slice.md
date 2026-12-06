@@ -231,6 +231,35 @@ lines are captions only (no voices). A child standing exactly on the receive spo
 child receiving step a little aside. No footstep sound
 (see decisions). "Heading home off the end of the lane" is not a goal yet: the lane ends at the sky dome (§2).
 
+### 6.3 Crossings and steps (2026-12-06, `fix/crowd-crossing-and-steps`)
+
+**Crossings.** `main` went red when crowd kit v2, the Lantern Walk and the Green met: walkers brushed within 0.5 m in
+5.09 % of frames (limit 4 %). Causes and fixes are in `docs/living-street-lantern-walk.md` §2 ("Crossings"): the
+strollers admired the lantern table standing on the line's Green turn; families walked 0.45 m from the line in front of
+Mr. Fogg's path and up his and Nana Pearl's paths across it; the families' turn at the lane's end crossed the line's
+turn. Now 1.72 % (12 minutes), 0.8 to 0.9 % over 36 and 72; the 4 % limit and the test are unchanged.
+
+**Walkers slid** (owner, from the phone: "when Pip walks toward the walkers they seem to slide without moving their
+legs"). Reproduced first in the running game (`CrowdStepsPlayTests`, feet travel in each walker's frame against root
+travel, Pip walking into a family then standing; CI run 47595396683): with the High budget nobody slid in that
+scene, with the Low budget (4 animated walkers in view) the candy-corn grandchild walked past 6 m from the camera as a
+frozen standee, gliding at 1.17 m/s. The Core showed three more slides that scene did not hit: a walker pushed aside
+by Pip while on a standing clip (Talk, Wave, HoldPail, WalkStop) kept that clip; a group's step aside moved its feet
+sideways at 1.2 m/s while its walk speed was 0 (Idle); and a family member beside the line hopped 3 to 5 cm sideways
+every few frames on every bend (the path's heading jumped at each vertex). Fixes:
+
+| What | Where | Proof |
+|---|---|---|
+| Every move is stepped: a root moving over 0.12 m/s plays Walk at the ground speed it covers (or the clips' own WalkStart/WalkStop); a give-way step turns the walker toward it (420 deg/s, never a snap) and it turns back on a stepping turn once it stands. Only what is shown changes, never where anyone is. | `Core/LivingStreet/StepGait.cs`; `CrowdClock.ShownPoses` (the bodies use it; `Poses` keeps the routine's own pace and facing); the Lantern Walk's step round Pip | Core `StepGaitTests`: 8 minutes of Pip walking into walkers and standing among them, 0 frames of a root moving without stepping (the same harness counted about 10 000 walker-frames before), a step aside faces its way in 90 % of frames |
+| A walker on the move within 18 m is never a standee: past the tier's animated cap it animates at 15 Hz | `CrowdBudget.Decide(..., stepping)`, `CrowdView` | Core budget test (Low, Medium, High); PlayMode High, Medium and Low |
+| The path's heading is continuous along a bend | `CrowdPath.At` | no more periodic hops (Core trace: spikes over 3 m/s from hundreds to the lap-start ones below) |
+
+Decision (budget, reversible): moving walkers past the cap animate at 15 Hz instead of gliding; every-frame animation
+stays within 8 / 6 / 4. Still weak: a family member can hop up to 15 cm in one frame where a lap's path is rebuilt at
+the lane ends (group_west at x = -24.2, the Penns at the gap), as before this fix; a push that changes direction fast
+turns the walker a little late (10 % of give-way frames are more than 60 degrees off). Frames 140a to 140d show a
+family parting as Pip walks into it.
+
 ## 7. Decisions taken (reversible)
 
 - The slice ends at x = 46 (sky dome), the Green is its first corner only.

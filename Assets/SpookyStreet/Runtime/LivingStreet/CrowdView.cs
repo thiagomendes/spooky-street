@@ -19,6 +19,7 @@ namespace SpookyStreet.LivingStreet
         private readonly List<CrowdBody> _crowdBodies = new List<CrowdBody>();
         private readonly List<float> _distances = new List<float>();
         private readonly List<bool> _inView = new List<bool>();
+        private readonly List<bool> _stepping = new List<bool>();
         private readonly Plane[] _planes = new Plane[6];
         private WalkerDetail[] _detail;
         private int[] _order;
@@ -124,6 +125,7 @@ namespace SpookyStreet.LivingStreet
                 _walkBodies.Add(body);
                 _distances.Add(0f);
                 _inView.Add(true);
+                _stepping.Add(false);
             }
 
             _detail = new WalkerDetail[_bodies.Count];
@@ -156,6 +158,7 @@ namespace SpookyStreet.LivingStreet
                     _crowdBodies.Add(body);
                     _distances.Add(0f);
                     _inView.Add(true);
+                    _stepping.Add(false);
                 }
 
                 _shown.Add(0);
@@ -219,6 +222,7 @@ namespace SpookyStreet.LivingStreet
                 }
 
                 _inView[i] = visible;
+                _stepping[i] = StepGait.Steps(pose) || pose.Turning; // a moving walker is never a gliding standee
             }
 
             if (!all)
@@ -226,7 +230,7 @@ namespace SpookyStreet.LivingStreet
                 Recast(Clock.Poses);
             }
 
-            Budget.Decide(_distances, _inView, _detail, _order);
+            Budget.Decide(_distances, _inView, _detail, _order, _stepping);
             double previous = _time;
             _time += dt;
             int drawn = 0;

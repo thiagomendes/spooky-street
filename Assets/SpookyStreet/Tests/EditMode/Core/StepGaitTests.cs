@@ -71,6 +71,44 @@ namespace SpookyStreet.Tests.Core
             }
         }
 
+        [Test]
+        public void AWalkerOnTheMoveIsNeverAGlidingStandeeUnderAnyBudget()
+        {
+            // The low tier animates four walkers in view; the fifth one walking at 6 m (CI run 47595396683, the Low
+            // budget's play test: the candy-corn grandchild glided at 1.17 m/s as a standee) must step at 15 Hz instead.
+            var distances = new[] { 2f, 3f, 4f, 5f, 6f, 7f, 14f, 25f };
+            var view = Enumerable.Repeat(true, 8).ToArray();
+            var stepping = new[] { true, true, false, true, true, false, true, true };
+            var result = new WalkerDetail[8];
+            var order = new int[8];
+            foreach (var tier in new[] { CrowdTier.Low, CrowdTier.Medium, CrowdTier.High })
+            {
+                CrowdBudget.For(tier).Decide(distances, view, result, order, stepping);
+                for (int i = 0; i < 8; i++)
+                {
+                    if (stepping[i] && distances[i] <= CrowdBudget.StandeeDistance)
+                    {
+                        Assert.That(result[i], Is.EqualTo(WalkerDetail.Full).Or.EqualTo(WalkerDetail.Reduced),
+                            $"{tier}: the walker at {distances[i]} m moves, so it animates");
+                    }
+                }
+
+                if (tier == CrowdTier.Low)
+                {
+                    Assert.AreEqual(WalkerDetail.Standee, result[5], "a standing walker past the cap is still a standee");
+                    Assert.AreEqual(WalkerDetail.Reduced, result[4], "the fifth walker, moving, steps at 15 Hz");
+                }
+
+                Assert.AreEqual(WalkerDetail.Standee, result[7], $"{tier}: beyond 18 m a walker is a standee, moving or not");
+                int full = result.Count(r => r == WalkerDetail.Full);
+                Assert.LessOrEqual(full, CrowdBudget.For(tier).AnimatedInView, "every-frame animation stays within the tier's cap");
+            }
+
+            // Without the stepping list the budget is the one it always was.
+            CrowdBudget.For(CrowdTier.Low).Decide(distances, view, result, order);
+            Assert.AreEqual(WalkerDetail.Standee, result[4]);
+        }
+
         /// <summary>One window of a walker's shown poses: where it went and what its legs did.</summary>
         private sealed class Track
         {

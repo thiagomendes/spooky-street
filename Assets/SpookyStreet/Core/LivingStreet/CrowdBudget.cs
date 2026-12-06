@@ -88,7 +88,18 @@ namespace SpookyStreet.Core.LivingStreet
         /// cap they are hidden. Writes into <paramref name="result"/> (same length).
         /// </summary>
         public void Decide(IReadOnlyList<float> distances, IReadOnlyList<bool> inView, WalkerDetail[] result,
-            int[] scratchOrder)
+            int[] scratchOrder) => Decide(distances, inView, result, scratchOrder, null);
+
+        /// <summary>
+        /// As <see cref="Decide(IReadOnlyList{float}, IReadOnlyList{bool}, WalkerDetail[], int[])"/>, and a walker that is
+        /// <paramref name="stepping"/> (its root moving: walking, giving way, turning) within <see cref="StandeeDistance"/>
+        /// is never a standee: a standee's frozen pose glides over the ground (owner, 2026-11-29, seen with the Low tier's
+        /// four animated walkers). Past the tier's animated cap, or past 12 m on the low tier, it animates at 15 Hz
+        /// (<see cref="WalkerDetail.Reduced"/>) instead. Standing walkers still fill the standee slots as before. The cost
+        /// is bounded by the walkers in view (the crowd and the Lantern Walk: 17) at a quarter of the frame rate each.
+        /// </summary>
+        public void Decide(IReadOnlyList<float> distances, IReadOnlyList<bool> inView, WalkerDetail[] result,
+            int[] scratchOrder, IReadOnlyList<bool> stepping)
         {
             if (distances == null || inView == null || result == null || scratchOrder == null)
             {
@@ -132,6 +143,10 @@ namespace SpookyStreet.Core.LivingStreet
                 {
                     animated++;
                     result[i] = d > ReducedRateDistance ? WalkerDetail.Reduced : WalkerDetail.Full;
+                }
+                else if (stepping != null && stepping[i] && d <= StandeeDistance)
+                {
+                    result[i] = WalkerDetail.Reduced; // never a gliding standee
                 }
                 else if (standees < StandeesInView)
                 {
