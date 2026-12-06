@@ -338,6 +338,22 @@ namespace SpookyStreet.UI
             }
         }
 
+        /// <summary>
+        /// The name tab for the line at an index when it differs from its speaker's own (case 01 "Lantern"): null keeps
+        /// the speaker's tab, "" hides the tab (June's shy hello before she is met), a key names someone outside the
+        /// speaker set (Nana Pearl). Set by the caller for the lines it plays; null for none.
+        /// </summary>
+        public Func<int, string> NameKeyAt { get; set; }
+
+        /// <summary>The name tab key shown now (null: the tab is hidden).</summary>
+        public string ShownNameKey { get; private set; }
+
+        private string NameKeyFor(int index, ScriptLine line)
+        {
+            string over = NameKeyAt?.Invoke(index);
+            return over == null ? CaseSpeakers.NameKey(line.Speaker) : over.Length == 0 ? null : over;
+        }
+
         /// <summary>Opens the card on the first of <paramref name="lines"/> (captions are filtered out by the caller).</summary>
         public void Play(IReadOnlyList<ScriptLine> lines)
         {
@@ -427,7 +443,9 @@ namespace SpookyStreet.UI
             var line = _lines[index];
             _line.text = Localizer.Get(line.Key);
             _bubbleLine.text = _line.text;
-            _name.SetKey(CaseSpeakers.NameKey(line.Speaker));
+            ShownNameKey = NameKeyFor(index, line);
+            _name.SetKey(ShownNameKey);
+            _nameTab.gameObject.SetActive(ShownNameKey != null);
             ApplyPortrait(line);
             var visual = C01Vignettes.For(line.Key);
             var vignette = visual != null && !visual.UsesV1Strip && PuppetAtlas.Available
@@ -566,7 +584,7 @@ namespace SpookyStreet.UI
             }
 
             UiFactory.ApplySurface(_portrait, felt, Palette.JackOrange, tint);
-            string name = Localizer.Get(CaseSpeakers.NameKey(speaker) ?? string.Empty);
+            string name = Localizer.Get(NameKeyFor(LineIndex, line) ?? string.Empty);
             var badge = PortraitAtlas.For(line);
             string badgeId = badge != null ? badge.name : null;
             if (badgeId != _badgeId && _badge.enabled && badge != null && !_reducedMotion)

@@ -57,6 +57,7 @@ namespace SpookyStreet.Tests.Core
 
             Assert.IsFalse(LanternWorld.IsOffered("c01.point.attic_window", empty, false), "no knocks target is offered");
             Assert.IsFalse(LanternWorld.IsOffered(null, empty, false));
+            Assert.IsFalse(LanternWorld.IsOffered(LanternStage.NanaDoor, empty, false), "Nana Pearl answers the street's own bell");
         }
 
         [Test]
@@ -190,7 +191,7 @@ namespace SpookyStreet.Tests.Core
         {
             foreach (var point in LanternWorld.Points)
             {
-                if (point.Inside || point.Id == LanternStage.NanaDoor)
+                if (point.Inside)
                 {
                     continue;
                 }
@@ -212,6 +213,47 @@ namespace SpookyStreet.Tests.Core
                 float dx = point.Position.X - june.Position.X;
                 float dz = point.Position.Z - june.Position.Z;
                 Assert.GreaterOrEqual((float)Math.Sqrt(dx * dx + dz * dz), 1.5f, "June's porch mark clears " + point.Id);
+            }
+        }
+
+        [Test]
+        public void GroupsPassNanaPearlsDoorByWhileTheRadioPointsAtHerPorch()
+        {
+            // Her door stop stands inside the nana_porch hint area (LivingStreetTests); the street gives the crowd
+            // LivingStreetRules.DoorOpen through WalkCrosses, so no group rings there while a hint points at her porch.
+            foreach (string area in new[] { LanternHintAreas.NanaPorch, LanternHintAreas.Green })
+            {
+                var crowd = new CrowdClock();
+                var holding = new string[crowd.GroupCount];
+                int pearl = 0;
+                for (int frame = 0; frame < 60 * 60 * 10; frame++)
+                {
+                    var inputs = new CrowdInputs
+                    {
+                        PipX = 0f, PipZ = -40f, PipOutside = true, CaseOpen = true,
+                        WalkCrosses = id => !LivingStreetRules.DoorOpen(id, area),
+                    };
+                    crowd.Advance(1f / 60f, inputs);
+                    for (int g = 0; g < crowd.GroupCount; g++)
+                    {
+                        string door = crowd.IsQueued(g) ? null : crowd.DoorOf(g);
+                        if (door != null && holding[g] != door && door == LivingStreetLayout.Pearl)
+                        {
+                            pearl++;
+                        }
+
+                        holding[g] = door;
+                    }
+                }
+
+                if (area == LanternHintAreas.NanaPorch)
+                {
+                    Assert.AreEqual(0, pearl, "no group at Nana Pearl's door while a hint points at her porch");
+                }
+                else
+                {
+                    Assert.Greater(pearl, 0, "groups ring Nana Pearl's bell otherwise");
+                }
             }
         }
 

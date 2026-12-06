@@ -100,6 +100,10 @@ namespace SpookyStreet.Core.Case
                     return LanternProgress.JuneWaitsAtPorch(state);
                 case LanternStage.LanternTable:
                     return !LanternProgress.TableFolds(state) || !state.Has(LanternFact.ScrapsExamined);
+                case LanternStage.NanaDoor:
+                    // Her bell is the street's own (the living street's Ring at her steps); the case answers through it
+                    // (Nana Pearl's testimony when her door opens for Pip), so it is never a second target on her steps.
+                    return false;
                 default:
                     return true;
             }
@@ -316,8 +320,7 @@ namespace SpookyStreet.Core.Case
         /// <summary>
         /// Plan distance from (x, z) to the nearest outdoor lantern target (examine targets and witnesses alike), and
         /// which: the living street keeps <see cref="LivingStreetRules.ClueClearance"/> from each (§3.4 rule 3).
-        /// Nana Pearl's door is left out: groups ring her bell like any neighbour's, and her testimony is about the
-        /// garden gate across the lane, not her steps.
+        /// Nana Pearl's door counts too: the groups that ring her bell stand 4.6 m from it.
         /// </summary>
         public static float ClueDistance(float x, float z, out string nearest) => ClueDistance(x, z, out nearest, null);
 
@@ -332,7 +335,7 @@ namespace SpookyStreet.Core.Case
             nearest = null;
             foreach (var point in Points)
             {
-                if (point.Inside || point.Id == LanternStage.NanaDoor || point.Id == except)
+                if (point.Inside || point.Id == except)
                 {
                     continue;
                 }

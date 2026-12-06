@@ -432,10 +432,10 @@ namespace SpookyStreet.Core.World
         public const float SidePassageHedgeLength = 2.37f;
 
         /// <summary>
-        /// The gate's leaf stands open (latch up) at this angle from its shut plane, swung into the passage and back
-        /// against the west hedge module, so it never narrows the opening (the art's own "open" pose is −72°).
+        /// The gate's leaf stands open (latch up) at this angle from its shut plane, swung into the yard away from the
+        /// street: the art's own "open" pose (WP2 contract, about the leaf model's up).
         /// </summary>
-        public const float SideGateOpenDegrees = -95f;
+        public const float SideGateOpenDegrees = -72f;
 
         /// <summary>Behind the hedge the passage runs south between Pip's house wall and this x, through the heart's south wall
         /// and the yards' north property line, into the backyards.</summary>

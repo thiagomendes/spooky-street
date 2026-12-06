@@ -45,6 +45,20 @@ namespace SpookyStreet.Case
         /// <summary>How far the hat at the round window ducks when Pip looks up (WP2 contract).</summary>
         public const float HatDuck = 0.36f;
 
+        /// <summary>The round attic window of the owl house, where the WindowLampCard sits (WP2 contract).</summary>
+        public static readonly Vector3 RoundWindow = new Vector3(EnvironmentLayout.HouseX, 4.3f, EnvironmentLayout.HouseZ - 2f);
+
+        /// <summary>The badge on Pip's cape: this high over her soles, this far behind her root (WP2 contract).</summary>
+        public const float BadgeHeight = 0.8f;
+
+        public const float BadgeBehind = 0.128f;
+
+        public const string GateLatchPart = "SideGateLatch";
+
+        /// <summary>Added to the name of a prop built from the greybox fallback (its art is missing).</summary>
+        public const string GreyboxSuffix = "_Greybox";
+        public const string GateLatchUpPart = "SideGateLatchUp";
+
         /// <summary>Slow turn of the star lantern on its hook (degrees per second).</summary>
         public const float StarTurnSpeed = 14f;
 
@@ -53,7 +67,7 @@ namespace SpookyStreet.Case
         private Transform _star;
         private Light _starLight;
         private Transform _hat;
-        private Vector3 _hatRest;
+        private Vector3 _hatRestWorld;
         private float _hatDuck;
         private Light _windowLamp;
         private float _clock;
@@ -62,6 +76,7 @@ namespace SpookyStreet.Case
         private GameObject _scrap;
         private readonly List<Renderer> _stringGlows = new List<Renderer>();
         private readonly List<GameObject> _stringLit = new List<GameObject>();
+        private readonly List<Transform> _stringArtGlows = new List<Transform>();
         private Transform _badge;
         private Transform _pip;
         private Material _glowOn;
@@ -91,7 +106,7 @@ namespace SpookyStreet.Case
         /// <summary>How many models came from WP2 art rather than the greybox fallback.</summary>
         public int ArtModels { get; private set; }
 
-        public static LanternSet Create(Transform parent, MaterialLibrary materials, Transform pip, Vector3 windowAt, Vector3? hang)
+        public static LanternSet Create(Transform parent, MaterialLibrary materials, Transform pip, Vector3? hang)
         {
             var go = new GameObject("LanternSet");
             go.transform.SetParent(parent, false);
@@ -101,11 +116,11 @@ namespace SpookyStreet.Case
             set._pip = pip;
             set._glowOn = materials != null ? materials.Glow(Palette.CandyCornYellow, 2.2f) : null;
             set._glowOff = materials != null ? materials.Get(Palette.WarmPaper * 0.55f) : null;
-            set.Build(windowAt, hang);
+            set.Build(hang);
             return set;
         }
 
-        private void Build(Vector3 windowAt, Vector3? hang)
+        private void Build(Vector3? hang)
         {
             // The star lantern hangs from the hook's arm where Pip's own lantern would.
             Vector3 at = hang ?? new Vector3(LanternArt.PorchHookX - LanternArt.HangX, LanternArt.PorchHookY + LanternArt.HangHeight,
@@ -125,7 +140,8 @@ namespace SpookyStreet.Case
                 return root;
             });
             var lightGo = new GameObject("StarLanternLight");
-            lightGo.transform.SetParent(_star, false);
+            lightGo.transform.SetParent(transform, false);
+            lightGo.transform.position = _star.position;
             _starLight = lightGo.AddComponent<Light>();
             _starLight.type = LightType.Point;
             _starLight.color = new Color(0.7f, 0.75f, 1f);
@@ -134,7 +150,7 @@ namespace SpookyStreet.Case
             _starLight.shadows = LightShadows.None;
 
             // The round window: a warm lamp and a pointy hat that ducks when Pip looks up (WindowLampCard).
-            var card = Model(WindowCardModel, windowAt + new Vector3(0f, -0.35f, 0.15f), 0f, () =>
+            var card = Model(WindowCardModel, RoundWindow, EnvironmentLayout.HouseYaw, () =>
             {
                 var root = new GameObject(WindowCardModel).transform;
                 Shape(PrimitiveType.Cylinder, root, "WindowLamp_Glow", new Vector3(0f, -0.05f, 0.1f), new Vector3(0.5f, 0.02f, 0.5f), Palette.PumpkinAmber)
@@ -144,10 +160,10 @@ namespace SpookyStreet.Case
                 return root;
             });
             _hat = ModelKit.FindDeep(card, WindowHatPart);
-            _hatRest = _hat != null ? _hat.localPosition : Vector3.zero;
+            _hatRestWorld = _hat != null ? _hat.position : Vector3.zero;
             var lamp = new GameObject("WindowLamp").AddComponent<Light>();
-            lamp.transform.SetParent(card, false);
-            lamp.transform.localPosition = new Vector3(0f, 0f, 0.4f);
+            lamp.transform.SetParent(transform, false);
+            lamp.transform.position = RoundWindow + new Vector3(0f, 0f, 0.4f);
             lamp.type = LightType.Point;
             lamp.color = new Color(1f, 0.72f, 0.38f);
             lamp.range = 2.2f;
@@ -214,15 +230,16 @@ namespace SpookyStreet.Case
 
             // The detective badge on Pip's cape (shown from the stamp on, and on every later visit).
             var bone = _pip != null ? ModelKit.FindDeep(_pip, "Cape_M1") : null;
-            var badge = _kit != null && _kit.Has(BadgeModel) ? _kit.Spawn(BadgeModel, bone != null ? bone : _pip, Vector3.zero) : null;
+            var badge = _kit != null && _pip != null && _kit.Has(BadgeModel) ? _kit.Spawn(BadgeModel, transform, Vector3.zero) : null;
             if (badge != null)
             {
+                // Pinned in world space where the contract measures it, turned like Pip, then carried by her cape.
                 ArtModels++;
                 _badge = badge.transform;
-                if (bone == null)
-                {
-                    _badge.localPosition = new Vector3(0f, 0.8f, -0.128f);
-                }
+                var prefabRotation = _badge.localRotation;
+                _badge.position = _pip.position + Vector3.up * BadgeHeight - _pip.forward * BadgeBehind;
+                _badge.rotation = _pip.rotation * prefabRotation;
+                _badge.SetParent(bone != null ? bone : _pip, true);
             }
             else if (_pip != null)
             {
@@ -264,24 +281,33 @@ namespace SpookyStreet.Case
                     return root;
                 });
                 RemoveColliders(piece.gameObject);
+                bool art = !piece.name.EndsWith(GreyboxSuffix);
                 if (gate)
                 {
                     _gateLeaf = ModelKit.FindDeep(piece, GateLeafPart);
                     if (_gateLeaf != null)
                     {
-                        // Open, swung in toward the yards, the latch up: the way June came.
-                        _gateLeaf.localRotation = Quaternion.Euler(0f, EnvironmentLayout.SideGateOpenDegrees, 0f) * _gateLeaf.localRotation;
+                        // Open, swung in toward the yards, the latch up: the way June came. The art's leaf turns about
+                        // its model's up (WP2: rest * AngleAxis(open, forward)); the greybox leaf about world up.
+                        _gateLeaf.localRotation = art
+                            ? _gateLeaf.localRotation * Quaternion.AngleAxis(EnvironmentLayout.SideGateOpenDegrees, Vector3.forward)
+                            : Quaternion.Euler(0f, EnvironmentLayout.SideGateOpenDegrees, 0f) * _gateLeaf.localRotation;
                     }
+
+                    var latch = ModelKit.FindDeep(piece, GateLatchPart);
+                    var latchUp = ModelKit.FindDeep(piece, GateLatchUpPart);
+                    latch?.gameObject.SetActive(false);
+                    latchUp?.gameObject.SetActive(true);
 
                     // Only the posts block; the opening is clear.
                     float half = EnvironmentLayout.SideGateWidth * 0.5f;
                     float post = (EnvironmentLayout.SideGateWidth - EnvironmentLayout.SideGateOpening) * 0.5f;
-                    Blocker(piece, new Vector3(-half + post * 0.5f, 0.6f, 0f), new Vector3(post, 1.2f, 0.2f));
-                    Blocker(piece, new Vector3(half - post * 0.5f, 0.6f, 0f), new Vector3(post, 1.2f, 0.2f));
+                    Blocker(new Vector3(p.X - half + post * 0.5f, 0.6f, p.Z), new Vector3(post, 1.2f, 0.2f));
+                    Blocker(new Vector3(p.X + half - post * 0.5f, 0.6f, p.Z), new Vector3(post, 1.2f, 0.2f));
                 }
                 else
                 {
-                    Blocker(piece, new Vector3(0f, 0.6f, 0f), new Vector3(p.HalfX * 2f, 1.2f, p.HalfZ * 2f));
+                    Blocker(new Vector3(p.X, 0.6f, p.Z), new Vector3(p.HalfX * 2f, 1.2f, p.HalfZ * 2f));
                 }
             }
         }
@@ -297,7 +323,7 @@ namespace SpookyStreet.Case
             for (int i = 0; i < StringCount; i++)
             {
                 Transform lantern = art != null ? ModelKit.FindDeep(art.transform, "StringLantern" + (i + 1)) : null;
-                Transform glow = art != null ? ModelKit.FindDeep(art.transform, "StringGlow" + (i + 1)) : null;
+                Transform glow = art != null ? ModelKit.FindDeep(art.transform, "PaperLanternString" + (i + 1) + "_Glow") : null;
                 if (lantern == null)
                 {
                     float size = i == BigIndex ? 0.3f : 0.18f;
@@ -309,10 +335,12 @@ namespace SpookyStreet.Case
                     glow = go.transform;
                 }
 
-                var r = glow != null ? glow.GetComponent<Renderer>() : null;
+                var r = glow != null && art == null ? glow.GetComponent<Renderer>() : null;
                 _stringGlows.Add(r);
+                _stringArtGlows.Add(art != null ? glow : null);
                 var light = new GameObject("StringLight" + (i + 1)).AddComponent<Light>();
-                light.transform.SetParent(lantern, false);
+                light.transform.SetParent(transform, false);
+                light.transform.position = lantern.position;
                 light.type = LightType.Point;
                 light.color = new Color(1f, 0.78f, 0.45f);
                 light.range = i == BigIndex ? 2.4f : 1.4f;
@@ -337,6 +365,7 @@ namespace SpookyStreet.Case
                 bool on = i == BigIndex ? String.BigLit : SlotOf(i) >= 0 && String.SmallLit(SlotOf(i));
                 lit += on ? 1 : 0;
                 _stringLit[i].SetActive(on);
+                _stringArtGlows[i]?.gameObject.SetActive(on);
                 if (_stringGlows[i] != null && _materials != null)
                 {
                     MaterialLibrary.ApplyAll(_stringGlows[i], on ? _glowOn : _glowOff);
@@ -378,7 +407,7 @@ namespace SpookyStreet.Case
             {
                 _hatDuck = Mathf.Max(0f, _hatDuck - dt);
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_hatDuck * 3f));
-                _hat.localPosition = _hatRest + Vector3.down * (HatDuck * k);
+                _hat.position = _hatRestWorld + Vector3.down * (HatDuck * k);
             }
         }
 
@@ -397,6 +426,7 @@ namespace SpookyStreet.Case
             }
 
             var root = greybox();
+            root.name += GreyboxSuffix;
             root.SetParent(transform, false);
             root.localPosition = at;
             root.localRotation = Quaternion.Euler(0f, yaw, 0f);
@@ -429,11 +459,11 @@ namespace SpookyStreet.Case
             }
         }
 
-        private static void Blocker(Transform piece, Vector3 local, Vector3 size)
+        private void Blocker(Vector3 world, Vector3 size)
         {
-            var go = new GameObject("Blocker");
-            go.transform.SetParent(piece, false);
-            go.transform.localPosition = local;
+            var go = new GameObject("SidePassageBlocker");
+            go.transform.SetParent(transform, false);
+            go.transform.position = world;
             var box = go.AddComponent<BoxCollider>();
             box.size = size;
         }
