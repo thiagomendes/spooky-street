@@ -57,8 +57,11 @@ curves and every mesh identical (§4).
 `Tests/Visual/Case01PoseCaptureTests.cs` holds each clip on a key frame in the game's light (frames 139..139i, a
 stage of open lawn east of the path, clear of the street lamp). Looked at from CI: the boot beside the prints, the
 fold and the bat held up at the lantern table (pail on the table), June's low wave, seated with the star paper and
-lifting it, the ring at the hook, Aunt Kit kneeling with the badge up and then pinning it, all read as in the sheets,
-with nothing in front of them. The prints lie 22 mm up in that capture: the lawn mesh has no collider and its swells
+lifting it, the ring at the hook, Aunt Kit kneeling with the badge up, then the badge on the back of Pip's cape as
+Kit opens her arms (seen from Pip's left, a little behind: from the side the badge is edge-on, and from further behind
+Kit's open left hand covers it at frames 100..108), all read as in the sheets, with nothing in front of them. CI: run
+47701880376 on a74be0d green (EditMode 1270/1270, PlayMode 205/205, Visual 43/43, frames looked at); run 47690560143 on
+41a12fa passed every suite but was cut by the job's 90-minute limit (the suite takes 80..90 minutes). The prints lie 22 mm up in that capture: the lawn mesh has no collider and its swells
 rise up to 18 mm over the ground rays meet (in the game they are pressed into the bed's soil).
 
 ## 2. What the cutscenes (WP5) must know
