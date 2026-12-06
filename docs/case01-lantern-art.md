@@ -38,10 +38,11 @@ heart's night light. The gameplay tiles use the play camera (3.8 m behind Pip, F
 | Side gate (shut / open, latch down / up) | `SideGate` (Yard) | 1,265 | `_gate_phone.png`, `_gate_states.png`, `_passage.png` | 4 |
 | Hedge module | `SidePassageHedge` (Yard) | 2,251 | `_gate_phone.png`, `_passage.png` | 4 |
 | Pumpkin bed | `PumpkinBed` (Yard) | 1,899 | `_passage.png`, `_measure.png`; CI frame `134d` | 4 in the game's light, dark in the Blender moon |
-| Pointy prints | `PointyPrints` (Yard) | 414 | `_measure.png`; CI frame `134d` | 4 as pale marks at play distance; the pointy shape needs the close Measure shot |
+| Pointy prints | `PointyPrints` (Yard) | 414 | `_measure.png`; CI frame `134d` | 4 close; at play distance noticed as three pale specks, not readable: the shape needs the Measure close-up |
 | Pip's boot print | `PipBootPrint` (Yard) | 218 | `_measure.png`, `_props.png` | 4 |
 
-Greyscale tiles in the overview (porch and gate) check that the star and the gate read by value, not only by hue.
+Greyscale tiles in the overview (porch, gate and passage) check that the star, the gate and the bed read by value,
+not only by hue.
 Two 1024 atlases (`Case01Props_*`, `Case01Yard_*`: BaseColor, Normal, Emission). Total 13,320 triangles; the side
 passage with its two hedge modules is 8,298, the porch with the star and the string 4,912.
 
@@ -76,6 +77,11 @@ tested them; WP4 owns the final placement.
   the leaf: it swings into the yard (+Z), away from the street. Children of the leaf: `SideGateLatch` (down, shut) and
   `SideGateLatchUp` (lifted); show one. Proposed at (6, 0, -17.5) (the heart's south hedge line, `-HedgeLineZ`), yaw 180, replacing the
   heart's 6 m hedge module at x 3..9; one `SidePassageHedge` either side at `HedgeXs` (4.185 and 7.815).
+- **The hedge line's collider.** The heart's south hedge line has its own collider box (`Hedge_SouthEast`, about
+  1.2 m tall), separate from the `BoundaryHedgeLong` mesh being replaced. WP4 must open it at the gate (x 5.37..6.63)
+  as well as remove the module's mesh, and give the new hedge modules and the gate posts their own colliders. The
+  capture test grounds the gate and hedges on the lowest ray hit for this reason (the first two runs stood them on the
+  box's top).
 - **The east yard's north fence.** The shipped `North_EastYard` fence (BackyardsLayout, z -19.15, from x 5.3 east)
   closes the passage 1.65 m inside the gate, leaving a 0.3 m slot at the house wall. WP4 must open it at x 5.0..6.4
   (a gap, or a second gate) for Pip and June's route. The first CI run's prints shot proved it: the play camera
@@ -88,10 +94,11 @@ tested them; WP4 owns the final placement.
 
 ## 3. Weak points
 
-- **The passage is dark.** In the moonlight alone the bed, the prints and the boot print are low in value
-  (`_passage.png`, `_passage_grey` in the overview, `_measure.png`); the print floor was lifted (pressed soil
-  0x8A7A86 to 0xA09298) after the first run. WP4 should add a small warm light (the house's side window or a garden
-  lantern) or the case's look highlight when Pip examines the bed.
+- **The prints at play distance.** In the game's light (frame `134d`) the trail is three pale specks of a few pixels
+  beside the bed's pumpkins: a child can notice something there, but not read it as small pointy prints. The print
+  floor was lifted once (pressed soil 0x8A7A86 to 0xA09298); more would shout. WP4's small warm light on the bed (the
+  house's side window or a garden lantern) and the Measure close-up are needed, not optional. In the Blender moon
+  (`_passage.png`) the bed is darker still.
 - **The bed sits against the house wall** in the open east yard; Pip walks round it on the yard side. Nothing shipped
   stands there (the east divider starts at the house's back, z -25.3).
 - **The badge at play distance** is a small dot on the cape (`_badge_play.png`); it reads in the close shot. Pip's
@@ -116,12 +123,12 @@ tested them; WP4 owns the final placement.
 
 ## 5. CI
 
-- **Run 1** (commit `6c81757`, run 47634444598): green; Case01Art Core 9/9, import 9/9, capture 1/1. Frames 134, 134b,
-  134c, 134e, 134f and 134g looked at: the star reads on Pip's hook from the porch and the path; the string stays out of
-  the porch view and shows as small lights over the valance from the path; the gate stands open between the two hedge
-  modules with the bed seen through it; the round window shows the lamp and the hat; June's drawing, the star paper and
-  the badge read on the path. Frame 134d failed as a picture: the camera collided with the east yard's north fence
-  and closed in on Pip's head. The gate's open sign (-72 about forward) is confirmed by the import test.
-- **Run 2** (commit `46fb223`, run 47644432811): green; the same tests pass. Frame 134d now shows Pip in the east yard
-  with the bed against the house wall on her left. The trail reads as three small pale marks on the dark soil, the
-  boot print beside them. The pointy shape is for the close Measure shot. The other frames are unchanged.
+- **Run 1** (commit `6c81757`, run 47634444598): green; Case01Art Core 9/9, import 9/9, capture 1/1. The star reads on
+  Pip's hook from the porch and the path; the string stays out of the porch view and shows as small lights over the
+  valance from the path; the round window shows the lamp and the hat; June's drawing, the star paper and the badge read
+  on the path. Two faults in the capture test, not in the art: frame 134d's camera collided with the east yard's north
+  fence and closed in on Pip's head, and the gate and both hedge modules stood about 1.2 m up, on the hedge line's
+  collider box. The gate's open sign (-72 about forward) is confirmed by the import test.
+- **Run 2** (commit `46fb223`, run 47644432811): green. Frame 134d shows Pip in the east yard with the bed against the
+  house wall on her left; the trail is three pale specks. The gate and hedges still floated (same grounding).
+- **Run 3:** the gate and hedges grounded on the lowest ray hit; results below.

@@ -74,6 +74,22 @@ namespace SpookyStreet.Tests.Visual
                 QueryTriggerInteraction.Ignore) ? hit.point.y : EnvironmentLayout.SidewalkTop;
         }
 
+        /// <summary>The ground under the south hedge line at <paramref name="x"/>: the lowest of every hit, since the
+        /// shipped line's collider box (Hedge_SouthEast, about 1.2 m tall, separate from the hidden module's mesh) stays
+        /// and its top would lift the gate and hedges into the air. Checked to be the ground, not a collider's top.</summary>
+        private static float HedgeLineGround(float x)
+        {
+            float y = float.MaxValue;
+            foreach (var hit in Physics.RaycastAll(new Vector3(x, 4f, Case01Art.GateZ), Vector3.down, 8f, Physics.DefaultRaycastLayers,
+                         QueryTriggerInteraction.Ignore))
+            {
+                y = Mathf.Min(y, hit.point.y);
+            }
+
+            Assert.Less(y, EnvironmentLayout.SidewalkTop + 0.2f, $"x {x}: the gate and hedges stand on the ground");
+            return y;
+        }
+
         private static void Face(Vector3 direction)
         {
             var game = GameBootstrap.Instance;
@@ -189,13 +205,13 @@ namespace SpookyStreet.Tests.Visual
 
             // the side passage: gate open with the latch up, the hedge modules, the bed, the prints and a boot print
             HideReplacedHedge();
-            var gate = Spawn(yard, Case01Art.SideGate, root, new Vector3(Case01Art.GateX, Ground(Case01Art.GateX, Case01Art.GateZ), Case01Art.GateZ),
+            var gate = Spawn(yard, Case01Art.SideGate, root, new Vector3(Case01Art.GateX, HedgeLineGround(Case01Art.GateX), Case01Art.GateZ),
                 Case01Art.GateYaw);
             Find(gate, Case01Art.GateLatch).gameObject.SetActive(false);
             Find(gate, Case01Art.GateLeaf).localRotation *= Quaternion.AngleAxis(Case01Art.GateOpenDegrees, Vector3.forward);
             foreach (float x in Case01Art.HedgeXs)
             {
-                Spawn(yard, Case01Art.SidePassageHedge, root, new Vector3(x, Ground(x, Case01Art.HedgeZ), Case01Art.HedgeZ), Case01Art.HedgeYaw);
+                Spawn(yard, Case01Art.SidePassageHedge, root, new Vector3(x, HedgeLineGround(x), Case01Art.HedgeZ), Case01Art.HedgeYaw);
             }
 
             float bedY = Ground(Case01Art.BedX, Case01Art.BedZ);
