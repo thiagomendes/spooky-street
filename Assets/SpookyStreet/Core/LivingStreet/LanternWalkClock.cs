@@ -834,12 +834,42 @@ namespace SpookyStreet.Core.LivingStreet
                     {
                         want = _side[i] > 0f ? StepRoundMetres : -StepRoundMetres; // keep going round the side it chose
                     }
+
+                    want = RoomToStep(x, z, hx, hz, want);
                 }
             }
 
             float max = StepRoundSpeed * Math.Max(dt, 0f);
             float delta = want - _side[i];
             _side[i] += Math.Abs(delta) <= max ? delta : Math.Sign(delta) * max;
+        }
+
+        /// <summary>
+        /// A step round Pip never lands on a post, a hedge or a wall: the side it wants if there is room there, else the
+        /// other side, else as far as there is room (the Green turn passes 0.5 m from a string-light post).
+        /// </summary>
+        private static float RoomToStep(float x, float z, float hx, float hz, float want)
+        {
+            bool Clear(float side) => StreetObstacles.Clearance(x + hz * side, z - hx * side) >= StreetObstacles.WalkerClearance;
+            if (Clear(want))
+            {
+                return want;
+            }
+
+            if (Clear(-want))
+            {
+                return -want;
+            }
+
+            for (float f = 0.8f; f > 0.05f; f -= 0.2f)
+            {
+                if (Clear(want * f))
+                {
+                    return want * f;
+                }
+            }
+
+            return 0f;
         }
 
         /// <summary>The cheer, the lanterns raised, a wave: one-shots on the clock's time, staggered so nobody moves in unison.</summary>

@@ -117,7 +117,7 @@ não fica mais escondido atrás do cartão da lembrança.
 
 - Tiers from the URP quality level: high 8 / medium 6 / low 4 animated walkers in view, standees 12 / 8 / 6.
 - Off-screen walkers are not drawn or animated (frustum test per walker); beyond 12 m they animate at 15 Hz, staggered;
-  beyond 18 m, or past the tier's animated cap, they show the kit's LOD1 mesh without animation (the "standee" band; flat paper standees are not made).
+  beyond 18 m, or past the tier's animated cap, they show the kit's LOD1 mesh without animation (the "standee" band; flat paper standees are not made). A walker on the move within 18 m is never a standee: past the cap it animates at 15 Hz (§6.3). The project has one quality level ("Mobile", index 0) on every platform, so phone, tablet and CI all run the low tier.
 - The lane's static pieces are one statically batched root; nothing in it casts a shadow, and walkers cast no
   real-time shadow (§8); a walker is one draw call (its merged mesh).
 - `CrowdView` times its own work each frame with a stopwatch (logic, culling and posing). Measured cost: §8.
@@ -241,9 +241,11 @@ turn. Now 1.72 % (12 minutes), 0.8 to 0.9 % over 36 and 72; the 4 % limit and th
 
 **Walkers slid** (owner, from the phone: "when Pip walks toward the walkers they seem to slide without moving their
 legs"). Reproduced first in the running game (`CrowdStepsPlayTests`, feet travel in each walker's frame against root
-travel, Pip walking into a family then standing; CI run 47595396683): with the High budget nobody slid in that
-scene, with the Low budget (4 animated walkers in view) the candy-corn grandchild walked past 6 m from the camera as a
-frozen standee, gliding at 1.17 m/s. The Core showed three more slides that scene did not hit: a walker pushed aside
+travel, Pip walking into a family then standing; CI run 47595396683). The game has one quality level on every
+platform, so the phone runs the **Low** budget (4 animated walkers in view): there the candy-corn grandchild walked
+past 6 m from the camera as a frozen standee, gliding at 1.17 m/s, its feet still. That is the cause confirmed on the
+bodies. Forced to the High budget nobody slid in that scene. The Core showed three more slides, found and fixed in Core
+only (the play scene did not catch them): a walker pushed aside
 by Pip while on a standing clip (Talk, Wave, HoldPail, WalkStop) kept that clip; a group's step aside moved its feet
 sideways at 1.2 m/s while its walk speed was 0 (Idle); and a family member beside the line hopped 3 to 5 cm sideways
 every few frames on every bend (the path's heading jumped at each vertex). Fixes:
@@ -259,7 +261,7 @@ stays within 8 / 6 / 4. Still weak: a family member can hop up to 15 cm in one f
 the lane ends (group_west at x = -24.2, the Penns at the gap), as before this fix; a push that changes direction fast
 turns the walker a little late (10 % of give-way frames are more than 60 degrees off); a brisk push plus the walk can
 reach the Walk cycle's 2 m/s ceiling (the robot child in 140a), a quick trot for a moment. The play test measured only
-about 35 windows of 0.3 s per budget (the CI runner's frame rate), on 6 or 7 walkers each.
+about 35 windows of 0.3 s per budget on 6 or 7 walkers each (walkers count only while drawn within 18 m), and it does not assert that anyone gave way. Decisions to confirm: Mr. Fogg's door is now kept for the line 57 % of the time (Nana Pearl's 21 %); the Abbotts get 4 to 6 visits in 12 minutes (10 before; the test asks for more than 3); the strollers' table stop is 1.4 m from Pip's folding spot (inside its reach, outside the 1 m a standing walker keeps from her). The Walk clip plays at most 1.5 times its pace in the body, so a 2 m/s give-way step under-runs its feet a little.
 
 Evidence: **CI run 47595396683 (`5c329d1`), red as expected**: EditMode 1180/1180 (the crossing test green in Unity),
 PlayMode 203/204, the one failure the new Low-budget steps test (the standee gliding at 1.17 m/s, feet 0.00 m/s);

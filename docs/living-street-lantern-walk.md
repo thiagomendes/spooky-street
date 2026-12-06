@@ -48,7 +48,7 @@ o seu ouvido (prévia em `docs/evidence/living-street/audio/crowd_preview.mp3`).
 - The loop never enters the case block (every sample 0.1 m apart is outside the heart): case 01's cap of three
   walkers in the heart (D34) is untouched. "Heart edges" is the turn just outside the east hedge gap (x = 22.9, the
   block ends at 22). Closest the walk comes to a case target: 14.5 m.
-- It keeps 0.9 m from every obstacle box, never walks over a door's stoop or the lantern table, and Pip in the line is
+- It keeps at least 0.45 m from every obstacle box (0.53 m at the Green turn, by the string-light post; a step round Pip never takes a walker closer than 0.3 m, `RoomToStep`), never walks over a door's stoop or the lantern table, and Pip in the line is
   never offered Ring, Make or Treat (the free-world prompts give way to Step out while she walks).
 - No standing walker faces a hint area (the stop and the gathering are checked every 0.1 s of a lap).
 - The north stretch runs on the sidewalk's slabs (feet at the slab top), the rest is lawn: the footsteps follow.

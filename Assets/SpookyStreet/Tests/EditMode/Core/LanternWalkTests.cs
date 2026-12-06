@@ -870,6 +870,46 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void AStepRoundPipNeverLandsOnAPostOrAHedge()
+        {
+            // Pip stands on the line at its Green turn, beside the string-light post, then at other places on the loop.
+            float worst = float.MaxValue;
+            string where = "";
+            foreach (var at in LanternWalkLayout.Route.Samples(3f))
+            {
+                var walk = new LanternWalkClock();
+                walk.SetLanterns(LanternWalkLayout.ChildRecipes.Count);
+                var inputs = new LanternWalkInputs { PipX = at.X, PipZ = at.Z, PipOutside = true };
+                for (int f = 0; f < 60 * 120; f += 3)
+                {
+                    walk.Advance(0.05f, inputs);
+                    for (int w = 0; w < walk.WalkerCount; w++)
+                    {
+                        if (!walk.IsActive(w))
+                        {
+                            continue;
+                        }
+
+                        var p = walk.Poses[w];
+                        walk.Route.At(walk.LeaderS - walk.BackOf(w), out float lx, out float lz, out _, out _);
+                        float onLine = StreetObstacles.Clearance(lx, lz);
+                        float c = StreetObstacles.Clearance(p.X, p.Z, out string what);
+                        // Never closer than the walker clearance, or than its place on the line already is.
+                        float shortfall = Math.Min(StreetObstacles.WalkerClearance, onLine) - c;
+                        if (-shortfall < worst)
+                        {
+                            worst = -shortfall;
+                            where = $"walker {w} at ({p.X:F2}, {p.Z:F2}) by {what}, Pip at ({at.X:F1}, {at.Z:F1})";
+                        }
+                    }
+                }
+            }
+
+            TestContext.WriteLine($"closest a step round comes to an obstacle, beyond its line's own clearance: {worst:F2} m ({where})");
+            Assert.GreaterOrEqual(worst, -0.05f, where);
+        }
+
+        [Test]
         public void ADoorIsKeptWhileTheLineCrossesItsPath()
         {
             // Mr. Fogg's path crosses the north stretch: a family must not walk up it while the line goes by.
