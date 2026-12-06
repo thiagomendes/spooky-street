@@ -69,7 +69,10 @@ namespace SpookyStreet.Core.Case
         /// <summary>The lantern table's top (star offcuts and glitter while the case is open).</summary>
         public static readonly StagePoint TableSpot = new StagePoint(LivingStreetLayout.TableX, LanternArt.TableTopHeight, LivingStreetLayout.TableZ);
 
-        /// <summary>June's lookout in the attic loft, beside the round window, ≥ 1.5 m from bat 09.</summary>
+        /// <summary>
+        /// June's lookout in the attic loft, beside the round window, ≥ 1.5 m from bat 09. Provisional, like
+        /// <see cref="WindowViewSpot"/>: both loft spots wait for the world package to settle the loft's floor plan.
+        /// </summary>
         public static readonly StagePoint JuneLookoutSpot = new StagePoint(-1.6f, CaseRouteLayout.LoftY, Ifz + 0.9f);
 
         /// <summary>At the round window in the loft's front gable, looking down the lane to Pip's porch.</summary>
