@@ -103,6 +103,8 @@ tested them; WP4 owns the final placement.
   stands there (the east divider starts at the house's back, z -25.3).
 - **The badge at play distance** is a small dot on the cape (`_badge_play.png`); it reads in the close shot. Pip's
   cape already carries printed stars, so the badge's ring and lantern are what set it apart.
+- **The orange scrap on the lawn** is half hidden by the grass shell (frame 134g): WP4 should lay it on the path or a
+  bare patch, or lift it about 1 cm.
 - **The window card at 1x** is a few pixels from the heart; it is meant for the case's telephoto shot.
 - **The string from the street** reads as small lights over the valance; the bat on the big lantern needs the close shot.
 - **June's modelled sole** (0.215 m) is longer than the pointy prints: the prints read as "small and pointy", not as
@@ -131,4 +133,8 @@ tested them; WP4 owns the final placement.
   collider box. The gate's open sign (-72 about forward) is confirmed by the import test.
 - **Run 2** (commit `46fb223`, run 47644432811): green. Frame 134d shows Pip in the east yard with the bed against the
   house wall on her left; the trail is three pale specks. The gate and hedges still floated (same grounding).
-- **Run 3:** the gate and hedges grounded on the lowest ray hit; results below.
+- **Run 3** (commit `24f07f1`, run 47653145163): green; Core 9/9, import 9/9, capture 1/1. All seven frames looked at.
+  134c: the gate stands open in the hedge line between the two new modules, on the ground, in line with the shipped
+  hedges. 134b: the gate and modules sit in the hedge line east of the house. 134d: unchanged (the trail is three pale
+  specks beside the bed). 134, 134e, 134f, 134g as in run 1. In 134g the orange scrap, lying on the lawn, shows only
+  its edge: the lawn's grass shell covers its middle (it reads solid in the Blender sheet).
