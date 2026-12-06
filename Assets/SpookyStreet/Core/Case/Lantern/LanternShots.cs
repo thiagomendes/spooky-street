@@ -106,9 +106,18 @@ namespace SpookyStreet.Core.Case
 
         /// <summary>
         /// The pan's tilt below the horizon until the lift (degrees): with the bench shots' capped height, the frame's top
-        /// stays under the far lane and the yards west of Pip's house, and the path stays in the frame's upper half.
+        /// stays under the far lane and the yards west of Pip's house, the path stays in the frame, and the frame's bottom
+        /// passes over Mr. Vale's head beside the seat and the party table between the bench and the path.
         /// </summary>
-        public const float PanTiltDegrees = 7.5f;
+        public const float PanTiltDegrees = 9.2f;
+
+        /// <summary>
+        /// The bench pan's eye height (metres) until the lift: Pip stands up on the seat to look, so the view goes over
+        /// Mr. Vale beside her and the party table instead of through them (a seated eye sees the path behind them). She
+        /// sits back down before the view lifts onto her porch (both are well to the side of it by then), so the hedge south
+        /// of her house still hides the yards behind it.
+        /// </summary>
+        public const float BenchStandEyeHeight = 1.7f;
 
         /// <summary>The bench shots' height cap (degrees): about a 19.5:9 phone's, so a 4:3 screen shows no more sky.</summary>
         public const float BenchMaxVertical = 9.5f;
@@ -118,7 +127,7 @@ namespace SpookyStreet.Core.Case
 
         /// <summary>
         /// The bench view <paramref name="t"/> of the way along its pan (0 the path's sidewalk end, 1 <see cref="Bench"/>):
-        /// the same eye and width, the look moving along the path. It stays tipped down (the far lane and the yards west of
+        /// the same width from the same spot, Pip standing on the seat (she sits down near the end), the look moving along the path. It stays tipped down (the far lane and the yards west of
         /// Pip's house stay under the frame's top) until Pip's house is behind the path, then lifts to the porch and door.
         /// </summary>
         public static LanternShot BenchAt(float t)
@@ -127,14 +136,18 @@ namespace SpookyStreet.Core.Case
             var a = BenchPanStart;
             var b = Bench.LookAt;
             float x = a.X + (b.X - a.X) * t, z = a.Z + (b.Z - a.Z) * t;
-            var eye = Bench.Eye;
+            float lift = t <= PanLiftFrom ? 0f : (t - PanLiftFrom) / (1f - PanLiftFrom);
+            float sit = Math.Max(0f, Math.Min(1f, (t - PanSitFrom) / (PanLiftFrom - PanSitFrom)));
+            var eye = new StagePoint(Bench.Eye.X, BenchStandEyeHeight + (Bench.Eye.Y - BenchStandEyeHeight) * sit, Bench.Eye.Z);
             float distance = (float)Math.Sqrt((x - eye.X) * (x - eye.X) + (z - eye.Z) * (z - eye.Z));
             float tipped = eye.Y - distance * (float)Math.Tan(PanTiltDegrees * Math.PI / 180.0);
-            float lift = t <= PanLiftFrom ? 0f : (t - PanLiftFrom) / (1f - PanLiftFrom);
             float y = tipped + (b.Y - tipped) * lift;
             return new LanternShot(Bench.Name, eye, new StagePoint(x, y, z), Bench.HalfWidthDegrees,
                 BenchMaxVertical + (UncappedVertical - BenchMaxVertical) * lift);
         }
+
+        /// <summary>How far along the pan Pip starts to sit back down (her eye is seated again by the lift).</summary>
+        public const float PanSitFrom = 0.75f;
 
         /// <summary>How far along the pan the look starts to lift from the path to the porch.</summary>
         public const float PanLiftFrom = 0.9f;
