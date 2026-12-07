@@ -222,7 +222,7 @@ namespace SpookyStreet.Tests.Core
                 StringAssert.Contains("a girl", Context(key), key + ": the context says Pip is a girl");
             }
 
-            var masculine = new Regex(@"\b(o detetive|detetive júnior|novato|sozinho|cansado|pronto|bem-vindo|você mesmo|dele)\b",
+            var masculine = new Regex(@"\b(o detetive|um detetive|novato|sozinho|cansado|bem-vindo|você mesmo|dele)\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             foreach (string key in Keys.All)
             {

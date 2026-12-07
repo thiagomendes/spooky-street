@@ -17,8 +17,9 @@ de noite em noite, sem números, sem moedas e sem pressa.
 **O que a criança ganha logo depois do caso da lanterna (sem esperar o caso 2):**
 
 - **Uma lupa de presente da June.** Assim que o caso termina, há um pacotinho com uma estrela no capacho da Pip.
-  Ela abre, ganha uma lupa, e a June acena da janela. Com a lupa, a criança acha **coisinhas escondidas na rua**: uma mariposa dormindo num
-  poste, uma fila de formigas carregando um doce, um caracol no portão, o brasão antigo da turma da Tia Kit gravado num lugar velho. A rua
+  Ela abre, ganha uma lupa, e a June acena da janela. Com a lupa, a criança acha **coisinhas escondidas na rua**: uma fila de formigas
+  carregando um doce, um caracol dormindo, uma abelhinha numa flor, a corujinha antiga entalhada no teatrinho da Tia Kit
+  (lista final em `docs/progression-finds.md`). A rua
   que ela já conhece fica nova de novo. Nada disso é pista de caso, e nada é contado.
 - **A porta da Pip abre.** Até aqui a casa dela era só fachada. Depois do caso, a porta fica entreaberta e a Bea grita da
   bicicleta: "É o seu quarto? Me mostra!". Lá dentro, um quartinho aconchegante, com uma prateleira onde ficam os
