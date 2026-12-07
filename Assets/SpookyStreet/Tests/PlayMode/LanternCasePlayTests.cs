@@ -529,60 +529,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(0.8f);
             var pip = GameBootstrap.Instance.Pip.transform;
             float minX = float.MaxValue, maxX = float.MinValue;
-            float gateZ = EnvironmentLayout.SideGateZ;
-            float until = Time.time + 4f;
-            while (Time.time < until && pip.position.z > gateZ + 0.35f)
-            {
-                steer(OnScreen(Vector3.back));
-                yield return null;
-            }
-
-            // In the gate's opening (between the hedge's faces) the hedge holds: straight east into it, she stays there.
-            steer(Vector2.zero);
-            yield return Wait(0.3f);
-            Assert.That(pip.position.z, Is.InRange(gateZ - 0.45f, gateZ + 0.45f),
-                "Pip stands in the open gate, between the hedge's faces (z " + pip.position.z + ")");
-            // (The keys turn Pip to the nearest of four ways on screen, so she may drift out of the opening: what must hold
-            // is that she is never east of it while between the hedge's faces, i.e. never in or through the hedge.)
-            float hedgeNorth = gateZ + 0.5f, hedgeSouth = gateZ - 0.5f;
-            float postEast = EnvironmentLayout.SideGateX + EnvironmentLayout.SideGateWidth * 0.5f;
-            float inHedgeMaxX = float.MinValue;
-            until = Time.time + 1.5f;
-            while (Time.time < until)
-            {
-                steer(OnScreen(Vector3.right));
-                var at = pip.position;
-                if (at.z < hedgeNorth && at.z > hedgeSouth)
-                {
-                    inHedgeMaxX = Mathf.Max(inHedgeMaxX, at.x);
-                }
-
-                yield return null;
-            }
-
-            Assert.Less(inHedgeMaxX, postEast, "the hedge beside the gate holds Pip (x " + inHedgeMaxX + " between its faces)");
-
-            // Back to the middle of the gate, the way she came in.
-            var gate = new Vector3(EnvironmentLayout.SideGateX, 0f, gateZ + 0.2f);
-            until = Time.time + 4f;
-            while (Time.time < until)
-            {
-                var to = gate - pip.position;
-                to.y = 0f;
-                if (to.magnitude < 0.25f)
-                {
-                    break;
-                }
-
-                steer(OnScreen(to.normalized));
-                yield return null;
-            }
-
-            steer(Vector2.zero);
-            yield return Wait(0.3f);
-
-            // On through into the passage behind the house.
-            until = Time.time + 6f;
+            float until = Time.time + 6f;
             while (Time.time < until && pip.position.z > -19.4f)
             {
                 steer(OnScreen(Vector3.back));
@@ -608,8 +555,34 @@ namespace SpookyStreet.Tests.PlayMode
 
             steer(Vector2.zero);
             Assert.Greater(pip.position.z, -15.6f, "and back out to the street");
-        }
 
+            // And the hedge holds: from the middle of the open gate, facing east with the camera behind her, straight
+            // east into it; she never gets east of the opening while between the hedge's faces.
+            float gateZ = EnvironmentLayout.SideGateZ;
+            var inGate = new Vector3(EnvironmentLayout.SideGateX, 0.1f, gateZ);
+            Place(inGate, inGate + Vector3.right);
+            GameBootstrap.Instance.CameraRig.Orbit.RequestRecenter();
+            yield return Wait(0.8f);
+            float hedgeNorth = gateZ + 0.5f, hedgeSouth = gateZ - 0.5f;
+            float postEast = EnvironmentLayout.SideGateX + EnvironmentLayout.SideGateWidth * 0.5f;
+            float inHedgeMaxX = float.MinValue;
+            until = Time.time + 1.5f;
+            while (Time.time < until)
+            {
+                steer(OnScreen(Vector3.right));
+                var at = pip.position;
+                if (at.z < hedgeNorth && at.z > hedgeSouth)
+                {
+                    inHedgeMaxX = Mathf.Max(inHedgeMaxX, at.x);
+                }
+
+                yield return null;
+            }
+
+            steer(Vector2.zero);
+            Assert.Greater(inHedgeMaxX, EnvironmentLayout.SideGateX - 0.1f, "she pushed east between the hedge's faces");
+            Assert.Less(inHedgeMaxX, postEast, "the hedge beside the gate holds Pip (x " + inHedgeMaxX + " between its faces)");
+        }
         [UnityTest]
         [Timeout(120000)]
         public IEnumerator TheSidePassageWalksByKeyboard()
@@ -638,6 +611,7 @@ namespace SpookyStreet.Tests.PlayMode
                 }
 
                 held = key;
+                Debug.Log($"[Passage] key {(key != null ? key.name : "none")} for {dir} at {GameBootstrap.Instance.Pip.transform.position:F2}");
             });
         }
 
