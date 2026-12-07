@@ -396,7 +396,8 @@ namespace SpookyStreet.UI
                 }
             }
 
-            var list = PageText(page, "Discoveries", null, 24, Palette.InkBlack, UiFactory.BoldFont, 44f, 344f, 850f, 92f);
+            // (narrower than the page: the rewatch discs stand in a column at its right edge)
+            var list = PageText(page, "Discoveries", null, 24, Palette.InkBlack, UiFactory.BoldFont, 44f, 344f, 740f, 92f);
             list.text = string.Join(Localizer.Get(UiKeys.NotebookDiscoverySeparator), names);
             list.alignment = TextAnchor.UpperLeft;
             list.resizeTextMinSize = 22;

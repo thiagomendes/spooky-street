@@ -332,6 +332,7 @@ namespace SpookyStreet.Case
             Captions = CaptionStrip.Create(safe);
             Captions.ViewCamera = _camera;
             Captions.Listener = () => _pip.transform.position;
+            Captions.MutesSounds = () => MomentHeld;
             Notebook.ShowCaption = key => Captions.ShowNow(key);
 
             var notices = UiFactory.CreateCanvas("CaseNotices", 15);
@@ -481,7 +482,7 @@ namespace SpookyStreet.Case
         }
 
         /// <summary>The street remembers the lantern case (its stamp is in the street's file and not resting in a replay).</summary>
-        private bool StreetRemembersCase => Street != null && Street.Live.Remembers(LanternCase.CaseId);
+        internal bool StreetRemembersCase => Street != null && Street.Live.Remembers(LanternCase.CaseId);
 
         /// <summary>Rebuilds every staged prop from facts (resume, new game, replay).</summary>
         private void ApplyWorld()
@@ -951,6 +952,9 @@ namespace SpookyStreet.Case
             }
 
             var spot = Props.MeasureSpot;
+            // Her boot beside the prints is the moment: no street sound caption over it (one posted on her way here drops).
+            Captions.DropSounds();
+            _measureUntil = Time.time + Case01PoseArt.Measure.Seconds;
             _pip.Teleport(new Vector3(spot.Position.X, spot.Position.Y + 0.02f, spot.Position.Z));
             _pip.transform.rotation = Quaternion.Euler(0f, spot.FacingYaw, 0f);
             var avatar = _pip.GetComponent<PipAvatar>();
@@ -959,6 +963,14 @@ namespace SpookyStreet.Case
 
         /// <summary>Whether the last Measure played Pip's Measure clip (false without her model: the greybox stands still).</summary>
         public bool MeasurePlayed { get; private set; }
+
+        private float _measureUntil = -1f;
+
+        /// <summary>
+        /// True while a held case shot, a cutscene or Pip's Measure frames the moment: street sound captions wait (they
+        /// would stay on the strip after it, as "[Creak…]" over the boot and "Lanterns high!" over the bench did).
+        /// </summary>
+        public bool MomentHeld => (Bench != null && Bench.Active) || (Cutscenes != null && Cutscenes.Playing) || Time.time < _measureUntil;
 
         /// <summary>
         /// The stamp's payoff (§5): the cutscene package plays the reveal when it can; otherwise June's lines play on the
@@ -1301,6 +1313,7 @@ namespace SpookyStreet.Case
             if (hold)
             {
                 Bench.End();
+                _measureUntil = -1f;
                 Captions.Clear();
                 Prompt.Track(_camera, null, null);
                 SetModal(true);

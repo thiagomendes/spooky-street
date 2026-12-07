@@ -17,9 +17,10 @@ namespace SpookyStreet.Tests.Visual
     /// <summary>
     /// S002.5b cutscene frames (D28) on case 01 "Lantern" (docs/case01-lantern.md §9): the opening (52 the street at dusk,
     /// 53 the moving boxes as Pip steps out, 54 the owl house's round window), the reveal staged from the child's stickers
-    /// (55 a sticker shot with Mr. Vale's sticker, 56 the stepping stones, 57 the star lantern on the hook) and the ending
-    /// (71 the badge on Pip's porch). Every other beat, and other stickers' shots through a second reveal built from other
-    /// stickers, is captured small ("r_*") for review only.
+    /// (55 a sticker shot with Mr. Vale's sticker, 56 the stepping stones, 57 the star lantern on the hook, 137 June in the
+    /// loft with her star paper) and the ending (74 Aunt Kit showing the badge, 71 the badge on Pip's porch); on the next
+    /// load "the street remembers" (135..135e) and the case page with its discs (136). Every other beat, and other
+    /// stickers' shots through a second reveal built from other stickers, is captured small ("r_*") for review only.
     /// </summary>
     [Category("Visual")]
     public class CutsceneCaptureTests : InputTestFixture
@@ -202,6 +203,12 @@ namespace SpookyStreet.Tests.Visual
                 {
                     yield return At(id, 2.0f, "57_reveal_hook");
                 }
+                else if (id == "loft")
+                {
+                    // 137: June on her stool in the loft, her star paper on her knees; 137b she looks up from it.
+                    yield return At(id, LanternCutscenes.LoftLookUpAt - 0.4f, "137_reveal_loft_paper");
+                    yield return At(id, LanternCutscenes.LoftLookUpAt + 1.1f, "137b_reveal_loft_look_up");
+                }
                 else
                 {
                     yield return At(id, beat.Duration * 0.6f, "r_reveal_" + id.Replace("c01.sticker.", "").Replace('.', '_'), review: true);
@@ -233,12 +240,18 @@ namespace SpookyStreet.Tests.Visual
                     yield return At("window", (Case01PoseArt.HangShow + Case01PoseArt.HangRelease) * 0.5f * hang, "73_ending_june_hang");
                     yield return At("window", Case01PoseArt.HangRelease * hang + 0.8f, "73b_ending_june_hung");
                 }
+                else if (beat.Id == "badge_show")
+                {
+                    // 74: Aunt Kit kneeling behind Pip, the badge held up high (from her right, before the press); 74c lowering it
+                    yield return At("badge_show", Case01PoseArt.PinShow * pin + 0.05f, "74_ending_kit_badge");
+                    yield return At("badge_show", (Case01PoseArt.PinShow + Case01PoseArt.PinAt) * 0.5f * pin + 0.05f, "74c_ending_kit_badge_low");
+                }
                 else if (beat.Id == "badge")
                 {
-                    // 74: Aunt Kit kneeling behind Pip, showing the badge; 74b the press; 71 the badge on Pip's cape
-                    yield return At("badge", (Case01PoseArt.PinShow + Case01PoseArt.PinAt) * 0.5f * pin, "74_ending_kit_badge");
-                    yield return At("badge", Case01PoseArt.PinPat1 * pin, "74b_ending_kit_pin");
-                    yield return At("badge", Case01PoseArt.PinBadge.Seconds - 0.2f, "71_ending_badge");
+                    // 74b the press (from behind Pip); 71 the badge on Pip's cape
+                    float from = LanternCutscenes.BadgeShowSeconds - 0.05f;
+                    yield return At("badge", Case01PoseArt.PinPat1 * pin - from, "74b_ending_kit_pin");
+                    yield return At("badge", beat.Duration - 0.2f, "71_ending_badge");
                 }
                 else
                 {
@@ -269,7 +282,41 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(0.6f);
             Assert.IsFalse(Player.Active);
 
-            // The next load: nothing replays by itself.
+            // The next load: "the street remembers" plays once (135 the lane, 135b children ring Pip's bell, 135c the bat
+            // lantern in June's window, 135d the hour with Mr. Vale, 135e Bea and her new lantern).
+            yield return SceneManager.LoadSceneAsync("LanternLane", LoadSceneMode.Single);
+            yield return null;
+            GameBootstrap.Instance.Ui.ContinueButton.onClick.Invoke();
+            yield return Wait(0.3f);
+            Assert.IsTrue(Director.Cutscenes.Playing, "the first load after the stamp: the street remembers");
+            Assert.AreEqual(LanternCutscenes.StreetRemembersId, Player.LastId);
+            yield return At("lane", 2.2f, "135_street_lane");
+            yield return At("bell", 1.6f, "135b_street_bell");
+            yield return At("june_window", 2.0f, "135c_street_june_window");
+            yield return At("hour", 2.4f, "135d_street_hour");
+            yield return At("bea", 1.4f, "135e_street_bea_lantern");
+            yield return At("porch", 0.6f, "r_street_porch", review: true);
+            while (Player.Active)
+            {
+                yield return null;
+            }
+
+            yield return Wait(0.5f);
+            yield return Shot("r_street_control", ReviewWidth, ReviewHeight);
+
+            // 136: the case page offers the reveal, the ending ("the badge") and the street, each on its own disc.
+            Director.OpenNotebook();
+            yield return Wait(0.4f);
+            var notebook = Director.Notebook;
+            notebook.ShowPage(notebook.PageCount - 1);
+            yield return Wait(0.6f);
+            Assert.IsNotNull(Director.Cutscenes.Rewatch.EndingButton, "136: the ending's disc");
+            Assert.IsNotNull(Director.Cutscenes.Rewatch.StreetButton, "136: the street's disc, once it has played");
+            yield return Shot("136_notebook_case_discs");
+            notebook.Close();
+            yield return Wait(0.3f);
+
+            // And the load after that: nothing replays by itself.
             yield return SceneManager.LoadSceneAsync("LanternLane", LoadSceneMode.Single);
             yield return null;
             GameBootstrap.Instance.Ui.ContinueButton.onClick.Invoke();

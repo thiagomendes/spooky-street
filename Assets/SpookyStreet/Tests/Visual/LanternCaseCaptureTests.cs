@@ -250,7 +250,8 @@ namespace SpookyStreet.Tests.Visual
         /// <summary>
         /// The case's own set on its WP2 art kit in game light (126): the star on Pip's hook, the side gate open and shut,
         /// Measure (Pip's boot planted by the prints in the bed), the bed with her boot print after it, the lantern string
-        /// lit over the porch and the badge on her cape. The ending's poses (June hanging the bat lantern, Aunt Kit pinning
+        /// lit over the porch and the badge on her cape (126j at play distance), Measure from the play camera (126i), the
+        /// prints pointing to the gate (126h), June's bat lantern in her window (126k, 126l). The ending's poses (June hanging the bat lantern, Aunt Kit pinning
         /// the badge) are in CutsceneCaptureTests (72..74).
         /// </summary>
         [UnityTest]
@@ -310,12 +311,16 @@ namespace SpookyStreet.Tests.Visual
             var face = Quaternion.Euler(0f, spot.FacingYaw, 0f);
             float planted = (Case01PoseArt.MeasurePlanted + Case01PoseArt.MeasureLifted) * 0.5f * Case01PoseArt.Measure.Seconds;
             yield return Wait(planted);
+            // 126i: the same moment from the play camera, as the child sees it (her line up, no street caption left over).
+            Debug.Log($"[ArtKit] measure caption '{Director.Captions.CurrentKey}' pip {game.Pip.transform.position}");
+            Assert.AreNotEqual(LanternKeys.CaptionGateCreak, Director.Captions.CurrentKey, "126i: no creak caption over Measure");
+            yield return Shot("126i_kit_measure_play");
             SkipTalk(); // her line about the boot closes; the Measure pose plays on
             Director.Captions.Clear();
             yield return null;
             var boot = set.BootPrintAt;
-            // from her right and in front, over the bed (her left is the house wall)
-            brain = Frame(me + face * new Vector3(1.1f, 1.3f, 0.8f), boot + Vector3.up * 0.2f);
+            // from her left and in front, over the pumpkins (her right is the house wall)
+            brain = Frame(me + face * new Vector3(-1.1f, 1.3f, 0.8f), boot + Vector3.up * 0.2f);
             yield return Shot("126d_kit_measure");
             Release(brain);
             SkipTalk();
@@ -325,6 +330,11 @@ namespace SpookyStreet.Tests.Visual
             yield return Stand(bed + new Vector3(1.4f, 0.1f, -1.6f), bed, 0.6f);
             brain = Frame(bed + new Vector3(0.9f, 1.6f, -1.5f), bed + new Vector3(-0.2f, 0f, 0.05f));
             yield return Shot("126e_kit_bed_prints");
+            Release(brain);
+
+            // 126h: the prints from above and behind them: their toes point along the passage to the little side gate.
+            brain = Frame(prints + new Vector3(0.9f, 2.6f, -1.9f), prints + new Vector3(0.15f, 0f, 1.1f));
+            yield return Shot("126h_kit_prints_toward_gate");
             Release(brain);
 
             // 126f: the lantern string lit over Pip's porch (the case stamped: who, way and the big one); 126g the badge on
@@ -345,6 +355,21 @@ namespace SpookyStreet.Tests.Visual
             var badge = set.Badge.position;
             brain = Frame(badge - pip.forward * 1.1f + pip.right * 0.35f + Vector3.up * 0.25f, badge);
             yield return Shot("126g_kit_badge_cape");
+            Release(brain);
+
+            // 126j: the badge at play distance, from the play camera behind her on the porch.
+            yield return Wait(0.3f);
+            yield return Shot("126j_kit_badge_play");
+
+            // 126k: the bat lantern in June's own window (the owl house's west wall) as "the street remembers" frames it;
+            // 126l the same window from the lane.
+            Assert.IsTrue(set.JuneWindowBat.activeSelf, "126k: the bat lantern in June's window after the stamp");
+            var hook = LanternPoseStaging.JuneWindowOutsideHook;
+            var window = new Vector3(hook.X, hook.Y - 0.4f, hook.Z);
+            brain = Frame(new Vector3(-5.2f, 2.05f, 11.75f), window);
+            yield return Shot("126k_kit_june_window_bat");
+            brain = Frame(new Vector3(-1.4f, 1.6f, 3.6f), window);
+            yield return Shot("126l_kit_june_window_lane");
             Release(brain);
             set.Apply(Director.Lantern, false);
             Director.Prompt.gameObject.SetActive(true);

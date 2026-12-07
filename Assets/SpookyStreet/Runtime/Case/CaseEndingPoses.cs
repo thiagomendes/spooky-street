@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using SpookyStreet.App;
 using SpookyStreet.Characters;
 using SpookyStreet.Core.Animation;
+using SpookyStreet.Core.Audio;
 using SpookyStreet.Core.Case;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.World;
+using SpookyStreet.LivingStreet;
 using SpookyStreet.Player;
 using SpookyStreet.World;
 using UnityEngine;
@@ -31,6 +33,9 @@ namespace SpookyStreet.Case
         private Quaternion _kitRotation;
         private bool _kitEnabled;
         private bool _kitSaved;
+        private bool _pinStarted;
+        private readonly List<PorchChild> _porch = new List<PorchChild>();
+        private float _bellIn = -1f;
 
         /// <summary>The bat lantern Pip folds (null outside the fold beat or without the lantern art).</summary>
         public Transform FoldedBat { get; private set; }
@@ -40,6 +45,18 @@ namespace SpookyStreet.Case
 
         /// <summary>The copy of the badge Aunt Kit carries up to the press (destroyed at the press).</summary>
         public Transform CarriedBadge { get; private set; }
+
+        /// <summary>June's star paper in the reveal's loft beat (null outside it, D26).</summary>
+        public Transform StarPaper { get; private set; }
+
+        /// <summary>The stool June sits on in the loft beat.</summary>
+        public Transform Stool { get; private set; }
+
+        /// <summary>The children at the foot of Pip's steps in "the street remembers" (empty outside that beat).</summary>
+        public int PorchChildren => _porch.Count;
+
+        /// <summary>The paper lantern Bea holds up in "the street remembers".</summary>
+        public Transform BeaLantern { get; private set; }
 
         /// <summary>The poses started since the last <see cref="Clear"/>, by clip name (tests).</summary>
         public List<string> Played { get; } = new List<string>();
@@ -151,6 +168,207 @@ namespace SpookyStreet.Case
             }, Case01PoseArt.HangLantern.Seconds));
         }
 
+        // ----------------------------------------------------------------------------------------------- the loft
+
+        /// <summary>
+        /// The reveal's loft beat: June sits on a stool at her lookout with her star paper on her knees (StarPaper), then
+        /// looks up from it (StarPaperLookUp at <paramref name="lookUpAt"/> seconds). The paper rides her left hand with
+        /// the placement the contract gives at StarPaper frame 0 (Case01PoseArt.StarPaper*). It exists only in this beat.
+        /// </summary>
+        public void JuneStarPaper(float lookUpAt, float seconds)
+        {
+            var june = _director.Cast != null ? _director.Cast.June : null;
+            if (june == null)
+            {
+                return;
+            }
+
+            var seat = LanternWorld.JuneLookout;
+            var at = V(seat.Position);
+            var facing = Quaternion.Euler(0f, seat.FacingYaw, 0f);
+            june.enabled = false; // no greeting wave or head turn over the pose
+            june.StopLooking();
+            june.transform.SetPositionAndRotation(at, facing);
+
+            // A plain wooden stool under her: the clip's seat is 0.30 m up, its centre 0.03 m behind her root.
+            var stool = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            stool.name = "JuneStool";
+            Object.Destroy(stool.GetComponent<Collider>());
+            stool.transform.SetPositionAndRotation(at + facing * new Vector3(0f, Case01PoseArt.JuneSeatHeight * 0.5f, -Case01PoseArt.JuneSeatBehind),
+                facing);
+            stool.transform.localScale = new Vector3(0.38f, Case01PoseArt.JuneSeatHeight, 0.32f);
+            if (_game.Materials != null)
+            {
+                stool.GetComponent<Renderer>().sharedMaterial = _game.Materials.Get(new Color(0.36f, 0.24f, 0.16f));
+            }
+
+            _spawned.Add(stool);
+            Stool = stool.transform;
+
+            var avatar = june.Avatar;
+            if (avatar == null)
+            {
+                return;
+            }
+
+            float blend = avatar.BlendRate;
+            avatar.BlendRate = 1000f; // the cut lands on her seated, not on a stand-to-sit blend
+            avatar.PlayLoop(CharacterClips.StarPaper);
+            if (avatar.Loop == CharacterClips.StarPaper)
+            {
+                Played.Add(CharacterClips.StarPaper);
+            }
+
+            var paper = _director.Props != null ? _director.Props.SpawnProp(Case01Art.JuneStarPaper) : null;
+            var hand = avatar.Find("Hand_L");
+            if (paper == null || hand == null || !Sample(avatar, Case01PoseArt.JuneModel, CharacterClips.StarPaper, 0f))
+            {
+                if (paper != null)
+                {
+                    Object.Destroy(paper);
+                }
+
+                return;
+            }
+
+            // Tilted up toward her (normal up 0.78, back 0.62), its long side across her lap, its middle at the contract's
+            // point (the placement Case01PoseCaptureTests 139e reviewed); then carried by her left hand.
+            Vector3 normal = (Vector3.up * 0.78f - (facing * Vector3.forward) * 0.62f).normalized;
+            Vector3 across = -(facing * Vector3.right);
+            paper.transform.SetPositionAndRotation(
+                at + facing * new Vector3(-Case01PoseArt.StarPaperLeft, Case01PoseArt.StarPaperHeight, Case01PoseArt.StarPaperForward),
+                Quaternion.LookRotation(-normal, Vector3.Cross(-normal, across)));
+            paper.transform.SetParent(hand, true);
+            _spawned.Add(paper);
+            StarPaper = paper.transform;
+            bool lookedUp = false;
+            _riders.Add(new Rider(paper.transform, u =>
+            {
+                if (!lookedUp && u * seconds >= lookUpAt)
+                {
+                    lookedUp = true;
+                    avatar.BlendRate = blend;
+                    if (avatar.PlayOneShot(CharacterClips.StarPaperLookUp))
+                    {
+                        Played.Add(CharacterClips.StarPaperLookUp);
+                    }
+                }
+
+                return true;
+            }, seconds));
+        }
+
+        // ----------------------------------------------------------------------------------------------- the street
+
+        /// <summary>
+        /// "The street remembers": three children in costume wait at the foot of Pip's steps (the living street's porch
+        /// row), pails up, and ring her bell; one waves.
+        /// </summary>
+        public void PorchGroup()
+        {
+            ClearPorch();
+            var materials = _game.Materials;
+            if (materials == null)
+            {
+                return;
+            }
+
+            var factory = new CrowdKitBodyFactory();
+            string[] looks = { "GhostKid", "BeeKid", "CatKid" };
+            for (int i = 0; i < looks.Length; i++)
+            {
+                var body = factory.Create(new WalkerLook(looks[i]), null, materials);
+                if (body == null)
+                {
+                    continue;
+                }
+
+                CrowdClock.PorchSlot(i, looks.Length, out float x, out float z, out float yaw);
+                body.Root.SetPositionAndRotation(new Vector3(x, 0f, z), Quaternion.Euler(0f, yaw, 0f));
+                _spawned.Add(body.Root.gameObject);
+                _porch.Add(new PorchChild
+                {
+                    Body = body,
+                    Pose = new WalkerPose { X = x, Z = z, Yaw = yaw, Clip = i == 1 ? WalkerClip.Wave : WalkerClip.HoldPail },
+                    Delay = 0.15f * i,
+                });
+            }
+
+            _bellIn = 0.5f;
+        }
+
+        /// <summary>"The street remembers": Bea holds up her new paper lantern (a plum cat) in her left hand as she waves.</summary>
+        public void BeaHoldsLantern()
+        {
+            var bea = _game.Witnesses != null ? _game.Witnesses.Bea : null;
+            var avatar = bea != null ? bea.Avatar : null;
+            var hand = avatar != null ? avatar.Find("Fingers_L") ?? avatar.Find("Hand_L") : null;
+            if (hand == null)
+            {
+                return;
+            }
+
+            var lantern = SpawnBat(LanternArt.Plum, LanternArt.Cat);
+            if (lantern == null)
+            {
+                return;
+            }
+
+            BeaLantern = lantern.transform;
+            Quaternion prefab = lantern.transform.rotation;
+            // Its top (ring) under her fingers, wherever the model's origin is.
+            lantern.SetActive(true);
+            float top = ModelKit.RendererBounds(lantern).max.y - lantern.transform.position.y;
+            lantern.SetActive(false);
+            _riders.Add(new Rider(lantern.transform, u =>
+            {
+                // It hangs by its ring from her fingers, its face toward where she faces.
+                lantern.transform.SetPositionAndRotation(hand.position + Vector3.down * (top + 0.02f),
+                    Quaternion.Euler(0f, bea.transform.eulerAngles.y + 180f, 0f) * prefab);
+                return true;
+            }, 4f));
+        }
+
+        private void TickPorch(float dt)
+        {
+            for (int i = 0; i < _porch.Count; i++)
+            {
+                var child = _porch[i];
+                if (child.Body == null || child.Body.Root == null)
+                {
+                    continue;
+                }
+
+                child.Time += dt;
+                var pose = child.Pose;
+                pose.ClipTime = Mathf.Max(0f, child.Time - child.Delay);
+                child.Body.Animate(child.Time, pose, dt);
+            }
+
+            if (_bellIn > 0f)
+            {
+                _bellIn -= dt;
+                if (_bellIn <= 0f)
+                {
+                    AudioCues.Doorbell();
+                }
+            }
+        }
+
+        private void ClearPorch()
+        {
+            _porch.Clear();
+            _bellIn = -1f;
+        }
+
+        private sealed class PorchChild
+        {
+            public CrowdBody Body;
+            public WalkerPose Pose;
+            public float Delay;
+            public float Time;
+        }
+
         // ----------------------------------------------------------------------------------------------- the badge
 
         /// <summary>Aunt Kit kneels behind Pip and pins the badge on her cape; Pip stands still in front of her.</summary>
@@ -163,6 +381,7 @@ namespace SpookyStreet.Case
                 return;
             }
 
+            _pinStarted = true;
             if (!_kitSaved)
             {
                 _kit = kit;
@@ -229,11 +448,14 @@ namespace SpookyStreet.Case
         }
 
         /// <summary>Kit's bones at PinBadge time <paramref name="u"/> (the graph plays on from the next frame).</summary>
-        private static bool SampleKit(NpcAvatar avatar, float u)
+        private static bool SampleKit(NpcAvatar avatar, float u) => Sample(avatar, Case01PoseArt.KitModel, CharacterClips.PinBadge, u);
+
+        /// <summary>The bones of <paramref name="model"/>'s <paramref name="clipName"/> at normalised time <paramref name="u"/>.</summary>
+        private static bool Sample(NpcAvatar avatar, string model, string clipName, float u)
         {
-            foreach (var clip in Resources.LoadAll<AnimationClip>(NpcAvatar.PathFor(Case01PoseArt.KitModel)))
+            foreach (var clip in Resources.LoadAll<AnimationClip>(NpcAvatar.PathFor(model)))
             {
-                if (clip != null && PipClips.CleanClipName(clip.name) == CharacterClips.PinBadge && avatar.Model != null)
+                if (clip != null && PipClips.CleanClipName(clip.name) == clipName && avatar.Model != null)
                 {
                     clip.SampleAnimation(avatar.Model.gameObject, Mathf.Clamp01(u) * clip.length);
                     return true;
@@ -264,12 +486,18 @@ namespace SpookyStreet.Case
                     rider.Prop.gameObject.SetActive(shown);
                 }
             }
+
+            TickPorch(dt);
         }
 
-        /// <summary>Everything back as the facts say: the props gone, the cape's badge shown, Aunt Kit where she was.</summary>
+        /// <summary>
+        /// Everything back as the facts say: the props gone, Aunt Kit where she was, and the cape's badge shown once the
+        /// pin has started (before it, the badge stays held for the ceremony: <see cref="LanternSet.HoldBadge"/>).
+        /// </summary>
         public void Clear()
         {
             _riders.Clear();
+            ClearPorch();
             foreach (var go in _spawned)
             {
                 if (go != null)
@@ -282,8 +510,16 @@ namespace SpookyStreet.Case
             FoldedBat = null;
             HungBat = null;
             CarriedBadge = null;
+            StarPaper = null;
+            Stool = null;
+            BeaLantern = null;
             Played.Clear();
-            _director.Props?.HoldBadge(false);
+            if (_pinStarted)
+            {
+                _director.Props?.HoldBadge(false);
+            }
+
+            _pinStarted = false;
             if (_kitSaved && _kit != null)
             {
                 _kit.transform.SetPositionAndRotation(_kitPosition, _kitRotation);
@@ -294,10 +530,10 @@ namespace SpookyStreet.Case
             _kit = null;
         }
 
-        private GameObject SpawnBat(string colour)
+        private GameObject SpawnBat(string colour, string shape = LanternArt.Bat)
         {
             var kit = Lanterns;
-            var bat = kit != null ? PaperLanternArt.SpawnLantern(kit, LanternArt.Bat, colour, null, Vector3.zero) : null;
+            var bat = kit != null ? PaperLanternArt.SpawnLantern(kit, shape, colour, null, Vector3.zero) : null;
             if (bat == null)
             {
                 return null;

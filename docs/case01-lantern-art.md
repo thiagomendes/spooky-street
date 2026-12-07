@@ -153,8 +153,27 @@ WP6 poses wired (`Case01PoseArt`, staging in `Core/Case/Lantern/LanternPoseStagi
 prints, her left boot planted 3.5 cm ahead of the print's heel, the boot print left after), June's ShyHello with her shy
 line, and the ending: Pip's FoldLantern at the table, June's HangLantern at her own dormer window in the loft (the gable
 round window is 6.75 m up, out of her reach), Aunt Kit's PinBadge kneeling behind Pip (a copy rides her hand to the
-press, then the cape's badge shows). Settle, end and skip put every figure and prop back. StarPaper and
-StarPaperLookUp are not wired: the star paper appears in the reveal only (D26) and that needs its own seat and shot.
+press, then the cape's badge shows). Settle, end and skip put every figure and prop back.
+
+## 7. Polish pass (WP5, branch `feature/case01-lantern-polish`)
+
+- Measure: the prints sit in the bed's pumpkin-free west half (`Case01Art.PrintsX/Z`), their toes toward the side gate
+  (`PrintsYaw` 15, tested within 20° of the gate); Pip measures from the bed's north edge, both hands and her root west
+  of the pumpkins and clear of the wall (tested).
+- Captions: sound captions are dropped when Measure starts, and while a moment is held (a case shot, a cutscene, Measure)
+  street sound captions wait (`CaptionStrip.MutesSounds`, `CaseDirector.MomentHeld`); held shots and cutscenes start
+  clean.
+- The ending has its own id `cs.c01.ending` (a lantern save's seen seed reads as the ending, `CutsceneProgressData`) and
+  its own disc on the case page ("Watch: the badge"); "the street remembers" plays once on the first Continue after the
+  stamp (the lane, children ringing Pip's bell, the bat lantern in June's own west window, Mr. Vale on the hour, Bea with a
+  new paper lantern) and is offered on the case page once it has played.
+- The reveal's loft beat: June on a plain stool at her lookout with the star paper on her knees (StarPaper), looking up
+  from it (StarPaperLookUp). The paper exists only in that beat (D26) and is gone after it.
+- The badge: held off the cape from the stamp until Aunt Kit's press (or until the night's cutscenes end without it);
+  the ceremony opens on a close shot from Kit's right with the badge in her hand, then cuts behind Pip for the press. It
+  is shown 1.4 times the art's size (`Case01Art.BadgeShownScale`, about 12.6 cm) so it reads from the play camera; the
+  model is unchanged.
+- June's window caption reads "A bat lantern for June's window." (her own small arched window, not the gable's round one).
 
 Captures: `LanternCaseCaptureTests` 126..126g (star on the hook, gate open and shut, Measure, bed with prints, string
 lit, badge on the cape) and `CutsceneCaptureTests` 72..74 (fold, June hanging, Kit pinning).
@@ -164,3 +183,13 @@ LanternArtKitPlayTests 5/5, Case01ArtCaptureTests 1/1). The log shows all 12 pie
 the boot print in Measure and the badge at (0, 0.80, -0.134) from Pip in Idle. Frames looked at: 126 (star on the hook),
 126b/126c (gate open and shut), 126d (Measure), 126e (bed with prints and boot print), 126f (string lit), 126g (badge on
 the cape), 72/72b (fold), 73/73b (June hangs the bat lantern in her window), 74/74b/71 (Aunt Kit pins the badge).
+
+Captures: `LanternCaseCaptureTests` 126d (Measure, close), 126h (prints toward the gate), 126i (Measure from the play
+camera, no leftover caption), 126j (badge at play distance), 126k/126l (bat lantern in June's window);
+`CutsceneCaptureTests` 137/137b (loft, star paper, look up), 74/74c/74b/71 (badge held up, lowered, pressed, on the
+cape), 135..135e ("the street remembers"), 136 (case page with the reveal, ending and street discs).
+
+CI: run 47787119507 on `95f10a2`, green (Unity compile, EditMode, PlayMode, Visual). Frames looked at: all of the above.
+Weak: Bea's cat lantern reads as held beside her shoulder rather than hanging below her hand; the loft is dim, so the
+star on June's paper is small; no gestures were added to the lantern case's dialogue lines (the gesture table is keyed
+to the old case's script and its tests).

@@ -322,9 +322,21 @@ namespace SpookyStreet.UI
 
         private float StripWidth => WidthFor(_area.rect.width);
 
+        /// <summary>
+        /// While true, captions of sounds heard from a place (those with a direction source: a gate's creak, a street line)
+        /// are not shown: a held case shot, a cutscene or a pose moment frames one thing, and a street sound posted over it
+        /// stays on the strip after the moment it belonged to. Lines and notes without a source still show.
+        /// </summary>
+        public Func<bool> MutesSounds { get; set; }
+
         /// <summary>Queues a localized caption; <paramref name="source"/> (world position) adds the direction cue.</summary>
         public void ShowKey(string key, Func<Vector3?> source = null)
         {
+            if (source != null && MutesSounds != null && MutesSounds())
+            {
+                return;
+            }
+
             string text = Localizer.Get(key);
             Enqueue(new Entry { Key = key, Source = source, Seconds = DurationFor(text) });
         }

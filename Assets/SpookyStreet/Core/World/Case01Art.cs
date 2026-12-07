@@ -143,6 +143,12 @@ namespace SpookyStreet.Core.World
 
         public const float BadgeDiameter = 0.09f;
 
+        /// <summary>
+        /// The game shows the badge this much bigger than the art (about 12.6 cm across), so it reads on Pip's cape from
+        /// the play camera 4 to 5 m behind her and in Aunt Kit's hand; the model itself is unchanged.
+        /// </summary>
+        public const float BadgeShownScale = 1.4f;
+
         /// <summary>Pip's cape bone the badge rides on (the cape's back, upper middle: what the play camera behind her
         /// sees).</summary>
         public const string BadgeMountBone = "Cape_M1";
@@ -261,11 +267,14 @@ namespace SpookyStreet.Core.World
         public const float BootLength = 0.203f;
         public const float BootWidth = 0.092f;
 
-        /// <summary>Proposed: on the bed's level patch, the trail running from the gate toward the back yard.</summary>
-        public const float PrintsX = 5.32f;
+        /// <summary>On the bed's level patch, near its north end: the trail walks the way June went, from the back yards
+        /// toward the side gate (yaw 15 points at the gate), so a child following the toes finds the gate. Pip measures them
+        /// from the bed's north edge, clear of the pumpkins (east half) and the house wall (x 5), with her pail hand
+        /// toward the wall (<see cref="SpookyStreet.Core.Case.LanternPoseStaging.MeasureStand"/>).</summary>
+        public const float PrintsX = 5.48f;
         public const float PrintsY = SoilTop;
-        public const float PrintsZ = -20.3f;
-        public const float PrintsYaw = 180f;
+        public const float PrintsZ = -19.92f;
+        public const float PrintsYaw = 15f;
 
         // ---- every lit part ----
 

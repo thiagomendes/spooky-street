@@ -131,7 +131,7 @@ namespace SpookyStreet.Case
                 LanternCutscenes.AfterCutscene(cutscene.Id, rewatch, _store.Seen, _director.Lantern) != null;
 
             Rewatch = NotebookRewatch.Attach(director.Notebook);
-            Rewatch.Rewatchable = () => LanternCutscenes.Rewatchable(_director.Lantern);
+            Rewatch.Rewatchable = () => LanternCutscenes.Rewatchable(_director.Lantern, _store.Seen);
             Rewatch.Watch = id => WatchAgain(id);
 
             Boxes = BuildBoxes(director.transform, game.Materials);
@@ -193,13 +193,14 @@ namespace SpookyStreet.Case
         {
             _revealPending = false;
             _reopenNotebook = false;
+            _director.Props?.HoldBadge(false);
             Player.End(false);
             Try(() => _store.Reset());
         }
 
         /// <summary>
-        /// Continue (the save's first load in this run): "the street remembers" plays before control when the street
-        /// lays case 01's memories over the world for the first time (S004, D29).
+        /// Continue (the save's first load in this run): "the street remembers" plays before control on the first load
+        /// after the lantern case's stamp, while the street lays its memories over the world (S004, D29).
         /// </summary>
         public void OnContinue()
         {
@@ -208,8 +209,7 @@ namespace SpookyStreet.Case
                 return;
             }
 
-            var street = _director.Street;
-            string id = CutscenePolicy.OnContinue(_store.Seen, _director.State, street != null && street.WorldView.Any,
+            string id = LanternCutscenes.OnContinue(_store.Seen, _director.Lantern, _director.StreetRemembersCase,
                 _stampedThisSession);
             if (id != null)
             {
@@ -233,6 +233,10 @@ namespace SpookyStreet.Case
             if (LanternCutscenes.AfterStamp(step, _store.Seen) != null)
             {
                 _revealPending = true;
+
+                // The badge waits for its ceremony: Aunt Kit pins it on in the ending that follows the reveal, so the cape
+                // shows it from her press on (or when the night's cutscenes end without it).
+                _director.Props?.HoldBadge(true);
             }
         }
 
@@ -243,6 +247,7 @@ namespace SpookyStreet.Case
                 _revealPending = false;
                 _reopenNotebook = false;
                 Player.End(false);
+                _director.Props?.HoldBadge(false);
             }
         }
 
@@ -257,6 +262,7 @@ namespace SpookyStreet.Case
             if (_revealPending && !_director.Lantern.Stamped)
             {
                 _revealPending = false;
+                _director.Props?.HoldBadge(false);
             }
 
             if (_revealPending && ScreenFree)
@@ -291,7 +297,7 @@ namespace SpookyStreet.Case
         /// <summary>The notebook's rewatch: closes the notebook, plays it, and opens the notebook again after.</summary>
         public bool WatchAgain(string id)
         {
-            if (!LanternCutscenes.CanRewatch(id, _director.Lantern) || Player.Active)
+            if (!LanternCutscenes.CanRewatch(id, _director.Lantern, _store.Seen) || Player.Active)
             {
                 return false;
             }
@@ -315,6 +321,9 @@ namespace SpookyStreet.Case
             {
                 return;
             }
+
+            // Nothing follows: the badge is on Pip's cape (it was held only for Aunt Kit's ceremony).
+            _director.Props?.HoldBadge(false);
 
             if (_reopenNotebook)
             {
@@ -526,6 +535,20 @@ namespace SpookyStreet.Case
                     }
 
                     Poses.Pin();
+                    break;
+                case CutsceneWorld.JuneStarPaper:
+                    if (_director.Cast != null && _director.Cast.June != null)
+                    {
+                        SetShown(_director.Cast.June, true);
+                    }
+
+                    Poses.JuneStarPaper(LanternCutscenes.LoftLookUpAt, LanternCutscenes.LoftSeconds);
+                    break;
+                case CutsceneWorld.PorchGroup:
+                    Poses.PorchGroup();
+                    break;
+                case CutsceneWorld.BeaLantern:
+                    Poses.BeaHoldsLantern();
                     break;
                 default:
                     if (CutsceneWorld.TryParseGlint(id, out string puppet, out bool soft))
@@ -792,10 +815,12 @@ namespace SpookyStreet.Case
                 house.SetDoor(_director.View.FrontDoor == DoorState.Open);
             }
 
+            // The lantern case's cast from its facts: June at her lookout or by the porch, Aunt Kit at her booth once
+            // stamped (the old case's view would put June in the attic and send Kit away).
             var cast = _director.Cast;
             if (cast != null)
             {
-                cast.Apply(_director.View);
+                cast.ApplyLantern(_director.Lantern);
             }
 
             foreach (var witness in new[] { _game.Witnesses?.Bea, _game.Witnesses?.Vale })

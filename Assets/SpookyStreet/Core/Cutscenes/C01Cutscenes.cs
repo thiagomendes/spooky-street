@@ -50,6 +50,16 @@ namespace SpookyStreet.Core.Cutscenes
         /// <summary>Case 01's ending: Aunt Kit kneels behind Pip and pins the detective badge on her cape (PinBadge).</summary>
         public const string PinBadge = "world.c01_pin_badge";
 
+        /// <summary>Case 01's reveal: June sits at her lookout in the loft with her star paper (StarPaper), then looks up
+        /// (StarPaperLookUp). The paper exists only while the cue's beat plays (D26: the reveal shows it, play never does).</summary>
+        public const string JuneStarPaper = "world.c01_june_star_paper";
+
+        /// <summary>Case 01's "street remembers": a group of children waits at the foot of Pip's steps and rings her bell.</summary>
+        public const string PorchGroup = "world.c01_porch_group";
+
+        /// <summary>Case 01's "street remembers": Bea holds up a new paper lantern while she waves.</summary>
+        public const string BeaLantern = "world.c01_bea_lantern";
+
         private const string GlintPrefix = "world.glint.";
 
         /// <summary>
@@ -101,10 +111,18 @@ namespace SpookyStreet.Core.Cutscenes
         /// <summary>"The street remembers" (S004, bible §5 slot 5): the first load after the stamp, once.</summary>
         public const string StreetRemembersId = "cs.c01.street_remembers";
 
+        /// <summary>
+        /// The lantern case's ending (docs/case01-lantern.md §9), rewatchable from the case page. It first shipped under
+        /// <see cref="SeedId"/>'s slot; a lantern save's seen set that holds the seed means the ending
+        /// (<see cref="CutsceneProgressData"/> migrates it on read).
+        /// </summary>
+        public const string EndingId = "cs.c01.ending";
+
         /// <summary>Every case 01 cutscene, in story order (the case page offers them in this order).</summary>
         public static readonly IReadOnlyList<string> Ids = new[] { OpeningId, RevealId, SeedId, StreetRemembersId };
 
-        public static bool IsKnown(string id) => id == OpeningId || id == RevealId || id == SeedId || id == StreetRemembersId;
+        public static bool IsKnown(string id) =>
+            id == OpeningId || id == RevealId || id == SeedId || id == StreetRemembersId || id == EndingId;
 
         /// <summary>
         /// The puppet whose glint seeds the next case (world-and-cases §4: case 02 is the moon's). Data, so a re-ordered

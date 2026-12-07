@@ -14,6 +14,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using CsKeys = SpookyStreet.Core.Localization.LocalizationKeys.Cutscenes;
 using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 using N = SpookyStreet.Core.Case.LanternNotebook;
 
@@ -358,8 +359,13 @@ namespace SpookyStreet.Tests.PlayMode
             var stickers = new HashSet<string>();
             var captions = new List<string>();
             bool pipHidden = false;
+            bool paper = false;
+            bool badgeOnCape = false;
             while (Player.Active && Player.LastId == C01Cutscenes.RevealId)
             {
+                // June in the loft with her star paper (D26: only here), and the badge kept for Aunt Kit's ceremony.
+                paper |= Cutscenes.Poses.StarPaper != null && Cutscenes.Poses.StarPaper.gameObject.activeInHierarchy;
+                badgeOnCape |= director.Props.BadgeShown;
                 if (Player.Sticker != null && Player.Playback?.Beat?.StickerId != null)
                 {
                     stickers.Add(Player.Playback.Beat.StickerId);
@@ -379,6 +385,10 @@ namespace SpookyStreet.Tests.PlayMode
             CollectionAssert.AreEqual(new[] { LanternKeys.RevealTable, LanternKeys.RevealGardenGate, LanternKeys.RevealStones, LanternKeys.RevealHook },
                 captions, "June's way: the table, the garden gate, the stones, the hook");
             Assert.IsTrue(pipHidden, "Pip stays out of the reveal's frames");
+            Assert.IsTrue(paper, "June holds her star paper in the loft");
+            Assert.IsFalse(badgeOnCape, "the badge waits for Aunt Kit's press, not on the cape in the reveal");
+            Assert.IsNull(Cutscenes.Poses.StarPaper, "the star paper is gone after the reveal");
+            Assert.IsNull(Cutscenes.Poses.Stool, "and June's stool");
 
             // The ending follows at once (the bars stay down), marked seen, and play starts behind Pip on her porch.
             Assert.IsTrue(Player.Active, "the ending follows the reveal");
@@ -416,18 +426,55 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(Cutscenes.StampedThisSession);
             Assert.IsFalse(Cutscenes.RevealPending);
 
-            // Reload and Continue: nothing replays, and the seen set and the stamp are kept.
+            // Reload and Continue: "the street remembers" plays once, on the first load after the stamp.
             CaseCutscenes.AutoPlayOpening = true;
             yield return LoadGame();
             Assert.IsTrue(Director.Lantern.Stamped);
             Game.Ui.ContinueButton.onClick.Invoke();
             yield return Frames(10);
             Assert.AreEqual(GameState.Playing, Game.Flow.State);
+            Assert.IsTrue(Cutscenes.Playing, "the first load after the stamp: the street remembers");
+            Assert.AreEqual(LanternCutscenes.StreetRemembersId, Player.LastId);
+            CollectionAssert.Contains(Cutscenes.Progress.Seen, LanternCutscenes.StreetRemembersId, "marked seen as it starts");
+            captions.Clear();
+            bool porchGroup = false;
+            bool beaLantern = false;
+            while (Player.Active)
+            {
+                string caption = Player.Playback?.CaptionKey;
+                if (caption != null && !captions.Contains(caption))
+                {
+                    captions.Add(caption);
+                }
+
+                porchGroup |= Cutscenes.Poses.PorchChildren > 0;
+                beaLantern |= Cutscenes.Poses.BeaLantern != null;
+                yield return null;
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                CsKeys.StreetLane, LanternKeys.StreetBell, LanternKeys.StreetJuneWindow, CsKeys.StreetHour, LanternKeys.StreetBeaLantern,
+            }, captions, "the lane, the bell at Pip's door, June's window, the hour, Bea's lantern");
+            Assert.IsTrue(porchGroup, "children ring Pip's bell");
+            Assert.IsTrue(beaLantern, "Bea holds up her new lantern");
+            Assert.AreEqual(0, Cutscenes.Poses.PorchChildren, "the porch group goes when it ends");
+            Assert.IsNull(Cutscenes.Poses.BeaLantern);
+            Assert.IsTrue(Director.Props.JuneWindowBat.activeSelf, "the bat lantern stays in June's window");
+            yield return Frames(3);
+            AssertOnThePorchInControl();
+
+            // And never again by itself: the next Continue plays nothing, and the seen set and the stamp are kept.
+            yield return LoadGame();
+            Game.Ui.ContinueButton.onClick.Invoke();
+            yield return Frames(10);
+            Assert.AreEqual(GameState.Playing, Game.Flow.State);
             Assert.IsFalse(Cutscenes.Playing, "Continue never replays a seen cutscene");
             Assert.AreEqual(0, Player.PlayCount);
-            CollectionAssert.IsSupersetOf(Cutscenes.Progress.Seen, new[] { C01Cutscenes.RevealId, LanternCutscenes.EndingId },
-                "still seen after the reload");
+            CollectionAssert.IsSupersetOf(Cutscenes.Progress.Seen,
+                new[] { C01Cutscenes.RevealId, LanternCutscenes.EndingId, LanternCutscenes.StreetRemembersId }, "still seen after the reload");
             Assert.IsTrue(Game.Controls.GameplayEnabled);
+            Assert.IsTrue(Director.Props.BadgeShown, "Pip wears her badge");
         }
 
         [UnityTest]
@@ -528,8 +575,8 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Frames(3);
             Assert.IsNotNull(notebook.FinalCard, "the case page");
             Assert.IsNotNull(rewatch.RevealButton, "the case page offers the reveal");
-            Assert.IsNull(rewatch.SeedButton, "the retired old photo is not offered");
-            Assert.IsNull(rewatch.StreetButton, "nor the knocks case's street scene");
+            Assert.IsNotNull(rewatch.EndingButton, "and the ending (the badge)");
+            Assert.IsNull(rewatch.StreetButton, "the street scene only once it has played by itself");
             rewatch.RevealButton.onClick.Invoke();
             yield return Frames(2);
             Assert.IsTrue(Cutscenes.Playing && Player.Rewatching);
@@ -540,7 +587,7 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(notebook.IsOpen, "back to the case page after watching it through (a rewatch never chains)");
             Assert.AreEqual(plays + 1, Player.PlayCount);
 
-            // Keyboard and gamepad rewatch too: on the case page V and North play the reveal.
+            // Keyboard and gamepad rewatch too: on the case page V plays the reveal, the next press (North) the ending.
             pipBefore = Game.Pip.transform.position;
             for (int i = 0; i < 2; i++)
             {
@@ -549,10 +596,11 @@ namespace SpookyStreet.Tests.PlayMode
                 yield return Tap(i % 2 == 0 ? _keyboard.vKey : _gamepad.buttonNorth);
                 yield return Frames(2);
                 Assert.IsTrue(Cutscenes.Playing, i % 2 == 0 ? "V rewatches" : "gamepad North rewatches");
-                Assert.AreEqual(C01Cutscenes.RevealId, Player.LastId);
+                Assert.AreEqual(i % 2 == 0 ? C01Cutscenes.RevealId : LanternCutscenes.EndingId, Player.LastId);
                 Player.SkipNow();
                 yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
                 Assert.IsTrue(notebook.IsOpen);
+                Assert.IsTrue(director.Props.BadgeShown, "the badge stays on her cape after a rewatch");
                 Assert.Less(Vector3.Distance(pipBefore, Game.Pip.transform.position), 0.05f, "a rewatch never moves Pip");
             }
 
