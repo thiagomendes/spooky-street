@@ -150,7 +150,8 @@ big one; nothing is labelled. Re-uses the `PaperLanternString` lantern model and
 - **Use:** with the magnifier, near a spot, the Use prompt shows the magnifier glyph (per control scheme, D25) and
   "Look closer" opens a close shot of the spot, Pip's perception line, and a snapshot in tonight's album spread. The
   magnifier is never needed for a case, is never spent, and stays forever.
-- **Spots in Lantern Lane:** 8 tiny finds, each a little story. A first list for P2 and P3 to settle: an ant line
+- **Spots in Lantern Lane:** 8 tiny finds, each a little story. **Settled by P2 in `docs/progression-finds.md`**
+  (ants, snail, leaf cup, owl crest, ladybird, bee, mushrooms, frog); the first list, kept for the record: an ant line
   carrying a candy corn along the plaza kerb; a moth asleep on a lamp post; a mouse's tiny door at the foot of the
   maple; a snail whose shell curls like a lantern on Mr. Fogg's gate; the owl crest stamped on the old base of Kit's
   booth; a child's chalk drawing on the Green's path; an old Night of Lanterns ticket tucked in a fence crack; a
