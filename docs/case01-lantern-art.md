@@ -158,3 +158,9 @@ StarPaperLookUp are not wired: the star paper appears in the reveal only (D26) a
 
 Captures: `LanternCaseCaptureTests` 126..126g (star on the hook, gate open and shut, Measure, bed with prints, string
 lit, badge on the cape) and `CutsceneCaptureTests` 72..74 (fold, June hanging, Kit pinning).
+
+CI: run 47756017583 on `e52a77e`, green (EditMode 1307/1307, PlayMode 212/212, Visual 42/42; Case01ArtImportTests 9/9,
+LanternArtKitPlayTests 5/5, Case01ArtCaptureTests 1/1). The log shows all 12 pieces as art, Pip's left boot 3.5 cm from
+the boot print in Measure and the badge at (0, 0.80, -0.134) from Pip in Idle. Frames looked at: 126 (star on the hook),
+126b/126c (gate open and shut), 126d (Measure), 126e (bed with prints and boot print), 126f (string lit), 126g (badge on
+the cape), 72/72b (fold), 73/73b (June hangs the bat lantern in her window), 74/74b/71 (Aunt Kit pins the badge).
