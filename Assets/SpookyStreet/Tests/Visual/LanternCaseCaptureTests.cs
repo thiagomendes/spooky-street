@@ -277,6 +277,8 @@ namespace SpookyStreet.Tests.Visual
             Assert.AreEqual(LanternSet.ArtModelCount, set.ArtModels, "every piece of the kit is its art, none a greybox");
 
             // 126: the star lantern on Pip's hook, lit, from the path (Pip on the porch under it).
+            // (the Use marker over the hook is hidden for these review shots: it sat right on the star)
+            Director.Prompt.gameObject.SetActive(false);
             var star = set.StarLantern.position;
             yield return Stand(new Vector3(star.x + 0.6f, 0.75f, star.z + 0.8f), star);
             var brain = Frame(new Vector3(star.x + 1.2f, star.y + 0.05f, star.z + 2.4f), star + Vector3.down * Case01Art.StarDropToCentre);
@@ -285,7 +287,7 @@ namespace SpookyStreet.Tests.Visual
 
             // 126b, 126c: the side gate from the street, open (as June left it), then drawn shut.
             var gate = new Vector3(Case01Art.GateX, 0f, Case01Art.GateZ);
-            yield return Stand(new Vector3(gate.x + 1.4f, 0.1f, gate.z + 2.2f), gate, 0.8f);
+            yield return Stand(new Vector3(gate.x + 1.9f, 0.1f, gate.z + 4.2f), gate, 0.8f); // behind the camera
             brain = Frame(gate + new Vector3(1.6f, 1.5f, 3.2f), gate + new Vector3(0f, 0.5f, 0f));
             Debug.Log($"[ArtKit] gate leaf {set.GateLeaf?.name} at {set.GateLeaf?.position}");
             yield return Shot("126b_kit_gate_open");
@@ -308,9 +310,12 @@ namespace SpookyStreet.Tests.Visual
             var face = Quaternion.Euler(0f, spot.FacingYaw, 0f);
             float planted = (Case01PoseArt.MeasurePlanted + Case01PoseArt.MeasureLifted) * 0.5f * Case01PoseArt.Measure.Seconds;
             yield return Wait(planted);
+            SkipTalk(); // her line about the boot closes; the Measure pose plays on
             Director.Captions.Clear();
+            yield return null;
             var boot = set.BootPrintAt;
-            brain = Frame(me + face * new Vector3(-1.3f, 1.0f, 0.9f), boot + Vector3.up * 0.25f);
+            // from her right and in front, over the bed (her left is the house wall)
+            brain = Frame(me + face * new Vector3(1.1f, 1.3f, 0.8f), boot + Vector3.up * 0.2f);
             yield return Shot("126d_kit_measure");
             Release(brain);
             SkipTalk();
@@ -342,6 +347,7 @@ namespace SpookyStreet.Tests.Visual
             yield return Shot("126g_kit_badge_cape");
             Release(brain);
             set.Apply(Director.Lantern, false);
+            Director.Prompt.gameObject.SetActive(true);
         }
     }
 }

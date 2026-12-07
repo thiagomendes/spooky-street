@@ -286,9 +286,17 @@ namespace SpookyStreet.Case
                 ArtModels++;
                 _badge = badge.transform;
                 var prefabRotation = _badge.localRotation;
+                // The contract measures the badge on her cape in Idle (WP6 capture 139i). At build time her rig is still in
+                // its bind pose, whose cape hangs closer to her back: pinned there, the badge ended up inside the cape once
+                // Idle played. Her first Idle frame is set here (her animator takes over on the next frame).
+                PoseIdle(_pip);
                 _badge.position = _pip.position + Vector3.up * BadgeHeight - _pip.forward * BadgeBehind;
                 _badge.rotation = _pip.rotation * prefabRotation;
                 _badge.SetParent(bone != null ? bone : _pip, true);
+                if (Debug.isDebugBuild)
+                {
+                    Debug.Log($"[LanternSet] badge on {_badge.parent.name} at {_badge.position} (Pip at {_pip.position})");
+                }
             }
             else if (_pip != null)
             {
@@ -440,6 +448,25 @@ namespace SpookyStreet.Case
         {
             _badgeHeld = held;
             _badge?.gameObject.SetActive(_badgeEarned && !_badgeHeld);
+        }
+
+        /// <summary>Samples Pip's Idle clip at its first frame on her model under <paramref name="pip"/>, if both exist.</summary>
+        private static void PoseIdle(Transform pip)
+        {
+            var model = ModelKit.FindDeep(pip, "PipModel");
+            if (model == null)
+            {
+                return;
+            }
+
+            foreach (var clip in Resources.LoadAll<AnimationClip>(SpookyStreet.Player.PipAvatar.ModelPath))
+            {
+                if (clip != null && SpookyStreet.Core.Animation.PipClips.CleanClipName(clip.name) == SpookyStreet.Core.Animation.PipClips.Idle)
+                {
+                    clip.SampleAnimation(model.gameObject, 0f);
+                    return;
+                }
+            }
         }
 
         /// <summary>The badge's art with its first step only (case 01's), under <paramref name="parent"/> at its origin;

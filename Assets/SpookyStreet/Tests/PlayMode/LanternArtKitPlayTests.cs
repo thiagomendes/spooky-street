@@ -120,12 +120,13 @@ namespace SpookyStreet.Tests.PlayMode
             // The gate's leaf is there, drawn, and stands in the passage's opening (it was lost on the wrong atlas).
             var leaf = set.GateLeaf;
             Assert.IsNotNull(leaf, "the gate has its leaf");
-            var leafRenderers = leaf.GetComponentsInChildren<Renderer>(true);
+            // (the latch's down part is hidden by design while the gate stands open, so only the shown parts count)
+            var leafRenderers = leaf.GetComponentsInChildren<Renderer>(false);
             Assert.IsNotEmpty(leafRenderers, "the leaf has its pickets");
             var bounds = leafRenderers[0].bounds;
             foreach (var r in leafRenderers)
             {
-                Assert.IsTrue(r.enabled && r.gameObject.activeInHierarchy, r.name + " is drawn");
+                Assert.IsTrue(r.enabled, r.name + " is drawn");
                 bounds.Encapsulate(r.bounds);
             }
 
@@ -161,6 +162,17 @@ namespace SpookyStreet.Tests.PlayMode
             }
 
             Object.Destroy(badge);
+
+            // The badge on her cape rides the cape bone where the contract measures it in Idle (pinned on her bind pose it
+            // sank into the cape once Idle played).
+            yield return Wait(0.5f);
+            var pip = Game.Pip.transform;
+            Assert.AreEqual(Case01Art.BadgeMountBone, set.Badge.parent.name, "the badge rides her cape");
+            var local = pip.InverseTransformPoint(set.Badge.position);
+            Debug.Log($"[ArtKit] badge local to Pip {local:F3}");
+            Assert.AreEqual(0f, local.x, 0.035f, "centred on her back");
+            Assert.AreEqual(Case01Art.BadgeHeight, local.y, 0.035f, "at the contract's height");
+            Assert.AreEqual(-Case01Art.BadgeBehind, local.z, 0.035f, "on the cape's surface, behind her");
         }
 
         [UnityTest]

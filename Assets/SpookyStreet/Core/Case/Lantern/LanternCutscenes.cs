@@ -167,8 +167,8 @@ namespace SpookyStreet.Core.Case
             var june = LanternPoseStaging.HangStand(LanternPoseStaging.JuneWindowHook, LanternPoseStaging.JuneWindowYaw);
             var hangAim = LanternPoseStaging.Offset(june.Position, june.FacingYaw, 0.12f, -0.12f, 0.95f);
             beats.Add(new CutsceneBeat("window", 4f,
-                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.6f, -2.0f, 1.1f), hangAim, 44f)
-                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.55f, -1.85f, 1.05f), hangAim, 42f))
+                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.25f, -1.95f, 1.1f), hangAim, 44f)
+                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.2f, -1.8f, 1.05f), hangAim, 42f))
                 .Caption(Keys.EndingWindow)
                 .World(0f, CutsceneWorld.HangBatLantern));
 
