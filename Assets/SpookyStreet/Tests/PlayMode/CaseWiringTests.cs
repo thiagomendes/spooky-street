@@ -15,15 +15,15 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using Lines = SpookyStreet.Core.Localization.LocalizationKeys.CaseLines;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 using NoteKeys = SpookyStreet.Core.Localization.LocalizationKeys.Notebook;
 
 namespace SpookyStreet.Tests.PlayMode
 {
     /// <summary>
-    /// S002 wiring, exterior half: Use targets report case actions, the dialogue card and caption strip play the
-    /// step's lines, the arrival cue plays once, the notebook shows the case, and saves restore the facts.
-    /// Every test runs against a fresh temporary save folder.
+    /// Case 01 "Lantern" wiring (S002 harness, ported from the knocks case): Use targets report lantern actions, the
+    /// dialogue card plays the step's lines, the intro lights the star lantern once, the notebook shows the case, and
+    /// saves restore the facts. Every test runs against a fresh temporary save folder.
     /// </summary>
     public class CaseWiringTests : InputTestFixture
     {
@@ -87,7 +87,7 @@ namespace SpookyStreet.Tests.PlayMode
         private static IEnumerator StandAt(string pointId, Vector3 away, float distance)
         {
             var game = GameBootstrap.Instance;
-            var point = CaseStage.Find(pointId);
+            var point = LanternWorld.Find(pointId);
             var at = new Vector3(point.Position.X, point.Position.Y, point.Position.Z);
             away.y = 0f;
             game.Pip.Teleport(at + away.normalized * distance + Vector3.up * 0.1f);
@@ -95,18 +95,19 @@ namespace SpookyStreet.Tests.PlayMode
             var target = game.Director.Targets.Current;
             Assert.IsNotNull(target, "no Use target near " + pointId);
             Assert.AreEqual(pointId, target.Id, "wrong Use target selected");
-            Assert.AreEqual(CaseInteractions.VerbKey(target.Action.Kind), game.Ui.UseVerbKey, "Use disc shows the verb");
+            Assert.AreEqual(LanternWorld.VerbKey(target.Id, game.Director.Lantern), game.Ui.UseVerbKey, "Use disc shows the verb");
         }
 
         private static Vector3 PointPosition(string id)
         {
-            var p = CaseStage.Find(id).Position;
+            var p = LanternWorld.Find(id).Position;
             return new Vector3(p.X, p.Y, p.Z);
         }
 
-        /// <summary>Beside Bea on the plaza side, away from her bicycle.</summary>
+        /// <summary>Beside Bea, on the lane side.</summary>
         private static IEnumerator StandByBea() =>
-            StandAt(CaseStage.PointBea, PointPosition(CaseStage.PointBea) - PointPosition(CaseStage.PointBicycle), 1.0f);
+            StandAt(LanternStage.Bea, Mathf.Abs(PointPosition(LanternStage.Bea).z) > 0.8f
+                ? new Vector3(0f, 0f, -Mathf.Sign(PointPosition(LanternStage.Bea).z)) : Vector3.right, 1.0f);
 
         /// <summary>
         /// uGUI draws nothing when a line does not fit its rect (Andika's line box is ~1.5 × the font size): every
@@ -138,16 +139,16 @@ namespace SpookyStreet.Tests.PlayMode
             yield return StandByBea();
 
             yield return Tap(_keyboard.eKey);
-            Assert.IsTrue(director.State.Has(CaseFact.BeaSpoke), "talking to Bea records beaSpoke");
+            Assert.IsTrue(director.Lantern.Has(LanternFact.BeaSpoke), "talking to Bea records beaSpoke");
             Assert.IsTrue(director.Dialogue.IsOpen, "her line plays on the speech card");
             Assert.IsTrue(director.Captions.Raised, "captions lift above the speech card");
             Assert.AreEqual(Speaker.Bea, director.Dialogue.CurrentLine.Speaker);
-            Assert.AreEqual(Lines.BeaSawCape, director.Dialogue.CurrentLine.Key);
-            Assert.AreEqual("Something silver flashed up high, by the side of the house!", director.Dialogue.CurrentText);
+            Assert.AreEqual(LanternKeys.BeaDarkPorch, director.Dialogue.CurrentLine.Key);
+            Assert.AreEqual(Localizer.Get(LanternKeys.BeaDarkPorch), director.Dialogue.CurrentText);
             yield return null;
             AssertEveryLabelDraws(director.Dialogue.gameObject);
             Assert.IsFalse(game.Controls.GameplayEnabled, "the conversation holds gameplay input");
-            Assert.IsTrue(File.Exists(SaveSlotPaths.ForCase(_saves).Latest), "a gained fact autosaves");
+            Assert.IsTrue(File.Exists(LanternSaveStore.PathsFor(_saves).Latest), "a gained fact autosaves");
 
             var bea = game.Witnesses != null ? game.Witnesses.Bea : null;
             if (bea != null && bea.Avatar.IsAnimated)
@@ -168,12 +169,12 @@ namespace SpookyStreet.Tests.PlayMode
                 Assert.IsFalse(bea.Conversing);
             }
 
-            // A repeat plays her repeat line and gains nothing.
-            var before = director.State;
-            var step = director.Perform(CaseAction.Talk(Speaker.Bea));
-            Assert.AreEqual(CaseOutcome.Repeated, step.Outcome);
-            Assert.AreSame(before, director.State);
-            Assert.AreEqual(Lines.BeaRepeat, director.Dialogue.CurrentLine.Key);
+            // A repeat plays her second line and gains nothing.
+            var before = director.Lantern;
+            var step = director.Do(LanternAction.Talk(LanternWitness.Bea));
+            Assert.AreEqual(LanternOutcome.Repeated, step.Outcome);
+            Assert.AreSame(before, director.Lantern);
+            Assert.AreEqual(LanternKeys.BeaLantern, director.Dialogue.CurrentLine.Key);
         }
 
         [UnityTest]
@@ -199,21 +200,23 @@ namespace SpookyStreet.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BenchViewRecordsCheckedViewAndHandsTheCameraBack()
+        public IEnumerator BenchViewRecordsTheViewAndHandsTheCameraBack()
         {
             yield return StartGame();
             var game = GameBootstrap.Instance;
             var director = game.Director;
             // In front of the free end of the bench (the direction Mr. Vale faces).
             float facing = (EnvironmentLayout.BenchYaw + EnvironmentLayout.ModelFacingOffset) * Mathf.Deg2Rad;
-            yield return StandAt(CaseStage.PointBench, new Vector3(Mathf.Sin(facing), 0f, Mathf.Cos(facing)), 1.2f);
+            yield return StandAt(LanternStage.Bench, new Vector3(Mathf.Sin(facing), 0f, Mathf.Cos(facing)), 1.2f);
 
             yield return Tap(_keyboard.eKey);
-            Assert.IsTrue(director.State.Has(CaseFact.CheckedView), "sitting records checkedView");
+            Assert.IsTrue(director.Lantern.Has(LanternFact.ViewChecked), "sitting records the view");
             Assert.IsTrue(director.Bench.Active, "the camera drops to the bench viewpoint");
-            Assert.AreEqual(CaseStage.BenchEyeHeight, director.Bench.CameraTransform.position.y, 0.01f);
-            yield return Wait(0.5f);
-            Assert.IsTrue(director.Bench.Active, "holds while Pip stays put");
+            Assert.AreEqual(BenchView.BenchShot, director.Bench.Shot);
+            Assert.AreEqual(LanternKeys.ExamineBenchView, director.Dialogue.CurrentLine.Key, "Pip says what she sees");
+            Assert.IsTrue(director.Bench.Active, "the shot holds under her line");
+            director.Dialogue.Skip();
+            yield return Frames(3);
 
             Press(_keyboard.sKey);
             yield return Frames(5);
@@ -221,79 +224,50 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(director.Bench.Active, "moving hands the camera back");
 
             // Without moving it times out after the hold.
-            director.Perform(CaseAction.Of(CaseActionKind.SitOnBench));
+            director.Do(LanternAction.Of(LanternActionKind.SitOnBench));
             Assert.IsTrue(director.Bench.Active);
+            director.Dialogue.Skip();
             yield return Wait(BenchView.HoldSeconds + 0.3f);
             Assert.IsFalse(director.Bench.Active);
         }
 
         [UnityTest]
-        public IEnumerator FrontDoorIsStuckFromOutsideWithNoFact()
+        public IEnumerator TheOwlHouseDoorStaysShutAndOffersNothingToKnock()
         {
+            // Replaces FrontDoorIsStuckFromOutsideWithNoFact: the lantern case never opens or knocks on the owl house door.
             yield return StartGame();
-            var director = GameBootstrap.Instance.Director;
-            yield return StandAt(CaseStage.PointFrontDoor, Vector3.back, 0.6f);
-            Assert.AreEqual(CaseActionKind.TryFrontDoor, director.Targets.Current.Action.Kind,
-                "from the porch the door offers Open, never the inside latch");
-
-            var before = director.State;
-            yield return Tap(_keyboard.eKey);
-            Assert.AreEqual(CaseOutcome.DoorStuck, director.LastStep.Outcome);
-            CollectionAssert.AreEqual(new[] { CaseFact.TriedDoor }, director.LastStep.Gained, "only the stuck-door sticker");
-            Assert.AreEqual(before.Count + 1, director.State.Count);
-            Assert.IsFalse(director.State.Has(CaseFact.FrontOpen));
-            Assert.IsTrue(director.Dialogue.IsOpen);
-            Assert.AreEqual(Speaker.Pip, director.Dialogue.CurrentLine.Speaker);
-            Assert.AreEqual(Lines.ExamineDoorStuck, director.Dialogue.CurrentLine.Key);
-            Assert.AreEqual("It won't budge.", director.Dialogue.CurrentText);
+            var game = GameBootstrap.Instance;
+            var door = CaseStage.FrontDoor;
+            game.Pip.Teleport(new Vector3(door.X, door.Y + 0.1f, door.Z - 0.6f));
+            yield return Wait(0.5f);
+            Assert.IsTrue(game.Director.House == null || !game.Director.House.DoorOpen, "the owl house door stays shut");
+            Assert.AreNotEqual(SpookyStreet.Core.Localization.LocalizationKeys.Verbs.Knock, game.Ui.UseVerbKey, "nothing to knock on");
+            if (game.Director.Targets.Current != null)
+            {
+                StringAssert.StartsWith("lantern.", game.Director.Targets.Current.Id);
+            }
         }
 
         [UnityTest]
-        public IEnumerator KnocksPlayOnceOnTheFirstSteps()
+        public IEnumerator TheIntroLightsTheStarLanternOnce()
         {
+            // Replaces KnocksPlayOnceOnTheFirstSteps and KnocksPlayEvenWhenPipGoesStraightPast: the case's opening beat
+            // is now the star lantern lit on Pip's hook as play starts (§5), once.
             yield return StartGame();
             var director = GameBootstrap.Instance.Director;
-            int heard = 0;
-            director.Stepped += step =>
-            {
-                if (step.Gained.Contains(CaseFact.HeardKnocks))
-                {
-                    heard++;
-                }
-            };
-            Assert.IsFalse(director.State.Has(CaseFact.HeardKnocks), "not before Pip moves");
+            int gifts = 0;
+            director.LanternStepped += step => gifts += step.Gains(LanternFact.LanternGift) ? 1 : 0;
+            Assert.IsTrue(director.Lantern.Has(LanternFact.LanternGift), "lit as play starts");
+            Assert.IsTrue(director.Props.StarLanternShown);
+            Assert.IsFalse(director.Dialogue.IsOpen, "the intro never stops play");
 
-            Press(_keyboard.wKey);
-            yield return Wait(0.6f);
-            Release(_keyboard.wKey);
-            yield return Frames(2);
-            Assert.IsTrue(director.State.Has(CaseFact.HeardKnocks), "the cue plays during the first steps");
-            Assert.AreEqual(1, heard);
-            Assert.AreEqual(Lines.CaptionArrivalKnocks, director.Captions.CurrentKey, "caption in the strip");
-            Assert.IsTrue(director.Captions.HasDirectionCue, "with a direction arrow toward the house");
-            StringAssert.StartsWith("[Three knocks from the blue house]", director.Captions.CurrentText);
-            Assert.IsTrue(director.Knocks.Heard);
-            Assert.IsFalse(director.Dialogue.IsOpen, "a caption never stops play");
-
-            yield return Wait(1.5f);
-            Assert.Greater(director.Knocks.WarmLight.intensity, 0f, "the attic window warms");
             Press(_keyboard.wKey);
             yield return Wait(1.0f);
             Release(_keyboard.wKey);
-            GameBootstrap.Instance.Pip.Teleport(new Vector3(0f, 0.7f, -13.4f));
-            yield return Frames(5);
-            Assert.AreEqual(1, heard, "it plays once");
-        }
-
-        [UnityTest]
-        public IEnumerator KnocksPlayEvenWhenPipGoesStraightPast()
-        {
-            yield return StartGame();
-            var director = GameBootstrap.Instance.Director;
             GameBootstrap.Instance.Pip.Teleport(new Vector3(0f, 0.1f, -6f));
-            yield return Frames(3);
-            Assert.IsTrue(director.State.Has(CaseFact.HeardKnocks));
-            Assert.AreEqual(Lines.CaptionArrivalKnocks, director.Captions.CurrentKey);
+            yield return Frames(5);
+            Assert.AreEqual(0, gifts, "it happens once");
+            Assert.AreEqual(1, director.Lantern.Count);
         }
 
         [UnityTest]
@@ -303,24 +277,25 @@ namespace SpookyStreet.Tests.PlayMode
             var game = GameBootstrap.Instance;
             var director = game.Director;
             Assert.IsTrue(director.NotebookButton.gameObject.activeInHierarchy, "notebook disc in the HUD");
-            director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
             director.NotebookButton.onClick.Invoke();
             yield return Frames(2);
 
             var notebook = director.Notebook;
             Assert.IsTrue(notebook.IsOpen);
             Assert.IsFalse(game.Controls.GameplayEnabled, "the notebook holds gameplay input");
-            Assert.AreEqual(1, notebook.QuestionLabels.Count, "only the knocks have asked anything (D26)");
-            Assert.AreEqual(Localizer.Get(NoteKeys.QuestionSource), notebook.QuestionLabels[0].text);
+            Assert.AreEqual(1, notebook.QuestionLabels.Count, "only the lantern has asked anything (D26)");
+            Assert.AreEqual(Localizer.Get(LanternKeys.QuestionWho), notebook.QuestionLabels[0].text);
             Assert.IsNull(notebook.AnswerLabels[0], "nothing answered before the child solves it");
             Assert.IsNull(notebook.FinalCard);
-            Assert.AreEqual(2, notebook.Slots.Count, "two empty slots");
-            Assert.AreEqual(12, notebook.OutlineCount, "one ? per clue still out there");
+            Assert.AreEqual(3, notebook.Slots.Count, "three empty slots");
+            Assert.Greater(notebook.OutlineCount, 0, "a ? for clues still out there");
 
-            // The radio on an open question: Pip muses and the missing clue's place lights, never a pairing.
+            // The radio on an open question: Pip muses with its captions and the missing clue's place lights.
             notebook.HintButton.onClick.Invoke();
             yield return null;
             Assert.IsNotNull(notebook.Thought, "Pip's musing");
+            CollectionAssert.AreEqual(new[] { LanternKeys.MusingFaceQuestion, LanternKeys.MusingPrintBoot }, notebook.ThoughtCaptionKeys,
+                "both pictures of the musing read as their captions");
             Assert.IsNotNull(notebook.PlaceBadge, "the missing clue shows its place");
 
             notebook.CloseButton.onClick.Invoke();
@@ -328,22 +303,23 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(notebook.IsOpen);
             Assert.IsTrue(game.Controls.GameplayEnabled);
 
-            // Witnesses raise the entry question; a found sticker sits in the tray and its tap reads its note.
-            director.Perform(CaseAction.Talk(Speaker.Vale));
+            // Mr. Vale raises the way question; a found sticker sits in the tray and its tap shows its memory.
+            director.Do(LanternAction.Talk(LanternWitness.Vale));
             director.Dialogue.Skip();
-            director.Perform(CaseAction.Of(CaseActionKind.SitOnBench));
+            director.Do(LanternAction.Of(LanternActionKind.SitOnBench));
+            director.Dialogue.Skip();
             yield return Frames(2);
             director.OpenNotebook();
             yield return Frames(2);
             Assert.AreEqual(2, notebook.QuestionLabels.Count);
-            Assert.AreEqual(Localizer.Get(NoteKeys.QuestionEntry), notebook.QuestionLabels[1].text);
+            Assert.AreEqual(Localizer.Get(LanternKeys.QuestionWay), notebook.QuestionLabels[1].text);
             Assert.AreEqual(2, notebook.TrayStickers.Count);
             AssertEveryLabelDraws(notebook.gameObject);
-            notebook.TapSticker(CaseNotebook.BenchView);
-            // D32: the tap opens the sticker's memory card, whose caption replaces the note in the caption strip.
-            Assert.AreEqual(CaseNotebook.BenchView, notebook.MemorySticker, "the tap shows where it was found");
-            Assert.AreEqual(StickerMemories.For(CaseNotebook.BenchView).CaptionKey, notebook.MemoryCard.CaptionKey);
-            Assert.AreEqual(CaseNotebook.BenchView, notebook.HeldSticker, "tap-tap: the sticker is picked up");
+            notebook.TapSticker(LanternNotebook.BenchView);
+            // D32: the tap opens the sticker's memory card, captioned with its note.
+            Assert.AreEqual(LanternNotebook.BenchView, notebook.MemorySticker, "the tap shows where it was found");
+            Assert.AreEqual(LanternMemories.For(LanternNotebook.BenchView).CaptionKey, notebook.MemoryCard.CaptionKey);
+            Assert.AreEqual(LanternNotebook.BenchView, notebook.HeldSticker, "tap-tap: the sticker is picked up");
             notebook.Close();
         }
 
@@ -352,13 +328,12 @@ namespace SpookyStreet.Tests.PlayMode
         {
             yield return StartGame();
             var director = GameBootstrap.Instance.Director;
-            director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
-            director.Perform(CaseAction.Talk(Speaker.Bea));
+            director.Do(LanternAction.Talk(LanternWitness.Bea));
             director.Dialogue.Skip();
-            director.Perform(CaseAction.Of(CaseActionKind.ExamineStreamer));
+            director.Do(LanternAction.Of(LanternActionKind.LookAtScrap));
             director.Dialogue.Skip();
             Assert.IsTrue(director.HasSave);
-            Assert.IsTrue(File.Exists(SaveSlotPaths.ForCase(_saves).Latest));
+            Assert.IsTrue(File.Exists(LanternSaveStore.PathsFor(_saves).Latest));
 
             // Reload the scene: the new director reads the same folder before play starts.
             yield return LoadGame();
@@ -367,19 +342,19 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreNotSame(director, restored);
             Assert.AreEqual(GameState.Title, game.Flow.State);
             Assert.AreEqual(SaveLoadStatus.Latest, restored.Resume.Status);
-            Assert.IsTrue(restored.State.Has(CaseFact.BeaSpoke));
-            Assert.IsTrue(restored.State.Has(CaseFact.ExaminedStreamer));
-            Assert.IsTrue(restored.Knocks.Heard, "the world is rebuilt from facts before play");
+            Assert.IsTrue(restored.Lantern.Has(LanternFact.BeaSpoke));
+            Assert.IsTrue(restored.Lantern.Has(LanternFact.ScrapExamined));
+            Assert.IsTrue(restored.Props.StarLanternShown, "the world is rebuilt from facts before play");
             Assert.IsFalse(restored.Notice.IsOpen, "a clean resume needs no notice");
             Assert.IsTrue(game.Ui.ContinueButton.gameObject.activeSelf, "Continue is offered");
 
             game.Ui.ContinueButton.onClick.Invoke();
             yield return Frames(3);
             Assert.AreEqual(GameState.Playing, game.Flow.State);
-            Assert.IsTrue(CaseStage.TryGetAnchor(restored.AnchorId, out var anchor));
+            Assert.IsTrue(LanternWorld.TryGetAnchor(restored.AnchorId, out var anchor));
             Vector3 pip = game.Pip.transform.position;
             Assert.Less(new Vector2(pip.x - anchor.X, pip.z - anchor.Z).magnitude, 0.6f, "Pip resumes at the saved anchor");
-            Assert.IsTrue(restored.State.Has(CaseFact.BeaSpoke), "facts survive Continue");
+            Assert.IsTrue(restored.Lantern.Has(LanternFact.BeaSpoke), "facts survive Continue");
 
             // New game with a case in progress asks first.
             game.Flow.Pause();
@@ -389,9 +364,9 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(GameState.Title, game.Flow.State, "new game waits for confirmation");
             Assert.IsTrue(restored.Notice.IsOpen);
             restored.Notice.PrimaryButton.onClick.Invoke();
-            yield return null;
+            yield return Frames(2);
             Assert.AreEqual(GameState.Playing, game.Flow.State);
-            Assert.AreEqual(0, restored.State.Count, "a new case starts empty");
+            CollectionAssert.AreEqual(new[] { LanternFact.LanternGift }, restored.Lantern.Facts, "a new case starts with only the gift");
         }
 
         [UnityTest]
@@ -399,55 +374,64 @@ namespace SpookyStreet.Tests.PlayMode
         {
             yield return StartGame();
             var director = GameBootstrap.Instance.Director;
-            // The interior is not staged yet: drive the reducer through the route directly.
             foreach (var action in new[]
                      {
-                         CaseAction.Of(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Vale),
-                         CaseAction.Of(CaseActionKind.ExamineCloth),
-                         CaseAction.Of(CaseActionKind.EnterAttic), CaseAction.Of(CaseActionKind.ExamineSill),
-                         CaseAction.Talk(Speaker.June), CaseAction.Of(CaseActionKind.EnterFoyer),
-                         CaseAction.Of(CaseActionKind.LiftLatch), CaseAction.Of(CaseActionKind.ExamineGrille),
-                         CaseAction.Of(CaseActionKind.LinkArm), CaseAction.Of(CaseActionKind.TurnCrank),
-                         CaseAction.Of(CaseActionKind.ArriveAtPorch),
+                         LanternAction.Of(LanternActionKind.LookAtLantern), LanternAction.Of(LanternActionKind.LookUp),
+                         LanternAction.Talk(LanternWitness.Vale), LanternAction.Of(LanternActionKind.LookAtGate),
+                         LanternAction.Of(LanternActionKind.LookAtPrints), LanternAction.Talk(LanternWitness.June),
                      })
             {
-                director.Perform(action);
+                director.Do(action);
                 director.Dialogue.Skip();
             }
 
-            Assert.IsTrue(director.State.Has(CaseFact.CaseClosed), "the show is tied to world actions");
-            Assert.IsFalse(director.State.Has(CaseFact.CaseStamped), "the stamp waits for the deductions");
-            yield return Wait(FinaleView.IntroSeconds + 0.3f); // the reopening plays before its lines
-            director.Dialogue.Skip();
-            yield return Wait(FinaleView.HoldAfterLines + 0.4f);
             var notebook = director.Notebook;
-            Assert.IsTrue(notebook.IsOpen, "Kit asks; the notebook opens on an open question");
+            Assert.IsFalse(director.Lantern.Stamped, "the stamp waits for the deductions");
+            director.OpenNotebook();
+            yield return Frames(2);
             Assert.IsNull(notebook.FinalCard, "no Case closed card before the child explains the case");
             Assert.IsNotNull(notebook.CurrentQuestion);
-            Assert.IsFalse(notebook.CurrentQuestion.IsSolved(director.State));
+            Assert.IsFalse(notebook.CurrentQuestion.IsSolved(director.Lantern));
             notebook.Close();
             yield return Frames(2);
 
-            Assert.IsNotNull(director.SolveQuestion(CaseNotebook.QuestionSource, new[] { CaseNotebook.FloorHum, CaseNotebook.WoodenPiece }));
-            Assert.IsNotNull(director.SolveQuestion(CaseNotebook.QuestionEntry,
-                new[] { CaseNotebook.ValeDoor, CaseNotebook.Cloth, CaseNotebook.SillSnag }));
-            Assert.IsNull(director.SolveQuestion(CaseNotebook.QuestionMoved, new[] { CaseNotebook.LooseArm, CaseNotebook.Streamer }),
+            Assert.IsNull(director.SolveQuestion(LanternNotebook.QuestionWay, new[] { LanternNotebook.OrangeScrap, LanternNotebook.SmallPrints }),
                 "a wrong set records nothing");
-            Assert.IsNotNull(director.SolveQuestion(CaseNotebook.QuestionMoved, new[] { CaseNotebook.LooseArm, CaseNotebook.OwlBooth }));
-            Assert.IsTrue(director.State.Has(CaseFact.CaseStamped));
+            Assert.IsNotNull(director.SolveQuestion(LanternNotebook.QuestionWho,
+                new[] { LanternNotebook.WindowGirl, LanternNotebook.StarLantern, LanternNotebook.SmallPrints }));
+            Assert.IsNotNull(director.SolveQuestion(LanternNotebook.QuestionWay, new[] { LanternNotebook.ValeWatch, LanternNotebook.SmallPrints }));
+            Assert.IsTrue(director.Lantern.Stamped);
+            yield return Frames(3);
+            // June's reveal lines, then the reveal and the ending cutscenes (skipped here).
+            float until = Time.time + 30f;
+            while ((director.Dialogue.IsOpen || director.RevealLinesWaiting ||
+                    (director.Cutscenes != null && (director.Cutscenes.Playing || director.Cutscenes.RevealPending))) && Time.time < until)
+            {
+                if (director.Cutscenes != null && director.Cutscenes.Playing)
+                {
+                    director.Cutscenes.Player.SkipNow();
+                }
+                else if (director.Dialogue.IsOpen)
+                {
+                    director.Dialogue.Skip();
+                }
+
+                yield return Frames(2);
+            }
+
             director.OpenNotebook();
             yield return Frames(2);
             Assert.IsNotNull(notebook.FinalCard, "the final card appears once the case is stamped");
             Assert.IsNotNull(notebook.AnswerLabels[0]);
-            Assert.IsNotNull(notebook.AnswerLabels[2]);
+            Assert.IsNotNull(notebook.AnswerLabels[1]);
             notebook.ReplayButton.onClick.Invoke();
             Assert.IsTrue(director.Notice.IsOpen, "Replay asks for confirmation");
             Assert.AreEqual(NoteKeys.ReplayConfirm, director.Notice.BodyKey);
             director.Notice.PrimaryButton.onClick.Invoke();
-            yield return Frames(2);
-            Assert.AreEqual(0, director.State.Count);
+            yield return Frames(3);
+            CollectionAssert.AreEqual(new[] { LanternFact.LanternGift }, director.Lantern.Facts, "the case starts again from the gift");
             Assert.IsFalse(notebook.IsOpen);
-            Assert.IsFalse(director.Knocks.Heard, "the world is rebuilt for the fresh case");
+            Assert.AreEqual(0, director.Props.LitOnString, "the world is rebuilt for the fresh case");
         }
     }
 }

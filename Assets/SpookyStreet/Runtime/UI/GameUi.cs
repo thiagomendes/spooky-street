@@ -498,7 +498,7 @@ namespace SpookyStreet.UI
                 new Vector2(580f, 72f), -1.5f, Palette.Plum);
             strip.rectTransform.pivot = topLeft;
             strip.rectTransform.anchoredPosition = new Vector2(60f, stripTop);
-            var caseName = UiFactory.Label(strip.transform, "CaseName", LocalizationKeys.TitleCaseName, 34,
+            var caseName = UiFactory.Label(strip.transform, "CaseName", LocalizationKeys.Lantern.CaseName, 34,
                 TextAnchor.MiddleCenter, UiFactory.Ink, UiFactory.BoldFont);
             UiFactory.Stretch(caseName.rectTransform);
             caseName.rectTransform.offsetMin = new Vector2(26f, 8f);

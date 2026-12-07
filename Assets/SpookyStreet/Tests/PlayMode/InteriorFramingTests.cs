@@ -273,7 +273,8 @@ namespace SpookyStreet.Tests.PlayMode
             yield return StartGame();
             var director = Game.Director;
             const float floor = CaseRouteLayout.FloorY;
-            var june = new Vector3(CaseStage.JuneAttic.Position.X, CaseStage.JuneAttic.Position.Y, CaseStage.JuneAttic.Position.Z);
+            var spot = LanternStage.JuneLookoutSpot;
+            var june = new Vector3(spot.X, spot.Y, spot.Z);
             var samples = new List<(string Name, Vector3 At, float Yaw)>
             {
                 ("hall, facing the front door (hall and door)", Hall(0f, 2.4f), 180f),
@@ -282,8 +283,8 @@ namespace SpookyStreet.Tests.PlayMode
                 ("hall, at the door arrival facing in", Hall(Thresholds.DoorInside.ArriveX, 2.0f), 0f),
                 ("hall, facing the stair foot", Hall(-1.2f, 2.0f), 315f),
                 ("hall, coat alcove", Hall(1.2f, 6.0f), 0f),
-                ("attic, by June (attic with June)", Attic(-0.4f, 2.4f),
-                    YawToward(Attic(-0.4f, 2.4f), june)),
+                ("attic, by June at her lookout (attic with June)", Attic(1.6f, 2.4f),
+                    YawToward(Attic(1.6f, 2.4f), june)),
                 ("attic, the dormer arrival facing in", Attic(-1.7f, 1.5f), 90f),
                 ("attic, middle facing the window", Attic(0.6f, 3.2f), 270f),
                 ("attic, at the stair rail", Attic(-1.2f, 4.4f), 270f),
@@ -381,10 +382,11 @@ namespace SpookyStreet.Tests.PlayMode
             {
                 var camera = Game.CameraRig.OutputCamera;
                 Vector3 june = cast.June.transform.position;
-                foreach (var stand in new[] { Attic(-0.4f, 2.4f), Attic(-0.4f, 3.4f), Attic(-1.7f, 1.6f) })
+                // June at her lookout by the round window (the loft's east end); stands around her within talking range.
+                foreach (var stand in new[] { Attic(1.8f, 1.7f), Attic(1.6f, 2.5f), Attic(1.8f, 0.9f) })
                 {
                     yield return StandAt(stand, YawToward(stand, june));
-                    if (!director.Targets.HasTarget || director.Targets.Current.Id != CaseStage.PointJuneAttic)
+                    if (!director.Targets.HasTarget || director.Targets.Current.Id != LanternStage.JuneLookout)
                     {
                         // From near the window the sill snag can be the nearer target; then June is not the focus.
                         Debug.Log($"[InteriorFramingTests] June not offered from {stand}: {director.Targets.Current?.Id}");

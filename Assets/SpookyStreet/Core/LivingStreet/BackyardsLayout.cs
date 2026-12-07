@@ -344,6 +344,12 @@ namespace SpookyStreet.Core.LivingStreet
                 }
             }
 
+            // Case 01 "Lantern": the side passage from the heart's side gate down into the east yard.
+            if (EnvironmentLayout.InSidePassageOpening(x, z, margin))
+            {
+                return true;
+            }
+
             if (x <= WestX + margin || x >= EastX - margin)
             {
                 return false;
@@ -452,7 +458,8 @@ namespace SpookyStreet.Core.LivingStreet
                 Fence("Corner_West", -CornerX - Inset, n, -CornerX - Inset, h),
                 Fence("North_PatchWest", -CornerX - Inset, h, ShedRoofX0 - 0.6f, h),
                 Fence("North_PatchEast", ShedRoofX1 + 0.15f, h, -PipYardHalfX - 0.1f, h),
-                Fence("North_EastYard", PipYardHalfX + 0.1f, h, CornerX + Inset, h),
+                // The east yard's line starts east of the side passage (case 01 "Lantern"), which comes down beside the house.
+                Fence("North_EastYard", EnvironmentLayout.SidePassageMaxX, h, CornerX + Inset, h),
                 Fence("Corner_East", CornerX + Inset, h, CornerX + Inset, n),
                 Fence("North_Abbotts", CornerX + Inset, n, GateMinX - 0.1f, n),
                 // The yards' dividers, each with a gate on the ground path; Pip's two start at her house's back corners.

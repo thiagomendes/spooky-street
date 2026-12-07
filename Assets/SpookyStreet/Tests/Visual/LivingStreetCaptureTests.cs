@@ -3,6 +3,7 @@ using NUnit.Framework;
 using SpookyStreet.App;
 using SpookyStreet.Case;
 using SpookyStreet.Controls;
+using SpookyStreet.Core.Case;
 using SpookyStreet.Core.Localization;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.Nonverbal;
@@ -266,6 +267,14 @@ namespace SpookyStreet.Tests.Visual
             Stage.LanternScreen.Fold();
             yield return Wait(0.3f);
             Assert.IsTrue(Stage.Set.PorchLanternLit);
+
+            // Case 01's radio points at Pip's porch until the child has looked at the star lantern and up at the round
+            // window (a crowd at her steps would point there, §3.4 rule 2); after that the groups may turn in.
+            Director.Do(LanternAction.Of(LanternActionKind.LookAtLantern));
+            Director.Do(LanternAction.Of(LanternActionKind.LookUp));
+            yield return Wait(0.3f);
+            Director.Bench.End();
+            Assert.IsTrue(LanternWorld.PorchOpen(Director.Lantern), "the radio points away from her porch now");
 
             // 97: Pip on her porch under her lit lantern; a group at her steps rings her bell.
             PlacePip(new Vector3(0.2f, 0.62f, -13.6f), new Vector3(0.3f, 0f, -10f));

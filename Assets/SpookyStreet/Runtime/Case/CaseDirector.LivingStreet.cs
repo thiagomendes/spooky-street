@@ -40,6 +40,17 @@ namespace SpookyStreet.Case
             // text), resting with a replayed case's other memories until its stamp (D29).
             Living.WalkLanterns = () => Street == null ? LanternWalkRules.BaseLanterns
                 : LanternWalkRules.Lanterns(LanternWalkRules.SolvedShown(Street.State.SolvedCases, id => Street.Live.Remembers(id)));
+            // Nana Pearl's testimony comes through the street's own doorbell: she answers Pip's ring while the case is open.
+            Living.CaseAnswers = doorId =>
+            {
+                if (doorId != LivingStreetLayout.Pearl || Lantern.Stamped)
+                {
+                    return false;
+                }
+
+                Do(LanternAction.Talk(LanternWitness.Nana));
+                return true;
+            };
             foreach (var target in Living.Targets)
             {
                 Targets.AddExtra(target);
@@ -65,7 +76,7 @@ namespace SpookyStreet.Case
             }
 
             bool frozen = (Cutscenes != null && Cutscenes.Playing) || FinalePlaying || (Cutaway != null && Cutaway.Active) || crossing;
-            Living.Tick(dt, frozen, State);
+            Living.Tick(dt, frozen, Lantern);
         }
 
         private void OnDestroyLivingStreet()

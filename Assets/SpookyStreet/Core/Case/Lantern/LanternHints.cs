@@ -199,6 +199,19 @@ namespace SpookyStreet.Core.Case
         /// <summary>The move that blocks Pip where she stands now (None: no tier 3).</summary>
         public Func<LanternObjective, HintMove> MoveAt { get; set; }
 
+        /// <summary>The tier the next request gives (Observation for a new objective).</summary>
+        public HintTier NextTier(LanternState state)
+        {
+            var objective = LanternHints.ObjectiveFor(state);
+            if (_objective != objective)
+            {
+                return HintTier.Observation;
+            }
+
+            var move = MoveAt != null ? MoveAt(objective) : HintMove.None;
+            return (HintTier)Math.Min(_given, move == HintMove.None ? (int)HintTier.Location : (int)HintTier.Action);
+        }
+
         public string Request(LanternState state)
         {
             var objective = LanternHints.ObjectiveFor(state);

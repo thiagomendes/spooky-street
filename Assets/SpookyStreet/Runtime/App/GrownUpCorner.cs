@@ -141,10 +141,11 @@ namespace SpookyStreet.App
             var director = _game.Director;
             if (director == null)
             {
-                return ParentProgress.Build(null, null, null, null, Playtime, Clock());
+                return ParentProgress.Build((SpookyStreet.Core.Case.LanternState)null, null, null, null, Playtime, Clock());
             }
 
-            return ParentProgress.Build(director.State, director.Answers,
+            // Case 01 is the lantern case: the page reads its save.
+            return ParentProgress.Build(director.Lantern, director.LanternAnswers,
                 director.Street != null ? director.Street.State : null,
                 director.Keepsakes != null ? director.Keepsakes.State : null, Playtime, Clock());
         }

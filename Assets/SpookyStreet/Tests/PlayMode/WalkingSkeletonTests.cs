@@ -56,8 +56,8 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(game.Ui.Logo.gameObject.activeInHierarchy);
             var caseName = game.Ui.CaseName.GetComponent<LocalizedText>();
             Assert.IsNotNull(caseName, "case name must be bound to a localization key");
-            Assert.AreEqual(LocalizationKeys.TitleCaseName, caseName.Key);
-            Assert.AreEqual("Three Knocks on Lantern Lane", game.Ui.CaseName.text);
+            Assert.AreEqual(LocalizationKeys.Lantern.CaseName, caseName.Key);
+            Assert.AreEqual("The Lantern on Pip's Porch", game.Ui.CaseName.text);
             Assert.AreEqual(0f, Time.timeScale, "simulation is suspended on the title screen");
         }
 
@@ -208,7 +208,7 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsNotNull(title);
             StringAssert.StartsWith("[", title.text);
             Localizer.TogglePseudo();
-            Assert.AreEqual("Three Knocks on Lantern Lane", title.text);
+            Assert.AreEqual("The Lantern on Pip's Porch", title.text);
         }
 
         /// <summary>

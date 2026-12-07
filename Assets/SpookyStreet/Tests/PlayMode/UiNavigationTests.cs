@@ -16,7 +16,7 @@ using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.PlayMode
 {
@@ -323,13 +323,18 @@ namespace SpookyStreet.Tests.PlayMode
             }
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
-                Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Do(action);
+                for (int guard = 0; guard < 8 && Director.Dialogue.IsOpen; guard++)
+                {
+                    Director.Dialogue.Skip();
+                    yield return Frames(2);
+                }
+
+                Director.Bench.End();
                 yield return Frames(2);
             }
 
@@ -337,7 +342,58 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(0.4f);
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
+
+        /// <summary>
+        /// The lantern case asks the child to open the notebook herself: N and the gamepad's North open it like the HUD
+        /// disc, whose glyph follows the scheme (none on touch, where the disc is the control).
+        /// </summary>
+        [UnityTest]
+        [Timeout(90000)]
+        public IEnumerator TheNotebookOpensByItsOwnKeyAndButton()
+        {
+            yield return StartGame();
+            yield return Wait(0.5f);
+            var notebook = Director.Notebook;
+            var prompt = Director.NotebookPrompt;
+            Assert.IsNotNull(prompt, "the disc carries a glyph");
+
+            ControlSchemeTracker.Override = ControlScheme.KeyboardMouse;
+            yield return Frames(2);
+            Assert.IsTrue(prompt.HasGlyph);
+            Assert.AreEqual(ControlGlyphs.KeyNotebook, prompt.Glyph.BindingPath, "the key cap shows N");
+            yield return Tap(_keyboard.nKey);
+            yield return Frames(2);
+            Assert.IsTrue(notebook.IsOpen, "N opens the notebook");
+            Assert.AreEqual(GameState.Playing, GameBootstrap.Instance.Flow.State);
+            yield return Tap(_keyboard.escapeKey);
+            yield return Frames(3);
+            Assert.IsFalse(notebook.IsOpen);
+
+            ControlSchemeTracker.Override = ControlScheme.Gamepad;
+            yield return Frames(2);
+            Assert.AreEqual(PadButton.North, prompt.LitButton, "the gamepad glyph lights North");
+            yield return Tap(_gamepad.buttonNorth);
+            yield return Frames(2);
+            Assert.IsTrue(notebook.IsOpen, "North opens the notebook");
+            yield return Tap(_gamepad.buttonEast);
+            yield return Frames(3);
+            Assert.IsFalse(notebook.IsOpen);
+
+            ControlSchemeTracker.Override = ControlScheme.Touch;
+            yield return Frames(2);
+            Assert.IsFalse(prompt.HasGlyph, "on touch the disc itself is the control");
+
+            // Nothing opens it over a conversation.
+            ControlSchemeTracker.Override = ControlScheme.KeyboardMouse;
+            Director.Do(LanternAction.Talk(LanternWitness.Vale));
+            yield return Frames(2);
+            Assert.IsTrue(Director.Dialogue.IsOpen);
+            yield return Tap(_keyboard.nKey);
+            yield return Frames(2);
+            Assert.IsFalse(notebook.IsOpen, "the speech card keeps the screen");
+            Director.Dialogue.Skip();
+        }
 
         private static List<string> TrayIds(NotebookView notebook)
         {
@@ -355,14 +411,13 @@ namespace SpookyStreet.Tests.PlayMode
         public IEnumerator TheNotebookStillWorksByGamepadWithTheFocusOutline()
         {
             yield return StartGame();
-            yield return Do(A(CaseActionKind.HearKnocks), A(CaseActionKind.ExamineGrille), A(CaseActionKind.LinkArm),
-                A(CaseActionKind.TurnCrank));
+            yield return Do(LanternAction.Talk(LanternWitness.Vale), A(LanternActionKind.LookAtGate));
             Director.OpenNotebook();
             yield return Frames(2);
             var notebook = Director.Notebook;
             Assert.IsTrue(notebook.IsOpen);
             Assert.IsTrue(notebook.UiActionsEnabled, "the shared map is on while the notebook is open");
-            int moved = notebook.PageQuestions.IndexOf(N.Question(N.QuestionMoved));
+            int moved = notebook.PageQuestions.IndexOf(N.Question(N.QuestionWay));
             Assert.GreaterOrEqual(moved, 0);
 
             // The bumpers turn the pages (no outline until the pad moves the cursor, as before).
@@ -377,7 +432,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(0.5f);
             Assert.IsTrue(notebook.FocusOutline == null || !notebook.FocusOutline.Showing);
 
-            foreach (string id in new[] { N.LooseArm, N.OwlBooth })
+            foreach (string id in new[] { N.ValeWatch, N.SideGate })
             {
                 yield return Tap(_gamepad.dpad.down);
                 for (int i = 0; i < 6; i++)
@@ -403,7 +458,7 @@ namespace SpookyStreet.Tests.PlayMode
                 Assert.AreSame(notebook.Slots[notebook.CursorIndex].rectTransform, notebook.FocusOutline.Target,
                     "the outline follows to the slot");
 
-                if (id == N.LooseArm)
+                if (id == N.ValeWatch)
                 {
                     // East lets go of a held sticker first; the notebook stays open.
                     yield return Tap(_gamepad.buttonEast);
@@ -437,7 +492,7 @@ namespace SpookyStreet.Tests.PlayMode
             }
 
             Assert.AreEqual(DeductionVerdict.Right, notebook.LastCheck.Verdict);
-            Assert.IsTrue(Director.State.Has(CaseFact.SolvedMoved));
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.SolvedWay));
 
             yield return Tap(_gamepad.buttonEast);
             yield return Frames(2);

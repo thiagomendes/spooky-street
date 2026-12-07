@@ -68,7 +68,7 @@ namespace SpookyStreet.Tests.PlayMode
             }
         }
 
-        private static IEnumerator StartGame(bool hearKnocks = true)
+        private static IEnumerator StartGame()
         {
             yield return SceneManager.LoadSceneAsync(SceneName, LoadSceneMode.Single);
             yield return null;
@@ -86,13 +86,20 @@ namespace SpookyStreet.Tests.PlayMode
             }
 
             Assert.AreEqual(GameState.Playing, Game.Flow.State);
-            if (!hearKnocks)
+            // The opening first (the star lantern on Pip's hook), so no conversation holds the thresholds.
+            float until = Time.time + 3f;
+            while (!Director.Lantern.Has(LanternFact.LanternGift) && Time.time < until)
             {
-                yield break;
+                if (Director.Cutscenes != null && Director.Cutscenes.Playing)
+                {
+                    Director.Cutscenes.Player.SkipNow();
+                }
+
+                yield return SkipModals();
+                yield return null;
             }
 
-            // The arrival cue first, so no conversation holds the thresholds.
-            Director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "the opening has played");
             yield return SkipModals();
         }
 
@@ -450,37 +457,6 @@ namespace SpookyStreet.Tests.PlayMode
             pip = Game.Pip.transform.position;
             Assert.IsTrue(InteriorRescue.OnWalkableArea(pip.x, pip.y, pip.z, Director.House.DoorOpen), "standing on a floor");
             AssertLensInShell("after the second rescue");
-        }
-
-        /// <summary>
-        /// D26: captions describe what Pip perceives. If the knocks first come due while Pip is already inside the owl
-        /// house (a save resumed indoors), they are heard through the floor from the workshop below: the floor hum
-        /// caption, never "[Three knocks from the blue house] (to the right)".
-        /// </summary>
-        [UnityTest]
-        [Timeout(120000)]
-        public IEnumerator KnocksHeardIndoorsAreCaptionedAsTheFloorHum()
-        {
-            yield return StartGame(false);
-            Assert.IsFalse(Director.State.Has(CaseFact.HeardKnocks), "the knocks have not come yet");
-            Game.Pip.Teleport(Arrival + Vector3.up * 0.03f);
-            Game.Pip.transform.rotation = Quaternion.Euler(0f, Thresholds.DormerInside.ArriveYaw, 0f);
-            Director.CutCamera();
-            float until = Time.time + 2f;
-            while (!Director.State.Has(CaseFact.HeardKnocks) && Time.time < until)
-            {
-                yield return null;
-            }
-
-            Assert.IsTrue(Director.State.Has(CaseFact.HeardKnocks), "the knocks still come (the story beat is kept)");
-            for (int i = 0; i < 3; i++)
-            {
-                yield return null;
-            }
-
-            Assert.AreEqual(Lines.CaptionFoyerHum, Director.Captions.CurrentKey, "heard through the floor indoors");
-            Assert.IsTrue(Director.Captions.HasDirectionCue, "pointing at the workshop below");
-            yield return SkipModals();
         }
 
         /// <summary>

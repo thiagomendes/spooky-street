@@ -345,9 +345,21 @@ namespace SpookyStreet.Core.Street
 
         public bool Shows(StreetMemory memory) => _shown != null && _shown[(int)memory];
 
-        public bool BoothOpen => Shows(StreetMemory.BoothOpen);
+        public bool BoothOpen => Shows(StreetMemory.BoothOpen) || Shows(StreetMemory.OwlShow);
 
-        public bool OwlBows => Shows(StreetMemory.OwlBows);
+        public bool OwlBows => Shows(StreetMemory.OwlBows) || Shows(StreetMemory.OwlShow);
+
+        /// <summary>Case 01 "Lantern": the lantern string over Pip's porch stays lit (one big, the small ones earned).</summary>
+        public bool PorchLanterns => Shows(StreetMemory.PorchLanterns);
+
+        /// <summary>Case 01 "Lantern": June's bat lantern hangs in the round window.</summary>
+        public bool JuneBatLantern => Shows(StreetMemory.JuneBatLantern);
+
+        /// <summary>Case 01 "Lantern": Bea rides with her new lantern.</summary>
+        public bool BeaLantern => Shows(StreetMemory.BeaLantern);
+
+        /// <summary>Case 01 "Lantern": the trick-or-treat groups ring Pip's bell.</summary>
+        public bool GroupsAtPip => Shows(StreetMemory.GroupsAtPip);
 
         public bool BeaOwlSticker => Shows(StreetMemory.BeaOwlSticker);
 

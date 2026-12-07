@@ -133,7 +133,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Load();
             Assert.AreEqual(12, Bats.State.BatCount);
             Assert.AreEqual(KeepsakeRules.TotalBats - 12, Bats.Remaining);
-            Assert.AreEqual(0, Director.State.Count, "no case in progress");
+            Assert.AreEqual(0, Director.Lantern.Count, "no case in progress");
 
             GameBootstrap.Instance.Ui.NewGameButton.onClick.Invoke();
             yield return Frames(2);
@@ -155,15 +155,15 @@ namespace SpookyStreet.Tests.PlayMode
         [Timeout(120000)]
         public IEnumerator AConfirmedReplayKeepsTheKeepsakes()
         {
-            var state = CaseState.Empty;
-            foreach (var kind in new[] { CaseActionKind.HearKnocks, CaseActionKind.SitOnBench })
+            var state = LanternState.Empty;
+            foreach (var kind in new[] { LanternActionKind.Intro, LanternActionKind.SitOnBench })
             {
-                state = state.Apply(CaseAction.Of(kind)).State;
+                state = state.Apply(LanternAction.Of(kind)).State;
             }
 
-            var cases = new CaseSaveStore(new DiskSaveFileSystem(), _directory);
+            var cases = new LanternSaveStore(new DiskSaveFileSystem(), _directory);
             cases.Load();
-            Assert.IsTrue(cases.Save(state, CaseAnchors.Plaza));
+            Assert.IsTrue(cases.Save(state, LanternAnchors.Bench));
             WriteKeepsakes(3);
             yield return Load();
             GameBootstrap.Instance.Ui.ContinueButton.onClick.Invoke();
@@ -172,7 +172,8 @@ namespace SpookyStreet.Tests.PlayMode
 
             Director.Replay();
             yield return Frames(5);
-            Assert.AreEqual(0, Director.State.Count, "replaying resets the case");
+            Assert.IsFalse(Director.Lantern.Has(LanternFact.ViewChecked), "replaying resets the case");
+            Assert.LessOrEqual(Director.Lantern.Count, 1, "only the intro's lantern gift, if it already played");
             Assert.AreEqual(3, Bats.State.BatCount, "the keepsakes stay");
             Assert.AreEqual(3, OnDisk().BatCount, "and so does their file");
             Assert.AreEqual(KeepsakeRules.TotalBats - 3, Bats.Remaining, "found bats stay found");

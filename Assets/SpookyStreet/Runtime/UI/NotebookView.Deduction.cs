@@ -38,7 +38,7 @@ namespace SpookyStreet.UI
         private sealed class PageView
         {
             public RectTransform Page;
-            public CaseQuestion Question;
+            public LanternQuestion Question;
             public bool Solved;
             public RectTransform SlotRow;
             public readonly List<Image> Slots = new List<Image>();
@@ -161,11 +161,11 @@ namespace SpookyStreet.UI
 
         private PageView Current => CurrentPage >= 0 && CurrentPage < _pageViews.Count ? _pageViews[CurrentPage] : null;
 
-        private CaseState CurrentState => State != null ? State() : CaseState.Empty;
+        private LanternState CurrentState => State != null ? State() : LanternState.Empty;
 
         // ------------------------------------------------------------------------------------- page building
 
-        private void BuildQuestionPage(int index, NotebookQuestion question)
+        private void BuildQuestionPage(int index, LanternNotebookQuestion question)
         {
             var page = NewPage("Question" + (index + 1));
             var view = new PageView { Page = page, Question = question.Definition, Solved = question.Solved };
@@ -295,7 +295,7 @@ namespace SpookyStreet.UI
             view.Outlines.Clear();
             view.Eyes.Clear();
             var board = view.Question != null && !view.Solved ? Session.Board(view.Question) : null;
-            foreach (var sticker in CaseNotebook.Found(state, true))
+            foreach (var sticker in LanternNotebook.Found(state))
             {
                 if (board != null && board.SlotOf(sticker.Id) >= 0)
                 {
@@ -328,7 +328,7 @@ namespace SpookyStreet.UI
                     AccessibleName.Set(s.gameObject, UiKeys.NotebookSetAside);
                 }
 
-                foreach (var replay in MemoryReplayPolicy.OnDemandFor(id, state, seen))
+                foreach (var replay in System.Array.Empty<MemoryReplayDefinition>())
                 {
                     view.Eyes.Add(Eye(s.transform, replay));
                     break;
@@ -342,7 +342,7 @@ namespace SpookyStreet.UI
                 cell++;
             }
 
-            int outlines = Mathf.Min(CaseNotebook.Outstanding(state).Count, TrayCells - cell);
+            int outlines = Mathf.Min(LanternNotebook.Outstanding(state).Count, TrayCells - cell);
             for (int o = 0; o < outlines; o++)
             {
                 // One generic "?" per clue still out in the world: the count, never which.
@@ -407,7 +407,7 @@ namespace SpookyStreet.UI
                 img.preserveAspect = true;
             }
 
-            AccessibleName.Set(card.gameObject, CaseNotebook.Sticker(id)?.TagKey ?? UiKeys.NotebookOutstanding);
+            AccessibleName.Set(card.gameObject, LanternNotebook.Sticker(id)?.TagKey ?? UiKeys.NotebookOutstanding);
             return card;
         }
 
@@ -430,63 +430,13 @@ namespace SpookyStreet.UI
         /// <summary>The picture on a clue sticker: who said it and what (Bea + a flash), or the thing found.</summary>
         public static string[] StickerArt(string stickerId)
         {
-            switch (stickerId)
-            {
-                case CaseNotebook.BeaFlash:
-                    return new[] { "pg.bea", "pg.sparkle" };
-                case CaseNotebook.ValeDoor:
-                    return new[] { "pg.vale", "pg.door_shut" };
-                case CaseNotebook.BenchView:
-                    return new[] { "pg.bench", "pg.eye" };
-                case CaseNotebook.StuckDoor:
-                    return new[] { "pg.door_shut", "pg.hands" };
-                case CaseNotebook.Streamer:
-                    return new[] { "pg.bike", "pg.streamer" };
-                case CaseNotebook.Cloth:
-                    return new[] { "pg.cloth" };
-                case CaseNotebook.SillSnag:
-                    return new[] { "pg.window", PuppetParts.SillSnag };
-                case CaseNotebook.FloorHum:
-                    return new[] { "pg.floor_hum" };
-                case CaseNotebook.WoodenPiece:
-                    return new[] { "pg.grille", "pg.eye" };
-                case CaseNotebook.OwlPanel:
-                    return new[] { "pg.grille", "pg.owl" };
-                case CaseNotebook.OwlBooth:
-                    return new[] { "pg.booth", "pg.owl" };
-                case CaseNotebook.LooseArm:
-                    return new[] { "pg.arm" };
-                case CaseNotebook.Sweet:
-                    return new[] { "pg.sweet" };
-                default:
-                    return new[] { "pg.question" };
-            }
+            return LanternWorld.StickerArt(stickerId);
         }
 
         /// <summary>The picture of a place (the "?" outline's badge when Pip is stuck).</summary>
         public static string PlacePart(string anchorId)
         {
-            switch (anchorId)
-            {
-                case CaseAnchors.Plaza:
-                case CaseAnchors.Bench:
-                    return "pg.bench";
-                case CaseAnchors.BicycleCorner:
-                    return "pg.bike";
-                case CaseAnchors.Treehouse:
-                case CaseAnchors.SideYard:
-                    return "pg.treehouse";
-                case CaseAnchors.AtticSill:
-                case CaseAnchors.Attic:
-                    return "pg.window";
-                case CaseAnchors.Foyer:
-                case CaseAnchors.Workshop:
-                    return "pg.house";
-                case CaseAnchors.BluePorch:
-                    return "pg.booth";
-                default:
-                    return "pg.porch";
-            }
+            return LanternWorld.PlacePart(anchorId);
         }
 
         // ------------------------------------------------------------------------------------- comic
@@ -515,7 +465,7 @@ namespace SpookyStreet.UI
                     img.preserveAspect = true;
                 }
 
-                AccessibleName.Set(panel.gameObject, CaseNotebook.Sticker(stickers[p])?.TagKey);
+                AccessibleName.Set(panel.gameObject, LanternNotebook.Sticker(stickers[p])?.TagKey);
                 view.ComicPanels.Add(panel);
                 if (p < n - 1)
                 {
@@ -683,7 +633,7 @@ namespace SpookyStreet.UI
                 return; // D32: the memory card carries the caption
             }
 
-            var sticker = CaseNotebook.Sticker(stickerId);
+            var sticker = LanternNotebook.Sticker(stickerId);
             if (sticker != null)
             {
                 ShowCaption?.Invoke(sticker.NoteKey);
@@ -706,7 +656,7 @@ namespace SpookyStreet.UI
                 ? view.TrayIds[_cursor.Index]
                 : null;
             string inSlot = _cursor.Row == Core.Case.CursorRow.Slots && _cursor.Index < board.SlotCount ? board.Slots[_cursor.Index] : null;
-            var result = _cursor.Use(board, view.TrayIds, CaseNotebook.FoundIds(CurrentState));
+            var result = _cursor.Use(board, view.TrayIds, LanternNotebook.FoundIds(CurrentState));
             switch (result)
             {
                 case CursorResult.Picked:
@@ -838,7 +788,7 @@ namespace SpookyStreet.UI
             var board = Session.Board(view.Question);
             var state = CurrentState;
             var before = SnapshotPositions(view);
-            var check = board.Check(CaseNotebook.FoundIds(state));
+            var check = board.Check(LanternNotebook.FoundIds(state));
             LastCheck = check;
             if (check.Verdict == DeductionVerdict.Wrong)
             {
@@ -968,7 +918,7 @@ namespace SpookyStreet.UI
 
             var before = SnapshotPositions(view);
             before[sticker.StickerId] = view.Page.InverseTransformPoint(sticker.Rect.position);
-            var found = CaseNotebook.FoundIds(CurrentState);
+            var found = LanternNotebook.FoundIds(CurrentState);
             bool placed = target >= 0 && board.Place(target, sticker.StickerId, found);
             if (!placed && sticker.SlotIndex >= 0 && target < 0)
             {
@@ -989,7 +939,7 @@ namespace SpookyStreet.UI
 
         // ------------------------------------------------------------------------------------- Pip's thoughts
 
-        private void ShowThought(string[] parts, float seconds, string nameKey)
+        private void ShowThought(string[] parts, float seconds, string nameKey, IReadOnlyList<string> captionKeys = null)
         {
             HideThought();
             var view = Current;
@@ -1017,6 +967,21 @@ namespace SpookyStreet.UI
                 art.preserveAspect = true;
             }
 
+            ThoughtCaptionKeys.Clear();
+            if (captionKeys != null)
+            {
+                // The musing's own words, one under the other (the hybrid text line, D23.1): each names one of its two
+                // pictures ("The front path." / "The side of the house."), never the answer.
+                for (int c = 0; c < captionKeys.Count; c++)
+                {
+                    var caption = UiFactory.Label(root, "Caption" + c, captionKeys[c], 22, TextAnchor.UpperCenter, UiFactory.Ink,
+                        UiFactory.BoldFont);
+                    UiFactory.Place(caption.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, -36f - c * 30f),
+                        new Vector2(Mathf.Max(width, 320f), 30f));
+                    ThoughtCaptionKeys.Add(captionKeys[c]);
+                }
+            }
+
             AccessibleName.Set(root.gameObject, nameKey);
             _thought = root.gameObject;
             _thoughtLeft = seconds;
@@ -1025,6 +990,9 @@ namespace SpookyStreet.UI
                 _wiggles.Add((bubble.rectTransform, -1f, 0f));
             }
         }
+
+        /// <summary>The caption keys under Pip's last musing thought (empty when it had none; tests).</summary>
+        public List<string> ThoughtCaptionKeys { get; } = new List<string>();
 
         private void HideThought()
         {
@@ -1039,9 +1007,24 @@ namespace SpookyStreet.UI
 
         private void ShowMusing(DeductionMusing musing)
         {
+            // Pictures the puppet atlas draws; a lantern musing's own picture (the round window, the dark porch...)
+            // reads as its caption under Pip's thought (§7).
             var parts = new List<string> { "pg.pip" };
-            parts.AddRange(musing.Parts);
-            ShowThought(parts.ToArray(), float.PositiveInfinity, UiKeys.NotebookThinking);
+            var captions = new List<string>();
+            foreach (var part in musing.Parts)
+            {
+                string key = LanternWorld.MusingCaptionKey(part);
+                if (key != null)
+                {
+                    captions.Add(key);
+                }
+                else
+                {
+                    parts.Add(part);
+                }
+            }
+
+            ShowThought(parts.ToArray(), float.PositiveInfinity, UiKeys.NotebookThinking, captions);
             HidePlace();
             var view = Current;
             if (!musing.PointsToPlace || view == null || view.Outlines.Count == 0)

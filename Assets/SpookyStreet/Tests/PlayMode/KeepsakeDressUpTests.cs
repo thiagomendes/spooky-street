@@ -350,23 +350,23 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Load();
             yield return Play();
             var heard = new List<string>();
-            yield return Talk(Speaker.June, heard);
+            yield return Talk(LanternWitness.June, heard);
             CollectionAssert.Contains(heard, Keys.CaseLines.JuneStarCape, "June notices the star cape");
             Assert.AreEqual(Keys.CaseLines.JuneStarCape, heard[heard.Count - 1], "after her own lines");
             Assert.IsTrue(OnDisk().HasSaid(CostumeRemarks.JuneCape.Id), "saved as said");
 
             heard.Clear();
-            yield return Talk(Speaker.June, heard);
+            yield return Talk(LanternWitness.June, heard);
             CollectionAssert.DoesNotContain(heard, Keys.CaseLines.JuneStarCape, "once ever");
             heard.Clear();
-            yield return Talk(Speaker.Vale, heard);
+            yield return Talk(LanternWitness.Vale, heard);
             CollectionAssert.DoesNotContain(heard, Keys.CaseLines.ValeLanternPail, "the pail is not earned");
         }
 
-        private static IEnumerator Talk(Speaker speaker, List<string> heard)
+        private static IEnumerator Talk(LanternWitness speaker, List<string> heard)
         {
             var dialogue = Director.Dialogue;
-            Director.Perform(CaseAction.Talk(speaker));
+            Director.Do(LanternAction.Talk(speaker));
             yield return Wait(0.3f);
             int guard = 0;
             while (dialogue.IsOpen && guard++ < 12)
@@ -386,10 +386,10 @@ namespace SpookyStreet.Tests.PlayMode
         [Timeout(90000)]
         public IEnumerator TheContinueLineCountsTheBatsOnlyOnceOneIsFound()
         {
-            var state = CaseState.Empty.Apply(CaseAction.Of(CaseActionKind.HearKnocks)).State;
-            var cases = new CaseSaveStore(new DiskSaveFileSystem(), _directory);
+            var state = LanternState.Empty.Apply(LanternAction.Of(LanternActionKind.Intro)).State;
+            var cases = new LanternSaveStore(new DiskSaveFileSystem(), _directory);
             cases.Load();
-            Assert.IsTrue(cases.Save(state, CaseAnchors.Plaza));
+            Assert.IsTrue(cases.Save(state, LanternAnchors.Porch));
             yield return Load();
             var craft = GameBootstrap.Instance.Ui.ContinueButton.GetComponent<CraftButton>();
             Assert.IsTrue(GameBootstrap.Instance.Ui.ContinueButton.gameObject.activeSelf);

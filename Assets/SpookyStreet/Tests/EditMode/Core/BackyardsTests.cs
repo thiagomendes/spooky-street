@@ -103,7 +103,9 @@ namespace SpookyStreet.Tests.Core
                     Assert.IsTrue(CollisionRules.InsideWalls(x, z, 0.3f));
                     bool behind = z < BackyardsLayout.LaneNorthZ || (Math.Abs(x - BackyardsLayout.AlleyX) < 1.6f || Math.Abs(x - BackyardsLayout.GateX) < 1.6f);
                     Assert.IsTrue(behind, $"({x}, {z}) lies behind the south row");
-                    Assert.IsFalse(Math.Abs(x) < BackyardsLayout.CornerX && z > BackyardsLayout.HeartNorthZ, $"({x}, {z}) is in the heart's south strip");
+                    // Case 01 "Lantern" amends "the heart's south hedge stays closed" for one gap: the side passage.
+                    Assert.IsFalse(Math.Abs(x) < BackyardsLayout.CornerX && z > BackyardsLayout.HeartNorthZ &&
+                                   !EnvironmentLayout.InSidePassageOpening(x, z, 0f), $"({x}, {z}) is in the heart's south strip");
 
                     // The camera's boom (3.8 m) behind Pip, in any direction and up to 4.5 m high, stays inside the sky dome.
                     for (int k = 0; k < 16; k++)
@@ -137,19 +139,29 @@ namespace SpookyStreet.Tests.Core
             AssertInsideAnyWall(-10f, BackyardsLayout.HeartNorthZ + 0.5f);
             AssertInsideAnyWall(10f, BackyardsLayout.HeartNorthZ + 0.5f);
 
-            // The heart's south stays closed: its wall is whole, and no point behind its hedge is open.
+            // The heart's south stays closed but for case 01's side passage (docs/case01-lantern.md §3): its wall is whole
+            // on either side of the passage, and no point behind its hedge is open anywhere else.
             var south = CollisionRules.BoundaryWalls.Single(w => w.Name == "Wall_South");
             Bounds(south, out float sx0, out float sx1, out _, out _, out float sz0, out float sz1);
             Assert.AreEqual(-CollisionRules.WallInnerHalfX - CollisionRules.WallThickness, sx0, 1e-3f);
-            Assert.AreEqual(CollisionRules.WallInnerHalfX + CollisionRules.WallThickness, sx1, 1e-3f);
+            Assert.AreEqual(EnvironmentLayout.SidePassageMinX, sx1, 1e-3f);
             Assert.AreEqual(-CollisionRules.WallInnerHalfZ, sz1, 1e-3f);
+            var southEast = CollisionRules.BoundaryWalls.Single(w => w.Name == "Wall_SouthEast");
+            Bounds(southEast, out float ex0, out float ex1, out _, out _, out _, out float ez1);
+            Assert.AreEqual(EnvironmentLayout.SidePassageMaxX, ex0, 1e-3f);
+            Assert.AreEqual(CollisionRules.WallInnerHalfX + CollisionRules.WallThickness, ex1, 1e-3f);
+            Assert.AreEqual(-CollisionRules.WallInnerHalfZ, ez1, 1e-3f);
+            Assert.LessOrEqual(EnvironmentLayout.SidePassageMaxX - EnvironmentLayout.SidePassageMinX, 2.5f, "one narrow passage");
             for (float x = -21f; x <= 21f; x += 0.5f)
             {
-                Assert.IsFalse(CollisionRules.InsideWalls(x, -18.5f, 0.3f), $"the heart's south wall at x {x}");
+                bool passage = EnvironmentLayout.InSidePassageOpening(x, -18.5f, 0f);
+                Assert.AreEqual(passage, CollisionRules.InsideWalls(x, -18.5f, 0.3f), $"the heart's south wall at x {x}");
             }
 
             Assert.AreEqual(7, EnvironmentLayout.BoundaryHedges.Count(h => Math.Abs(h.Z - EnvironmentLayout.HedgeLineZ) < 1e-3f), "the north hedge is whole");
-            Assert.AreEqual(6, EnvironmentLayout.BoundaryHedges.Count(h => Math.Abs(h.Z + EnvironmentLayout.HedgeLineZ) < 1e-3f), "the south hedge is as it was");
+            Assert.AreEqual(5, EnvironmentLayout.BoundaryHedges.Count(h => Math.Abs(h.Z + EnvironmentLayout.HedgeLineZ) < 1e-3f),
+                "the south hedge is as it was but for the side passage's module");
+            Assert.AreEqual(3, EnvironmentLayout.SidePassage.Length, "the passage's module: two short hedges and the gate");
 
             // Every piece stands inside the sky at its top.
             foreach (var p in BackyardsLayout.Placements)
@@ -236,44 +248,55 @@ namespace SpookyStreet.Tests.Core
         [Test]
         public void TheCaseKeepsItsBlockItsCluesAndItsViews()
         {
-            // Every outdoor case point stands north of the backyards (the candy bowl on the arrival porch is the most southern).
-            foreach (var point in CaseStage.AllPoints)
+            // Case 01 "Lantern" (docs/case01-lantern.md §3): every outdoor clue stands north of the backyards but the side
+            // passage's two, the open gate in the hedge line and the small prints in the pumpkin bed just inside it.
+            var passage = new[] { LanternStage.SideGate, LanternStage.SmallPrints };
+            foreach (var point in LanternWorld.Points)
             {
-                if (CaseRouteLayout.Inside(point.Position.X, point.Position.Z))
+                if (point.Inside || passage.Contains(point.Id))
                 {
                     continue;
                 }
 
-                Assert.Greater(point.Position.Z, BackyardsLayout.LaneNorthZ + 1f, point.Id + " lies north of the backyards");
+                Assert.Greater(point.Position.Z, BackyardsLayout.NorthAt(point.Position.X) + 1f, point.Id + " lies north of the backyards");
             }
 
-            // Nothing of the alley and the backyards stands near a clue: the nearest (the candy bowl on the arrival porch) is
-            // more than 5 m away behind the porch, Pip's house, the hedge and the wall (§6 rule 2 asks for 1.5 m).
+            // Nothing of the alley and the backyards stands near a clue: away from the passage the nearest is more than 5 m
+            // off behind the porch, Pip's house, the hedge and the wall; by the passage every piece keeps the 1.5 m of §6
+            // rule 2 from the gate and the prints.
             foreach (var p in BackyardsLayout.Placements.Concat(BackyardsLayout.Stones))
             {
-                Assert.Greater(LivingStreetRules.ClueDistance(p.X, p.Z, out string near), 5f, $"{p.Model} near {near}");
+                float d = LivingStreetRules.ClueDistance(p.X, p.Z, out string near);
+                Assert.Greater(d, passage.Contains(near) ? LivingStreetRules.ClueClearance : 5f, $"{p.Model} near {near}");
             }
 
             foreach (var panel in BackyardsLayout.Panels)
             {
-                Assert.Greater(LivingStreetRules.ClueDistance(panel.X, panel.Z, out _), 5f, panel.Model);
+                float d = LivingStreetRules.ClueDistance(panel.X, panel.Z, out string near);
+                Assert.Greater(d, passage.Contains(near) ? LivingStreetRules.ClueClearance : 5f, panel.Model);
             }
 
-            // Out of the case's views: no backyard piece lies within the gameplay camera's 50-degree frame of a case sightline
-            // (from the bench, the treehouse and Bea's corner to the door and the side route), so nothing there sits behind a
-            // clue or competes with it.
-            var bench = CaseStage.Find(CaseStage.PointBench).Position;
-            var door = CaseStage.Find(CaseStage.PointFrontDoor).Position;
-            var bea = CaseStage.Find(CaseStage.PointBea).Position;
-            var cloth = CaseStage.Find(CaseStage.PointCloth).Position;
-            var tree = CaseStage.Find(CaseStage.PointJuneTreehouse).Position;
-            var views = new[] { (bench, door), (bench, cloth), (tree, door), (tree, cloth), (bea, cloth) };
-            foreach (var (eye, target) in views)
+            // Out of the case's views: no backyard piece shows in one of case 01's shots (the bench view of Pip's front path,
+            // Look up from the porch rail to the round window, the loft's view of Pip's dark porch), so nothing there sits
+            // behind a clue or competes with it. The shots look over Pip's house and the south hedge, so a piece counts as
+            // hidden only when it lies outside the frame the game really uses (its eye, its held width, the narrowest and
+            // the widest screen) or the house's volume or the hedge, at their real heights, blocks every sample of it
+            // (D43: the case 01 lantern shots look over Pip's house, so the visibility rule checks occlusion).
+            foreach (var shot in LanternShots.Checked)
             {
-                foreach (var p in BackyardsLayout.Placements)
+                foreach (float aspect in new[] { LanternShots.NarrowestAspect, LanternShots.WidestAspect })
                 {
-                    double angle = Angle(target.X - eye.X, target.Z - eye.Z, p.X - eye.X, p.Z - eye.Z);
-                    Assert.Greater(angle, 25.0, $"{p.Model} at ({p.X}, {p.Z}) in the view from ({eye.X}, {eye.Z}) to ({target.X}, {target.Z})");
+                    foreach (var p in BackyardsLayout.Placements)
+                    {
+                        Assert.IsFalse(Seen(shot, aspect, p.X, p.Z, p.Y, PieceTop(p), p.HalfX, p.HalfZ),
+                            $"{p.Model} at ({p.X}, {p.Z}) shows in the {shot.Name} shot (looking at {shot.LookAt.X:F2}, {shot.LookAt.Y:F2}, {shot.LookAt.Z:F2}) on a {aspect:F2} screen");
+                    }
+
+                    foreach (float z in BackyardsLayout.Festoons)
+                    {
+                        Assert.IsFalse(Seen(shot, aspect, BackyardsLayout.AlleyX, z, BackyardsLayout.LowestOverhead, BackyardsLayout.FestoonY,
+                            BackyardsLayout.AlleyHalfWidth, 0.1f), $"the alley's festoon at z {z} shows in the {shot.Name} shot on a {aspect:F2} screen");
+                    }
                 }
             }
 
@@ -285,6 +308,46 @@ namespace SpookyStreet.Tests.Core
             }
 
             Assert.AreEqual(6, CaseSightlines.Expectations.Count);
+        }
+
+        [Test]
+        public void TheShotVisibilityCheckCatchesAPieceInOpenView()
+        {
+            // The check above passes pieces the house or the hedge hides, so it must still catch one that nothing hides: a
+            // garden lantern on the spot each shot looks at (each sample of the bench pan) is seen, on both screens; the same
+            // lantern straight behind Pip's
+            // house from the loft, or low behind the hedge from the bench, is hidden; one well off to the side is out of frame.
+            float top = BackyardsLayout.LanternPostTop;
+            foreach (var shot in LanternShots.Checked)
+            {
+                foreach (float aspect in new[] { LanternShots.NarrowestAspect, LanternShots.WidestAspect })
+                {
+                    // A shot tipped down at the ground (the bench pan looks below the path, keeping the far yards under its
+                    // top) gets a small lantern where its centre meets the ground.
+                    float floor = Math.Max(0f, shot.LookAt.Y - 0.5f);
+                    float x = shot.LookAt.X, z = shot.LookAt.Z, height = top;
+                    if (shot.LookAt.Y < 0f)
+                    {
+                        float k = shot.Eye.Y / (shot.Eye.Y - shot.LookAt.Y);
+                        x = shot.Eye.X + (shot.LookAt.X - shot.Eye.X) * k;
+                        z = shot.Eye.Z + (shot.LookAt.Z - shot.Eye.Z) * k;
+                        height = 0.3f;
+                    }
+
+                    Assert.IsTrue(Seen(shot, aspect, x, z, floor, floor + height, 0.15f, 0.15f),
+                        $"a lantern in open view in the {shot.Name} shot (looking at {shot.LookAt.X:F2}, {shot.LookAt.Y:F2}, " +
+                        $"{shot.LookAt.Z:F2}) on a {aspect:F2} screen");
+                    Assert.IsFalse(Seen(shot, aspect, shot.LookAt.X + 60f, shot.LookAt.Z, 0f, top, 0.15f, 0.15f), "out of frame");
+                }
+            }
+
+            var loft = LanternShots.WindowView;
+            Assert.IsTrue(Seen(loft, LanternShots.WidestAspect, -0.15f, -14f, 0f, top, 0.15f, 0.15f), "on Pip's porch");
+            Assert.IsFalse(Seen(loft, LanternShots.WidestAspect, 0f, -30f, 0f, top, 0.15f, 0.15f), "behind Pip's house");
+            var bench = LanternShots.Bench;
+            Assert.IsTrue(Seen(bench, LanternShots.NarrowestAspect, -2.5f, -16.6f, 0f, top, 0.15f, 0.15f), "on the lawn before the hedge");
+            Assert.IsTrue(bench.InFrame(LanternShots.NarrowestAspect, -3.6f, top, -18f), "just behind the hedge, in frame");
+            Assert.IsFalse(Seen(bench, LanternShots.NarrowestAspect, -3.6f, -18f, 0f, top, 0.1f, 0.1f), "hidden by the hedge");
         }
 
         // ------------------------------------------------------------------------------------------------- the ground path
@@ -634,12 +697,114 @@ namespace SpookyStreet.Tests.Core
 
         // ------------------------------------------------------------------------------------------------- helpers
 
-        private static double Angle(float ax, float az, float bx, float bz)
+        /// <summary>
+        /// True when any sample of a piece (its top and mid-height, at its centre and four corners) lies inside the shot's
+        /// frame on a screen of <paramref name="aspect"/> with nothing between it and the eye: Pip's house (walls to the
+        /// eave, the roof to the ridge) or the south hedge (its modules and the side passage's, up to the hedge top).
+        /// </summary>
+        private static bool Seen(LanternShot shot, float aspect, float x, float z, float bottom, float top, float halfX, float halfZ)
         {
-            double dot = ax * bx + az * bz;
-            double la = Math.Sqrt(ax * ax + az * az);
-            double lb = Math.Sqrt(bx * bx + bz * bz);
-            return Math.Acos(Math.Max(-1.0, Math.Min(1.0, dot / Math.Max(la * lb, 1e-9)))) * 180.0 / Math.PI;
+            foreach (float y in new[] { top, (top + bottom) * 0.5f })
+            {
+                foreach (var (sx, sz) in new[] { (0f, 0f), (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+                {
+                    float px = x + sx * halfX, pz = z + sz * halfZ;
+                    if (shot.InFrame(aspect, px, y, pz) && !Blocked(shot.Eye, px, y, pz))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static bool Blocked(StagePoint eye, float x, float y, float z)
+        {
+            float dx = x - eye.X, dy = y - eye.Y, dz = z - eye.Z;
+            float length = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            int steps = Math.Max(2, (int)(length / 0.04f));
+            for (int i = 1; i < steps; i++)
+            {
+                float t = i / (float)steps;
+                float rx = eye.X + dx * t, ry = eye.Y + dy * t, rz = eye.Z + dz * t;
+                if (InHouse(rx, ry, rz) || InSouthHedge(rx, ry, rz))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool InHouse(float x, float y, float z)
+        {
+            float ax = Math.Abs(x - PipHouseArt.X);
+            bool walls = ax <= PipHouseArt.HalfWidth && z <= PipHouseArt.FrontZ && z >= PipHouseArt.BackZ && y >= 0f &&
+                         y <= PipHouseArt.EaveY;
+            bool roof = ax <= PipHouseArt.RoofHalfWidth && y >= PipHouseArt.EaveY && y <= PipHouseArt.RoofY(z);
+            return walls || roof;
+        }
+
+        private static readonly (float X0, float X1, float Z0, float Z1)[] SouthHedge = BuildSouthHedge();
+
+        private static (float, float, float, float)[] BuildSouthHedge()
+        {
+            var list = new List<(float, float, float, float)>();
+            foreach (var h in EnvironmentLayout.BoundaryHedges.Concat(EnvironmentLayout.SidePassage))
+            {
+                if (Math.Abs(h.Z + EnvironmentLayout.HedgeLineZ) > 0.01f)
+                {
+                    continue;
+                }
+
+                float halfX = h.Model == EnvironmentLayout.BoundaryHedgeLong ? EnvironmentLayout.HedgeLength * 0.5f : h.HalfX;
+                list.Add((h.X - halfX, h.X + halfX, h.Z - EnvironmentLayout.HedgeDepth * 0.5f, h.Z + EnvironmentLayout.HedgeDepth * 0.5f));
+            }
+
+            return list.ToArray();
+        }
+
+        private static bool InSouthHedge(float x, float y, float z)
+        {
+            if (y < 0f || y > PaperBatLayout.HedgeTop)
+            {
+                return false;
+            }
+
+            foreach (var (x0, x1, z0, z1) in SouthHedge)
+            {
+                if (x >= x0 && x <= x1 && z >= z0 && z <= z1)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The height of a backyard piece's top (its layout's own figure; 1 m where none is given, on the safe side).</summary>
+        private static float PieceTop(Placement p)
+        {
+            switch (p.Model)
+            {
+                case BackyardsLayout.GardenShed: return BackyardsLayout.ShedRoofNorthY;
+                case BackyardsLayout.WaterButt: return BackyardsLayout.ButtTop;
+                case BackyardsLayout.PumpkinPatch: return BackyardsLayout.RowTop;
+                case BackyardsLayout.CompostBins: return BackyardsLayout.BinTop;
+                case BackyardsLayout.BoxFort: return BackyardsLayout.FortTop;
+                case BackyardsLayout.SwingTree: return 6f;
+                case BackyardsLayout.GardenLantern: return BackyardsLayout.LanternPostTop;
+                case BackyardsLayout.WashingLineA:
+                case BackyardsLayout.WashingLineB:
+                case BackyardsLayout.WashingLinePip: return BackyardsLayout.PostTop;
+                case BackyardsLayout.YardGate: return BackyardsLayout.FenceTop;
+                case BackyardsLayout.GardenArch: return BackyardsLayout.ArchBeamY + 0.6f;
+                case EnvironmentLayout.Crate: return p.Y + BackyardsLayout.CrateTop;
+                case EnvironmentLayout.Pumpkin:
+                case EnvironmentLayout.JackOLantern: return p.Y + 0.45f;
+                default: return p.Y + 1f;
+            }
         }
 
         private static float Dist(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));

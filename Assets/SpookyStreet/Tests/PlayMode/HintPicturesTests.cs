@@ -72,13 +72,28 @@ namespace SpookyStreet.Tests.PlayMode
 
         private static CaseDirector Director => GameBootstrap.Instance.Director;
 
-        /// <summary>The knocks are heard (goal: Mr. Vale's bench) and Pip stands a few steps from Vale, facing him.</summary>
+        private static void Do(params LanternAction[] actions)
+        {
+            foreach (var action in actions)
+            {
+                Director.Do(action);
+                Director.Dialogue.Skip();
+                Director.Bench.End();
+            }
+        }
+
+        /// <summary>
+        /// "Who" is covered (the lantern, the rail, Nana Pearl) and her answer asks the way, so the goal is Mr. Vale's
+        /// bench; Pip stands a few steps from Vale, facing him.
+        /// </summary>
         private static IEnumerator FaceVale()
         {
             var game = GameBootstrap.Instance;
-            Director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
+            Do(LanternAction.Of(LanternActionKind.LookAtLantern), LanternAction.Of(LanternActionKind.LookUp),
+                LanternAction.Talk(LanternWitness.Nana));
             yield return Wait(0.2f);
             Director.Captions.Clear();
+            Assert.AreEqual(LanternObjective.Bench, LanternHints.ObjectiveFor(Director.Lantern));
             var vale = game.Witnesses.Vale.transform.position;
             var pip = game.Pip.transform.position;
             Vector3 away = new Vector3(pip.x - vale.x, 0f, pip.z - vale.z).normalized;
@@ -93,16 +108,15 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Wait(1.2f);
         }
 
-        /// <summary>The bench and the way in are found: the hint leads up the side yard; Pip stands by the crate.</summary>
+        /// <summary>Every needed clue is found but June is not met: the hint leads up the treehouse way; Pip stands by the crate.</summary>
         private static IEnumerator StandByTheCrate()
         {
             var game = GameBootstrap.Instance;
-            Director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
-            Director.Perform(CaseAction.Of(CaseActionKind.SitOnBench));
-            Director.Bench.End();
+            Do(LanternAction.Of(LanternActionKind.LookAtLantern), LanternAction.Of(LanternActionKind.LookUp),
+                LanternAction.Talk(LanternWitness.Vale), LanternAction.Of(LanternActionKind.LookAtPrints));
             yield return Wait(0.2f);
             Director.Captions.Clear();
-            Assert.AreEqual(CaseObjective.FindWayIn, CaseHints.ObjectiveFor(Director.State));
+            Assert.AreEqual(LanternObjective.MeetJune, LanternHints.ObjectiveFor(Director.Lantern));
             var yard = SpookyStreet.Core.World.CaseRouteLayout.SkilledAscent[0];
             game.Pip.Teleport(new Vector3(yard.X, 0.1f, yard.Z));
             game.CameraRig.Orbit.RequestRecenter();
@@ -114,7 +128,7 @@ namespace SpookyStreet.Tests.PlayMode
         {
             float best = float.MaxValue;
             id = null;
-            foreach (var point in CaseStage.AllPoints)
+            foreach (var point in LanternWorld.Points)
             {
                 var marker = new Vector3(point.Position.X, point.Position.Y + point.MarkerHeight, point.Position.Z);
                 float d = Vector3.Distance(marker, at);
@@ -139,9 +153,9 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Frames(3);
             var guide = layer.Guide;
             Assert.IsTrue(guide.BreezeActive, "tier 1 nudges");
-            Assert.AreEqual(CaseObjective.CheckView, guide.BreezeObjective);
-            var area = HintAreas.For(CaseObjective.CheckView);
-            Assert.AreSame(area, guide.BreezeArea, "the breeze points to the bench's area");
+            Assert.AreEqual(LanternObjective.Bench, guide.BreezeObjective);
+            var area = LanternHints.AreaFor(LanternObjective.Bench);
+            Assert.AreEqual(area.Id, guide.BreezeArea.Id, "the breeze points to the bench's area");
             yield return Wait(0.9f);
             Assert.Greater(guide.VisibleLeaves, 0, "leaves ride the breeze");
             Assert.LessOrEqual(guide.VisibleLeaves, HintPresentation.BreezeLeaves);
@@ -165,7 +179,7 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(guide.Looker.LookingAtPoint, "the glance lasts about 2 s");
 
             // Meeting the objective stops the nudge.
-            Director.Perform(CaseAction.Of(CaseActionKind.SitOnBench));
+            Director.Do(LanternAction.Of(LanternActionKind.SitOnBench));
             yield return Frames(2);
             Assert.IsFalse(guide.BreezeActive, "the nudge stops when the objective changes");
             Assert.AreEqual(0, guide.VisibleLeaves);
@@ -240,7 +254,7 @@ namespace SpookyStreet.Tests.PlayMode
             layer.RadioButton.onClick.Invoke();
             Assert.IsFalse(layer.Demo.Active, "never a Use demo on the bench");
             Assert.IsTrue(layer.Guide.Active, "the third press flies the trail again");
-            Assert.AreEqual(Director.Captions.CurrentKey, CaseHints.HintFor(CaseObjective.CheckView, HintTier.Location));
+            Assert.AreEqual(Director.Captions.CurrentKey, LanternHints.HintFor(LanternObjective.Bench, HintTier.Location));
 
             // By the crate on the side-yard climb, the third tier demonstrates the hop.
             yield return StandByTheCrate();

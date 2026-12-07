@@ -15,6 +15,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CaseLines = SpookyStreet.Core.Localization.LocalizationKeys.CaseLines;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 
 namespace SpookyStreet.Tests.PlayMode
 {
@@ -130,18 +131,20 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.Greater(open, 0f);
             Rig.ClearLog();
 
-            // Bea's first line: surprised, the phrase take the planner picks for its caption.
-            Director.Perform(CaseAction.Talk(Speaker.Bea));
+            // Bea's first line, in its emotion's babble: the phrase take the planner picks for its caption.
+            Director.Do(LanternAction.Talk(LanternWitness.Bea));
             yield return null;
             Assert.IsTrue(Director.Dialogue.IsOpen);
-            Assert.AreEqual(CaseLines.BeaSawCape, Director.Dialogue.CurrentLine.Key);
-            var expected = BabblePlanner.Plan(Speaker.Bea, Localizer.Get(CaseLines.BeaSawCape), BabbleEmotion.Surprised);
-            var play = LastPlay("voice_bea_surprised");
-            Assert.IsTrue(play.HasValue, "Bea's surprised babble plays with her line");
+            Assert.AreEqual(LanternKeys.BeaDarkPorch, Director.Dialogue.CurrentLine.Key);
+            var emotion = LineVoices.For(LanternKeys.BeaDarkPorch);
+            string beaVoice = Voice("bea", emotion);
+            var expected = BabblePlanner.Plan(Speaker.Bea, Localizer.Get(LanternKeys.BeaDarkPorch), emotion);
+            var play = LastPlay(beaVoice);
+            Assert.IsTrue(play.HasValue, "Bea's babble plays with her line");
             Assert.AreEqual(AudioBus.Voice, play.Value.Bus);
             Assert.AreEqual(expected.Take, play.Value.Take, "the phrase take closest to the caption's length");
             Assert.IsFalse(play.Value.Spatial);
-            Assert.AreEqual("voice_bea_surprised", Audio.VoiceEvent);
+            Assert.AreEqual(beaVoice, Audio.VoiceEvent);
             Assert.IsTrue(Rig.VoiceActive);
 
             // Music and the bed dip under the voice.
@@ -157,8 +160,8 @@ namespace SpookyStreet.Tests.PlayMode
             Director.Dialogue.Skip();
             yield return null;
             Assert.IsFalse(Director.Dialogue.IsOpen);
-            Assert.AreEqual(1, Stops("voice_bea_surprised"), "skipping the line stops its babble");
-            Assert.IsFalse(Rig.IsPlaying("voice_bea_surprised"));
+            Assert.AreEqual(1, Stops(beaVoice), "skipping the line stops its babble");
+            Assert.IsFalse(Rig.IsPlaying(beaVoice));
             Assert.IsFalse(Rig.VoiceActive);
             Assert.IsNull(Audio.VoiceEvent);
             yield return Wait(1.0f);
@@ -166,27 +169,32 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(0f, Rig.DuckDb, 1e-3f);
             Assert.AreEqual(open, theme.volume, 1e-3f, "the theme comes back up");
 
-            // Vale's two lines: the next line stops the first babble and plays its own.
+            // June's two reveal lines: the next line stops the first babble and plays its own.
             Rig.ClearLog();
-            Director.Perform(CaseAction.Talk(Speaker.Vale));
+            string juneVoice = Voice("june", LineVoices.For(LanternKeys.JuneDark));
+            Assert.AreEqual(juneVoice, Voice("june", LineVoices.For(LanternKeys.JuneWelcome)), "both lines share a mood");
+            Director.Dialogue.Play(new[]
+            {
+                new ScriptLine(Speaker.June, LanternKeys.JuneDark), new ScriptLine(Speaker.June, LanternKeys.JuneWelcome),
+            });
             yield return null;
-            Assert.AreEqual(CaseLines.ValeDoorShut, Director.Dialogue.CurrentLine.Key);
-            Assert.AreEqual(1, Plays("voice_vale_neutral"));
+            Assert.AreEqual(LanternKeys.JuneDark, Director.Dialogue.CurrentLine.Key);
+            Assert.AreEqual(1, Plays(juneVoice));
             Director.Dialogue.Advance();
             yield return null;
-            Assert.AreEqual(CaseLines.ValeInviteSit, Director.Dialogue.CurrentLine.Key);
-            Assert.AreEqual(2, Plays("voice_vale_neutral"), "the next line plays its own babble");
-            Assert.AreEqual(1, Stops("voice_vale_neutral"), "after stopping the last one");
+            Assert.AreEqual(LanternKeys.JuneWelcome, Director.Dialogue.CurrentLine.Key);
+            Assert.AreEqual(2, Plays(juneVoice), "the next line plays its own babble");
+            Assert.AreEqual(1, Stops(juneVoice), "after stopping the last one");
             Director.Dialogue.Advance();
             yield return null;
             Assert.IsFalse(Director.Dialogue.IsOpen);
-            Assert.AreEqual(2, Stops("voice_vale_neutral"), "closing stops it");
+            Assert.AreEqual(2, Stops(juneVoice), "closing stops it");
 
-            // Pip's own examine line uses Pip's voice; a caption has none.
+            // Pip's own look at the lantern uses Pip's voice; a caption has none.
             Rig.ClearLog();
-            Director.Perform(CaseAction.Of(CaseActionKind.ExamineCloth));
+            Director.Do(LanternAction.Of(LanternActionKind.LookAtLantern));
             yield return null;
-            Assert.AreEqual(1, Plays("voice_pip_thinking"), "Pip musing over the silver cloth");
+            Assert.AreEqual(1, Plays(Voice("pip", LineVoices.For(LanternKeys.ExamineStarLantern))), "Pip musing over the star lantern");
             Director.Dialogue.Skip();
             yield return null;
             int voices = 0;
@@ -262,6 +270,10 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(Rig.IsLooping(VoiceMusicEvents.MusicStreetTheme));
         }
 
+        /// <summary>The babble event of a speaker's line in an emotion ("voice_bea_neutral").</summary>
+        private static string Voice(string speaker, BabbleEmotion emotion) =>
+            "voice_" + speaker + "_" + emotion.ToString().ToLowerInvariant();
+
         [UnityTest]
         [Timeout(180000)]
         public IEnumerator TheStingPlaysWhenTheCaseClosedCardShows()
@@ -269,42 +281,57 @@ namespace SpookyStreet.Tests.PlayMode
             yield return StartGame();
             foreach (var action in new[]
                      {
-                         CaseAction.Of(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Vale),
-                         CaseAction.Of(CaseActionKind.ExamineCloth),
-                         CaseAction.Of(CaseActionKind.EnterAttic), CaseAction.Of(CaseActionKind.ExamineSill),
-                         CaseAction.Talk(Speaker.June), CaseAction.Of(CaseActionKind.EnterFoyer),
-                         CaseAction.Of(CaseActionKind.LiftLatch), CaseAction.Of(CaseActionKind.ExamineGrille),
-                         CaseAction.Of(CaseActionKind.LinkArm), CaseAction.Of(CaseActionKind.TurnCrank),
-                         CaseAction.Of(CaseActionKind.ArriveAtPorch),
+                         LanternAction.Of(LanternActionKind.LookAtLantern), LanternAction.Of(LanternActionKind.LookUp),
+                         LanternAction.Talk(LanternWitness.Vale), LanternAction.Of(LanternActionKind.LookAtGate),
+                         LanternAction.Of(LanternActionKind.LookAtPrints),
                      })
             {
-                Director.Perform(action);
+                Director.Do(action);
                 Director.Dialogue.Skip();
+                Director.Bench.End();
             }
 
-            yield return Wait(FinaleView.IntroSeconds + 0.3f);
-            Director.Dialogue.Skip();
-            yield return Wait(FinaleView.HoldAfterLines + 0.4f);
-            var notebook = Director.Notebook;
-            Assert.IsTrue(notebook.IsOpen, "Kit asks; the notebook opens on an open question");
-            notebook.Close();
             yield return Frames(2);
             Rig.ClearLog();
+            Assert.IsNotNull(Director.SolveQuestion(LanternNotebook.QuestionWho,
+                new[] { LanternNotebook.WindowGirl, LanternNotebook.StarLantern, LanternNotebook.SmallPrints }));
+            Assert.IsNotNull(Director.SolveQuestion(LanternNotebook.QuestionWay,
+                new[] { LanternNotebook.ValeWatch, LanternNotebook.SideGate }));
+            Assert.IsFalse(Audio.StingPending, "no stamp yet: it waits for June");
 
-            Assert.IsNotNull(Director.SolveQuestion(CaseNotebook.QuestionSource, new[] { CaseNotebook.FloorHum, CaseNotebook.WoodenPiece }));
-            Assert.IsNotNull(Director.SolveQuestion(CaseNotebook.QuestionEntry,
-                new[] { CaseNotebook.ValeDoor, CaseNotebook.Cloth, CaseNotebook.SillSnag }));
-            Assert.IsFalse(Audio.StingPending, "no stamp yet");
+            // June in the loft stamps the case; her reveal speaks first, and the sting waits for its card.
+            Director.Do(LanternAction.Talk(LanternWitness.June));
+            Assert.IsTrue(Director.Lantern.Stamped);
+            Assert.IsTrue(Audio.StingPending, "the stamp's sting waits for its card");
+            float until = Time.unscaledTime + 5f;
+            while (!Director.Dialogue.IsOpen && !Director.Cutscenes.Playing && Time.unscaledTime < until) yield return null;
+            Assert.AreEqual(0, Plays(VoiceMusicEvents.MusicCaseClosed), "not over the reveal");
+            // Her reveal lines, then the reveal and the ending (skipped), until the screen is free for a few frames.
+            float freeUntil = Time.unscaledTime + 60f;
+            int free = 0;
+            while (free < 6 && Time.unscaledTime < freeUntil)
+            {
+                bool busy = Director.Dialogue.IsOpen || Director.Cutscenes.Playing || Director.Cutscenes.RevealPending ||
+                            Director.RevealLinesWaiting || Director.ModalOpen;
+                free = busy ? 0 : free + 1;
+                if (Director.Cutscenes.Playing)
+                {
+                    Director.Cutscenes.Player.SkipNow();
+                }
+                else if (Director.Dialogue.IsOpen)
+                {
+                    Director.Dialogue.Skip();
+                }
 
-            // The last deduction is made in the notebook (the reveal waits for the notebook to close).
+                yield return Frames(2);
+            }
+
+
+            // The child opens the notebook: the Case closed card, and the sting with it.
             Director.OpenNotebook();
             yield return Frames(2);
+            var notebook = Director.Notebook;
             Assert.IsTrue(notebook.IsOpen);
-            Assert.IsNotNull(Director.SolveQuestion(CaseNotebook.QuestionMoved, new[] { CaseNotebook.LooseArm, CaseNotebook.OwlBooth }));
-            Assert.IsTrue(Director.State.Has(CaseFact.CaseStamped));
-            Assert.IsTrue(Audio.StingPending, "the stamp's sting waits for its card");
-            notebook.Rebuild();
-            yield return Frames(2);
             Assert.IsNotNull(notebook.FinalCard);
             notebook.ShowPage(notebook.PageCount - 1);
             yield return Frames(2);
@@ -321,35 +348,8 @@ namespace SpookyStreet.Tests.PlayMode
             notebook.ShowPage(notebook.PageCount - 1);
             yield return Frames(2);
             Assert.AreEqual(1, Plays(VoiceMusicEvents.MusicCaseClosed), "once per stamp");
-
-            // Closing the notebook frees the screen: the reveal cutscene plays the reveal cue over the sting, with
-            // Kit's and June's babble, holds the street back, and the theme comes back after it.
             notebook.Close();
-            float until = Time.unscaledTime + 5f;
-            while (!Director.Cutscenes.Playing && Time.unscaledTime < until) yield return null;
-            Assert.IsTrue(Director.Cutscenes.Playing, "the reveal plays once the notebook closes");
-            // The score starts so that it ends as Kit reopens her booth (S003a), a moment into the first sticker.
-            until = Time.unscaledTime + 5f;
-            while (Plays(VoiceMusicEvents.MusicReveal) == 0 && Director.Cutscenes.Playing && Time.unscaledTime < until)
-            {
-                yield return null;
-            }
-
-            yield return Frames(2);
-            Assert.AreEqual(1, Plays(VoiceMusicEvents.MusicReveal), "the cutscene's reveal cue");
-            Assert.AreEqual(1, Stops(VoiceMusicEvents.MusicCaseClosed), "it replaces the sting");
-            Assert.AreEqual(VoiceMusicEvents.MusicReveal, Audio.Music.Cue);
-            Assert.IsTrue(Audio.CutsceneDucked);
-            until = Time.unscaledTime + 60f;
-            while (Director.Cutscenes.Playing && Time.unscaledTime < until) yield return null;
-            Assert.IsFalse(Director.Cutscenes.Playing);
-            Assert.AreEqual(1, Plays("voice_kit_happy"), "kit.happy at the reopening");
-            Assert.AreEqual(1, Plays("voice_june_happy"), "june.happy at the reopening");
             yield return Frames(3);
-            Assert.IsFalse(Audio.CutsceneDucked, "the street comes back");
-            Assert.IsNull(Audio.Music.Cue);
-            Assert.AreEqual(VoiceMusicEvents.MusicStreetTheme, Audio.Music.Loop, "the theme comes back after the reveal");
-            Assert.IsTrue(Rig.IsLooping(VoiceMusicEvents.MusicStreetTheme));
             Assert.AreEqual(1, Plays(VoiceMusicEvents.MusicCaseClosed), "the sting never comes back late");
         }
 

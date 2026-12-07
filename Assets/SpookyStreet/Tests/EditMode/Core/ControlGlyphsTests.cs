@@ -110,5 +110,27 @@ namespace SpookyStreet.Tests.Core
             StringAssert.Contains("Q", catalog.Get(PromptKeys.ParentGateHintKeyboard));
             StringAssert.Contains("shoulder", catalog.Get(PromptKeys.ParentGateHintGamepad));
         }
+
+        /// <summary>
+        /// The lantern case asks the child to open the notebook herself, so it has a key and a button of its own, and
+        /// neither is a control Pip already walks with (Use, Jump, recenter, the move keys).
+        /// </summary>
+        [Test]
+        public void TheNotebookHasItsOwnKeyAndButton()
+        {
+            var pad = ControlGlyphs.For(ControlScheme.Gamepad, ControlPrompt.Notebook);
+            Assert.AreEqual(GlyphShape.PadFace, pad.Shape);
+            Assert.AreEqual(PadButton.North, pad.Pad);
+            var key = ControlGlyphs.For(ControlScheme.KeyboardMouse, ControlPrompt.Notebook);
+            Assert.AreEqual(GlyphShape.Key, key.Shape);
+            var walking = new[]
+            {
+                ControlGlyphs.KeyUse, ControlGlyphs.KeyJump, "<Keyboard>/r", ControlGlyphs.KeyUp, ControlGlyphs.KeyDown,
+                ControlGlyphs.KeyLeft, ControlGlyphs.KeyRight, ControlGlyphs.PadUse, ControlGlyphs.PadJump,
+            };
+            CollectionAssert.DoesNotContain(walking, key.BindingPath);
+            CollectionAssert.DoesNotContain(walking, pad.BindingPath);
+            Assert.IsTrue(ControlGlyphs.For(ControlScheme.Touch, ControlPrompt.Notebook).IsTouch, "on touch the disc is the control");
+        }
     }
 }

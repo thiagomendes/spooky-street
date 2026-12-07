@@ -123,6 +123,12 @@ namespace SpookyStreet.LivingStreet
         /// <summary>Rings, answers and treats (tests and the log).</summary>
         public event Action<string> Happened;
 
+        /// <summary>
+        /// Case 01 "Lantern": asked when a neighbour arrives at the door Pip rang; true when the case answers instead of
+        /// the door's own line (Nana Pearl's testimony while the case is open). Null: the door always answers itself.
+        /// </summary>
+        public Func<string, bool> CaseAnswers { get; set; }
+
         /// <summary>Doors that opened for Pip (her third ring; tests).</summary>
         public int PipRings { get; private set; }
 
@@ -214,6 +220,7 @@ namespace SpookyStreet.LivingStreet
             {
                 VerbKey = Keys.VerbTreat,
                 IconName = UiSpriteCatalog.IconTalk,
+                Priority = true, // a group waits at her steps: the treat before the clues on her porch
                 Marker = new Vector3(LivingStreetLayout.PorchStandX, 1.7f, LivingStreetLayout.PorchStandZ),
                 Offered = feet => Allowed() && !InWalk && Crowd.Clock.WaitingAtPorch >= 0 && LivingStreetLayout.TreatInReach(feet.x, feet.z),
                 Interact = () => GiveTreat(),
@@ -298,17 +305,27 @@ namespace SpookyStreet.LivingStreet
 
         /// <summary>
         /// One frame of the street while playing. <paramref name="frozen"/> holds the crowd for a cutscene (§3.4 rule 7);
-        /// <paramref name="caseState"/> gives the heart's cap and the radio's hint area.
+        /// <paramref name="caseState"/> (case 01 "Lantern") gives the heart's cap, the radio's hint area (no group at Pip's
+        /// porch or Nana Pearl's door while it points there) and whether groups ring Pip's bell (the star lantern lit).
         /// </summary>
-        public void Tick(float dt, bool frozen, CaseState caseState)
+        private string _hintArea;
+        private Func<string, bool> _crossesBefore;
+        private Func<string, bool> _walkCrossesOrHint;
+
+        // A family skips a door the Lantern Walk will cross, and Nana Pearl's while a hint points at her porch.
+        private bool WalkCrossesOrHint(string doorId) =>
+            (_crossesBefore != null && _crossesBefore(doorId)) || !LivingStreetRules.DoorOpen(doorId, _hintArea);
+
+        public void Tick(float dt, bool frozen, LanternState caseState)
         {
             Vector3 pip = _pip != null ? _pip.position : Vector3.zero;
             Vector3 moved = _hasLastPip && dt > 0f ? (pip - _lastPip) / dt : Vector3.zero;
             moved.y = 0f;
             _lastPip = pip;
             _hasLastPip = true;
-            string hintArea = HintAreas.For(CaseHints.ObjectiveFor(caseState ?? CaseState.Empty))?.Id;
-            PorchOpen = LivingStreetRules.PorchOpen(State.LanternLit, hintArea);
+            string hintArea = LanternWorld.HintAreaFor(caseState ?? LanternState.Empty);
+            _hintArea = hintArea;
+            PorchOpen = LivingStreetRules.PorchOpen(State.LanternLit || LanternProgress.GroupsRingPip(caseState), hintArea);
             bool walking = moved.magnitude > PipWalking && moved.magnitude < 12f;
             var inputs = new CrowdInputs
             {
@@ -328,6 +345,9 @@ namespace SpookyStreet.LivingStreet
             Crowd.HideHeart = frozen;
             Crowd.Viewer = Culling != null ? Culling.Viewer : StreetSector.Heart;
             var walkInputs = WalkInputs(dt, pip, moved, frozen, ref inputs);
+            _walkCrossesOrHint ??= WalkCrossesOrHint;
+            _crossesBefore = inputs.WalkCrosses;
+            inputs.WalkCrosses = _walkCrossesOrHint;
             Crowd.Tick(dt, inputs, _events, _doorEvents, walkInputs, _walkEvents);
             AfterWalk(dt, pip);
             TickPendingWalkLine(dt);
@@ -469,6 +489,13 @@ namespace SpookyStreet.LivingStreet
                     Happened?.Invoke("door opens " + door.Id);
                     break;
                 case DoorEventKind.Arrived:
+                    if (pips && CaseAnswers != null && CaseAnswers(door.Id))
+                    {
+                        FacePip(point);
+                        Happened?.Invoke("the case answers at " + door.Id);
+                        break;
+                    }
+
                     if (pips && _pipLine.TryGetValue(door.Id, out string line) && line != null)
                     {
                         Say(line, point);

@@ -333,6 +333,15 @@ namespace SpookyStreet.Core.Localization
             /// <summary>Open the dress-up trunk on the arrival porch (S004 keepsakes).</summary>
             public const string DressUp = "ui.verb.dress_up";
 
+            /// <summary>Case 01 "Lantern": look up from Pip's porch at the round window up the lane.</summary>
+            public const string LookUp = "ui.verb.look_up";
+
+            /// <summary>Case 01 "Lantern": Pip sets her boot beside a small print to compare sizes.</summary>
+            public const string Measure = "ui.verb.measure";
+
+            /// <summary>Ring a doorbell (the living street's verb; Nana Pearl answers hers in case 01).</summary>
+            public const string Ring = LivingStreet.VerbRing;
+
             public static readonly string[] All =
             {
                 Talk,
@@ -344,6 +353,8 @@ namespace SpookyStreet.Core.Localization
                 Open,
                 Knock,
                 DressUp,
+                LookUp,
+                Measure,
             };
         }
 

@@ -140,7 +140,7 @@ namespace SpookyStreet.Tests.PlayMode
             var game = GameBootstrap.Instance;
             var screen = game.LanguageScreen;
             Assert.AreEqual("en", Localizer.ActiveLocale);
-            Assert.AreEqual("Three Knocks on Lantern Lane", game.Ui.CaseName.text);
+            Assert.AreEqual("The Lantern on Pip's Porch", game.Ui.CaseName.text);
             Assert.IsEmpty(_host.Requests, "launch fetches nothing");
 
             game.Ui.LanguageButton.onClick.Invoke();
@@ -192,7 +192,7 @@ namespace SpookyStreet.Tests.PlayMode
             screen.RowFor("en").Use.onClick.Invoke();
             yield return null;
             Assert.AreEqual("en", Localizer.ActiveLocale);
-            Assert.AreEqual("Three Knocks on Lantern Lane", game.Ui.CaseName.text, "and back");
+            Assert.AreEqual("The Lantern on Pip's Porch", game.Ui.CaseName.text, "and back");
             Assert.AreEqual("New game", Label(game.Ui.NewGameButton));
 
             // Removing the language in use asks for the gate, then returns the game to English.
@@ -204,7 +204,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return PassGate();
             yield return null;
             Assert.AreEqual("en", Localizer.ActiveLocale);
-            Assert.AreEqual("Three Knocks on Lantern Lane", game.Ui.CaseName.text);
+            Assert.AreEqual("The Lantern on Pip's Porch", game.Ui.CaseName.text);
             var row = screen.RowFor(PseudoLocalizer.Locale);
             Assert.IsTrue(row == null || row.Download != null, "the pseudo pack is no longer on the device");
             Assert.IsNull(game.Languages.Packs.TableFor(PseudoLocalizer.Locale));
@@ -226,7 +226,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return LoadGame();
             var game = GameBootstrap.Instance;
             Assert.AreEqual("pt-BR", Localizer.ActiveLocale, "the device language picks the built-in table");
-            Assert.AreEqual("Três batidas na Rua das Lanternas", game.Ui.CaseName.text);
+            Assert.AreEqual("A Lanterna na Varanda da Pip", game.Ui.CaseName.text);
             Assert.AreEqual("Novo jogo", Label(game.Ui.NewGameButton));
             StringAssert.Contains("Português (Brasil)", game.Ui.LanguageButton.GetComponent<CraftButton>().Label.text);
             Assert.IsEmpty(_host.Requests, "a built-in language needs no request");
@@ -239,7 +239,7 @@ namespace SpookyStreet.Tests.PlayMode
             screen.RowFor("en").Use.onClick.Invoke();
             yield return null;
             Assert.AreEqual("en", Localizer.ActiveLocale);
-            Assert.AreEqual("Three Knocks on Lantern Lane", game.Ui.CaseName.text);
+            Assert.AreEqual("The Lantern on Pip's Porch", game.Ui.CaseName.text);
             Assert.IsTrue(game.Audio.Preferences.LocaleChosen);
 
             Localizer.ResetForTests();

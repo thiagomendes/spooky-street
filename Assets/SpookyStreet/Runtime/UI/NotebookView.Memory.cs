@@ -81,7 +81,7 @@ namespace SpookyStreet.UI
 
         private bool OpenMemory(string stickerId)
         {
-            var memory = StickerMemories.Open(stickerId, CurrentState);
+            var memory = LanternMemories.Open(stickerId, CurrentState);
             if (memory == null)
             {
                 return false;

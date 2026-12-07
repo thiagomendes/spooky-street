@@ -506,7 +506,9 @@ namespace SpookyStreet.Core.World
             var walls = new List<ColliderPart>
             {
                 ColliderPart.Span("Wall_North", west - t, WallBottom, z, east + t, WallTop, z + t),
-                ColliderPart.Span("Wall_South", -x - t, WallBottom, -z - t, x + t, WallTop, -z),
+                // Case 01 "Lantern": the heart's south wall opens behind the side gate (EnvironmentLayout.SidePassage*).
+                ColliderPart.Span("Wall_South", -x - t, WallBottom, -z - t, EnvironmentLayout.SidePassageMinX, WallTop, -z),
+                ColliderPart.Span("Wall_SouthEast", EnvironmentLayout.SidePassageMaxX, WallBottom, -z - t, x + t, WallTop, -z),
                 ColliderPart.Span("Wall_WestCorner", -x - t, WallBottom, -z - t, -x, WallTop, westSouth),
                 ColliderPart.Span("Wall_WestLaneSouth", west - t, WallBottom, westSouth - t, alleyW, WallTop, westSouth),
                 ColliderPart.Span("Wall_WestLaneSouthEast", alleyE, WallBottom, westSouth - t, -x, WallTop, westSouth),

@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.Visual
 {
@@ -56,13 +56,13 @@ namespace SpookyStreet.Tests.Visual
             }
         }
 
-        private static IEnumerator Do(params CaseAction[] actions)
+        private static IEnumerator Do(params LanternAction[] actions)
         {
             foreach (var action in actions)
             {
-                Director.Perform(action);
+                Director.Do(action);
                 Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Bench.End();
                 yield return null;
                 yield return null;
             }
@@ -71,7 +71,11 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(0.5f);
         }
 
-        private static CaseAction A(CaseActionKind kind) => CaseAction.Of(kind);
+        private static LanternAction A(LanternActionKind kind) => LanternAction.Of(kind);
+
+        private static LanternAction Talk(LanternWitness witness) => LanternAction.Talk(witness);
+
+        private static bool CutscenePlaying => Director.Cutscenes != null && Director.Cutscenes.Playing;
 
         private static IEnumerator OpenOn(string questionId)
         {
@@ -103,17 +107,18 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(1.0f);
             var notebook = Director.Notebook;
 
-            // 45: "How did June get in?" with two stickers placed and the shared tray (found stickers + "?" outlines).
-            yield return Do(A(CaseActionKind.HearKnocks), CaseAction.Talk(Speaker.Bea), CaseAction.Talk(Speaker.Vale),
-                A(CaseActionKind.SitOnBench), A(CaseActionKind.ExamineStreamer), A(CaseActionKind.ExamineCloth));
-            yield return OpenOn(N.QuestionEntry);
-            Place(N.ValeDoor, N.Cloth);
+            // 45: "Who hung the lantern?" with two stickers placed and the shared tray (found stickers + "?" outlines).
+            // (The prints wait until after 47: "Which way did they come?" still misses its side clue there.)
+            yield return Do(A(LanternActionKind.LookAtLantern), A(LanternActionKind.LookUp), A(LanternActionKind.LookAtScrap),
+                Talk(LanternWitness.Nana), Talk(LanternWitness.Vale));
+            yield return OpenOn(N.QuestionWho);
+            Place(N.WindowGirl, N.StarLantern);
             yield return Wait(0.4f);
             Director.Captions.Clear();
             yield return Shot("45_deduction_tray");
 
             // 46: the third sticker is the shiny decoy: mid-wobble home, Pip thinking.
-            Place(N.Streamer);
+            Place(N.OrangeScrap);
             float until = Time.time + 3f;
             while (notebook.Thought == null && Time.time < until)
             {
@@ -130,20 +135,22 @@ namespace SpookyStreet.Tests.Visual
             notebook.CanAnimate = animate;
             yield return Wait(2.5f);
 
-            // 47: stuck on "Where are the knocks coming from?": Pip muses (listen, then look) and the missing clue's
-            // "?" lights with its place (the house), never which stickers go together.
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionSource)));
+            // 47: stuck on "Which way did they come?": Pip muses and the missing clue's "?" lights with its place (the side
+            // passage), never which stickers go together.
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionWay)));
             yield return Wait(0.8f);
             notebook.HintButton.onClick.Invoke();
             yield return Wait(0.9f);
             Assert.IsNotNull(notebook.PlaceBadge, "47_deduction_musing: the place badge should show");
             yield return Shot("47_deduction_musing");
 
-            // 48: the right set: the comic from the child's stickers, after it has played and holds.
+            // 48: the right set: the comic from the child's stickers, after it has played and holds (Pip has found the
+            // small prints in the side passage meanwhile).
             notebook.Close();
-            yield return Do(A(CaseActionKind.EnterAttic), A(CaseActionKind.ExamineSill));
-            yield return OpenOn(N.QuestionEntry);
-            Place(N.SillSnag, N.ValeDoor, N.BeaFlash);
+            yield return Wait(0.3f);
+            yield return Do(A(LanternActionKind.LookAtPrints));
+            yield return OpenOn(N.QuestionWho);
+            Place(N.SmallPrints, N.WindowGirl, N.StarLantern);
             until = Time.time + 4f;
             while (notebook.Checking && Time.time < until)
             {
@@ -156,15 +163,30 @@ namespace SpookyStreet.Tests.Visual
             yield return Shot("48_deduction_comic");
             notebook.Close();
 
-            // 49: the rest of the case, the deductions, the porch: the case-closed card.
-            yield return Do(CaseAction.Talk(Speaker.June), A(CaseActionKind.EnterFoyer), A(CaseActionKind.LiftLatch),
-                A(CaseActionKind.ExamineGrille), A(CaseActionKind.LinkArm), A(CaseActionKind.TurnCrank));
-            Assert.IsNotNull(Director.SolveQuestion(N.QuestionSource, new[] { N.FloorHum, N.WoodenPiece }));
-            Assert.IsNotNull(Director.SolveQuestion(N.QuestionMoved, new[] { N.OwlBooth, N.LooseArm }));
-            Director.Perform(A(CaseActionKind.ArriveAtPorch));
-            yield return Wait(FinaleView.IntroSeconds + 0.3f);
-            Director.Dialogue.Skip();
-            yield return Wait(FinaleView.HoldAfterLines + 1.0f);
+            // 49: the side gate, the way, June in the loft (the stamp), then the case-closed card in the notebook.
+            yield return Do(A(LanternActionKind.LookAtGate));
+            Assert.IsNotNull(Director.SolveQuestion(N.QuestionWay, new[] { N.ValeWatch, N.SideGate }));
+            Director.Do(Talk(LanternWitness.June));
+            Assert.IsTrue(Director.Lantern.Stamped, "49_case_closed: meeting June stamps the case");
+            until = Time.time + 20f;
+            while ((Director.Dialogue.IsOpen || CutscenePlaying || Director.ModalOpen) && Time.time < until)
+            {
+                if (CutscenePlaying)
+                {
+                    Director.Cutscenes.Player.SkipNow();
+                }
+                else if (Director.Dialogue.IsOpen)
+                {
+                    Director.Dialogue.Skip();
+                }
+
+                yield return Wait(0.3f);
+            }
+
+            Director.OpenNotebook();
+            yield return Wait(0.5f);
+            notebook.ShowPage(notebook.PageCount - 1);
+            yield return Wait(1.0f);
             Assert.IsNotNull(notebook.FinalCard, "49_case_closed: the final card should show");
             Director.Captions.Clear();
             yield return Shot("49_case_closed");

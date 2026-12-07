@@ -13,11 +13,11 @@ using UnityEngine.TestTools;
 namespace SpookyStreet.Tests.Visual
 {
     /// <summary>
-    /// S002 interior frames with house v3 (D24.1): the treehouse route (18_treehouse_route), June in the attic of the
-    /// separate interior (19_attic_june), the hall and the open door (23_hall_door), the stair (29_stair), the crank
-    /// cutaway with the owl inset (20_workshop_cutaway), the page-turn halfway over the hall on the way out
-    /// (31_threshold_page), the exterior with its lit window cards (30_exterior_cards), the treehouse cabin from inside
-    /// (32_cabin_inside) and the finale from the arrival sightline (21_finale).
+    /// Interior frames with house v3 (D24.1), case 01 "The Lantern on Pip's Porch": the treehouse route
+    /// (18_treehouse_route), the exterior with its lit window cards (30_exterior_cards), the treehouse cabin from inside
+    /// (32_cabin_inside), June at her lookout in the loft of the separate interior (19_attic_june), the hall facing the
+    /// shut front door (23_hall_door) and the stair (29_stair). The crank cutaway, the open door's page turn and the
+    /// knocks finale went with the knocks case.
     /// </summary>
     [Category("Visual")]
     public class InteriorCaptureTests : InputTestFixture
@@ -119,8 +119,7 @@ namespace SpookyStreet.Tests.Visual
 
             game.Ui.NewGameButton.onClick.Invoke();
             yield return Wait(0.3f);
-            director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
-            director.Perform(CaseAction.Talk(Speaker.Bea));
+            director.Do(LanternAction.Talk(LanternWitness.Bea));
             director.Dialogue.Skip();
             yield return Wait(0.3f);
             var camera = game.CameraRig.OutputCamera;
@@ -134,91 +133,6 @@ namespace SpookyStreet.Tests.Visual
             camera.transform.LookAt(new Vector3(-7.6f, 2.2f, 13.2f));
             yield return Shot("18_treehouse_route");
             brain.enabled = true;
-
-            // 19: in by June's window (the page turns), then near June on her stool (gameplay camera).
-            yield return Cross(new Vector3(-4.3f, 2.55f, CaseRouteLayout.ExteriorWindowZ),
-                new Vector3(-3.36f, 2.55f, CaseRouteLayout.ExteriorWindowZ));
-            Assert.IsTrue(director.State.Has(CaseFact.EnteredByWindow), "19: entered by the window");
-            Assert.IsTrue(director.House.InteriorShown, "19: the interior is drawn");
-            var june = CaseStage.JuneAttic.Position;
-            var pipAt = new Vector3(-0.3f, CaseRouteLayout.LoftY + 0.05f, Ifz + 3.6f);
-            game.Pip.Teleport(pipAt);
-            // Look a little right of June, so she sits left of Pip in the shoulder view.
-            Face(pipAt, new Vector3(june.X + 0.5f, june.Y, june.Z - 0.6f));
-            yield return Wait(2.2f);
-            Debug.Log("[InteriorCaptureTests] 19_attic_june: " + director.Framing.Shot);
-            yield return Shot("19_attic_june");
-
-            // 23: the latch lifted and both leaves open, seen from the hall toward the porch.
-            director.Perform(CaseAction.Talk(Speaker.June));
-            director.Dialogue.Skip();
-            yield return Wait(0.2f);
-            var hall = new Vector3(0f, 0.65f, Ifz + 2.4f);
-            game.Pip.Teleport(hall);
-            director.Perform(CaseAction.Of(CaseActionKind.LiftLatch));
-            director.Dialogue.Skip();
-            Face(hall, hall + Vector3.back);
-            yield return Wait(2.0f);
-            Debug.Log("[InteriorCaptureTests] 23_hall_door: " + director.Framing.Shot);
-            yield return Shot("23_hall_door");
-
-            // 29: halfway up the lower flight, going up along the west wall.
-            float stairZ = Ifz + 4.2f;
-            var stairAt = new Vector3(-2.85f, CaseRouteLayout.LowerFlightAt(stairZ) + 0.05f, stairZ);
-            game.Pip.Teleport(stairAt);
-            Face(stairAt, stairAt + Vector3.forward);
-            yield return Wait(2.0f);
-            Debug.Log("[InteriorCaptureTests] 29_stair: " + director.Framing.Shot);
-            yield return Shot("29_stair");
-
-            // 20: the crank cutaway: cam, follower and linkage in the nook, the owl bowing in the inset.
-            var crankStand = new Vector3(CaseRouteLayout.NookX - 0.7f, 0.65f, CaseRouteLayout.MechanismZ + 0.1f);
-            game.Pip.Teleport(crankStand);
-            Face(crankStand, crankStand + Vector3.right);
-            director.Perform(CaseAction.Of(CaseActionKind.ExamineGrille));
-            director.Perform(CaseAction.Of(CaseActionKind.LinkArm));
-            yield return Wait(MechanismMotion.CycleSeconds + 0.3f);
-            director.Perform(CaseAction.Of(CaseActionKind.TurnCrank));
-            Assert.IsTrue(director.Cutaway.Active, "20: the cutaway plays");
-            yield return Wait(MechanismMotion.KnockTimes[1] + 0.12f);
-            director.Cutaway.RenderInset();
-            yield return Shot("20_workshop_cutaway");
-
-            // 35: the same cutaway on the third knock, re-lit by the nook's hanging lamp (S002 hints close): the top
-            // of the nook (cam, follower, arm) reads, and the owl and the attic window stay the brightest points.
-            yield return Wait(MechanismMotion.KnockTimes[2] - MechanismMotion.KnockTimes[1]);
-            Assert.IsTrue(director.Cutaway.Active, "35: the cutaway still plays");
-            director.Cutaway.RenderInset();
-            yield return Shot("35_nook_relit");
-            director.Cutaway.Skip();
-            yield return Wait(0.5f);
-
-            // 31: out through the open front door: the page halfway over the hall.
-            var travel = director.Travel;
-            game.Pip.Teleport(new Vector3(0f, 0.65f, Ifz + 1.2f));
-            Face(new Vector3(0f, 0.65f, Ifz + 1.2f), new Vector3(0f, 0.65f, Ifz));
-            yield return Wait(1.2f);
-            game.Pip.Teleport(new Vector3(0f, 0.65f, Ifz + 0.05f));
-            float until = Time.time + 2f;
-            while (!(travel.Active && travel.Wipe.Phase == WipePhase.Covering && travel.Wipe.Coverage >= 0.3f) &&
-                   Time.time < until)
-            {
-                yield return null;
-            }
-
-            Assert.IsTrue(travel.Active, "31: the page turns at the door");
-            Time.timeScale = 0f;
-            yield return Shot("31_threshold_page", travel.View.Canvas);
-            Time.timeScale = 1f;
-            until = Time.time + 2f;
-            while (travel.Active && Time.time < until)
-            {
-                yield return null;
-            }
-
-            yield return Wait(0.5f);
-            Assert.IsFalse(CaseRouteLayout.Inside(game.Pip.transform.position.x, game.Pip.transform.position.z),
-                "31: out on the porch");
 
             // 30: the exterior from the front yard: same street scale, the window cards lit, the attic window brightest.
             brain.enabled = false;
@@ -238,14 +152,38 @@ namespace SpookyStreet.Tests.Visual
             director.Captions.Clear();
             yield return Shot("32_cabin_inside");
 
-            // 21: the finale from the arrival sightline: Kit at her booth, June beside her, the reopening lines.
-            game.Pip.Teleport(new Vector3(0f, 0.7f, -13.4f));
-            Face(new Vector3(0f, 0.7f, -13.4f), new Vector3(0f, 0.7f, 0f));
-            yield return Wait(1.5f);
-            Assert.IsTrue(director.State.Has(CaseFact.CaseClosed), "21: case closed");
-            Assert.IsTrue(director.FinalePlaying, "21: the finale framing holds");
-            yield return Shot("21_finale");
-            director.Dialogue.Skip();
+            // 19: in by June's window (the page turns), then near June at her lookout (gameplay camera).
+            var before = director.Lantern;
+            yield return Cross(new Vector3(-4.3f, 2.55f, CaseRouteLayout.ExteriorWindowZ),
+                new Vector3(-3.36f, 2.55f, CaseRouteLayout.ExteriorWindowZ));
+            Assert.AreSame(before, director.Lantern, "19: climbing in records nothing; the child finds June herself");
+            Assert.IsTrue(director.House.InteriorShown, "19: the interior is drawn");
+            var june = LanternStage.JuneLookoutSpot;
+            var pipAt = new Vector3(1.5f, CaseRouteLayout.LoftY + 0.05f, Ifz + 2.7f);
+            game.Pip.Teleport(pipAt);
+            // Look a little left of June, so she stands right of Pip in the shoulder view.
+            Face(pipAt, new Vector3(june.X - 0.4f, june.Y, june.Z));
+            yield return Wait(2.2f);
+            Debug.Log("[InteriorCaptureTests] 19_attic_june: " + director.Framing.Shot);
+            yield return Shot("19_attic_june");
+
+            // 23: the hall facing the front door, which stays shut in this case.
+            var hall = new Vector3(0f, 0.65f, Ifz + 2.4f);
+            game.Pip.Teleport(hall);
+            Face(hall, hall + Vector3.back);
+            yield return Wait(2.0f);
+            Assert.IsFalse(director.House.DoorOpen, "23: the front door stays shut");
+            Debug.Log("[InteriorCaptureTests] 23_hall_door: " + director.Framing.Shot);
+            yield return Shot("23_hall_door");
+
+            // 29: halfway up the lower flight, going up along the west wall.
+            float stairZ = Ifz + 4.2f;
+            var stairAt = new Vector3(-2.85f, CaseRouteLayout.LowerFlightAt(stairZ) + 0.05f, stairZ);
+            game.Pip.Teleport(stairAt);
+            Face(stairAt, stairAt + Vector3.forward);
+            yield return Wait(2.0f);
+            Debug.Log("[InteriorCaptureTests] 29_stair: " + director.Framing.Shot);
+            yield return Shot("29_stair");
         }
     }
 }

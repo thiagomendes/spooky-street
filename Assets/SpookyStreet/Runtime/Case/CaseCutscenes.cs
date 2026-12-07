@@ -123,10 +123,10 @@ namespace SpookyStreet.Case
             Player.Ended += OnEnded;
             Player.CueFired += OnAudioCue;
             Player.ChainsAfter = (cutscene, rewatch) =>
-                CutscenePolicy.AfterCutscene(cutscene.Id, rewatch, _store.Seen, _director.State) != null;
+                LanternCutscenes.AfterCutscene(cutscene.Id, rewatch, _store.Seen, _director.Lantern) != null;
 
             Rewatch = NotebookRewatch.Attach(director.Notebook);
-            Rewatch.Rewatchable = () => CutscenePolicy.Rewatchable(_director.State);
+            Rewatch.Rewatchable = () => LanternCutscenes.Rewatchable(_director.Lantern);
             Rewatch.Watch = id => WatchAgain(id);
 
             Boxes = BuildBoxes(director.transform, game.Materials);
@@ -136,7 +136,7 @@ namespace SpookyStreet.Case
             _glint.sortingOrder = 60;
             _glint.gameObject.SetActive(false);
 
-            director.Stepped += OnStepped;
+            director.LanternStepped += OnStepped;
             _flow.StateChanged += OnStateChanged;
         }
 
@@ -149,7 +149,7 @@ namespace SpookyStreet.Case
 
             if (_director != null)
             {
-                _director.Stepped -= OnStepped;
+                _director.LanternStepped -= OnStepped;
             }
         }
 
@@ -217,15 +217,15 @@ namespace SpookyStreet.Case
 
         private bool _stampedThisSession;
 
-        private void OnStepped(CaseStep step)
+        private void OnStepped(LanternStep step)
         {
             if (step.StampedCase)
             {
                 _stampedThisSession = true;
             }
 
-            Try(() => _store.Observe(step.State));
-            if (CutscenePolicy.AfterStep(step, _store.Seen) != null)
+            // The reveal follows June's own reveal lines (the director plays them on the dialogue card) once the screen is free.
+            if (LanternCutscenes.AfterStamp(step, _store.Seen) != null)
             {
                 _revealPending = true;
             }
@@ -243,13 +243,13 @@ namespace SpookyStreet.Case
 
         /// <summary>True when nothing else holds the screen (the reveal waits for this).</summary>
         public bool ScreenFree =>
-            _flow.State == GameState.Playing && !_director.ModalOpen && !_director.FinalePlaying &&
+            _flow.State == GameState.Playing && !_director.ModalOpen && !_director.RevealLinesWaiting && !_director.FinalePlaying &&
             (_director.Travel == null || !_director.Travel.Active) && (_director.Cutaway == null || !_director.Cutaway.Active) &&
             (_director.Nonverbal == null || !_director.Nonverbal.MemoryReplay.Active) && !Player.Active;
 
         private void Update()
         {
-            if (_revealPending && !_director.State.Has(CaseFact.CaseStamped))
+            if (_revealPending && !_director.Lantern.Stamped)
             {
                 _revealPending = false;
             }
@@ -267,7 +267,7 @@ namespace SpookyStreet.Case
         /// </summary>
         public bool Play(string id, bool rewatch, bool cutIn = false, bool chained = false)
         {
-            var cutscene = CutscenePolicy.Build(id, _director.State, _director.Answers);
+            var cutscene = LanternCutscenes.Build(id, _director.Lantern, _director.LanternAnswers);
             if (cutscene == null)
             {
                 Debug.LogWarning("[CaseCutscenes] " + id + " may not play now (never ahead of the child's deduction)");
@@ -286,7 +286,7 @@ namespace SpookyStreet.Case
         /// <summary>The notebook's rewatch: closes the notebook, plays it, and opens the notebook again after.</summary>
         public bool WatchAgain(string id)
         {
-            if (!CutscenePolicy.CanRewatch(id, _director.State) || Player.Active)
+            if (!LanternCutscenes.CanRewatch(id, _director.Lantern) || Player.Active)
             {
                 return false;
             }
@@ -305,7 +305,7 @@ namespace SpookyStreet.Case
         private void OnEnded(Cutscene cutscene, bool skipped)
         {
             // The seed follows the reveal's first play at once (the player kept the bars down for it).
-            string next = !_reopenNotebook ? CutscenePolicy.AfterCutscene(cutscene.Id, false, _store.Seen, _director.State) : null;
+            string next = !_reopenNotebook ? LanternCutscenes.AfterCutscene(cutscene.Id, false, _store.Seen, _director.Lantern) : null;
             if (next != null && Play(next, false, cutIn: true, chained: true))
             {
                 return;

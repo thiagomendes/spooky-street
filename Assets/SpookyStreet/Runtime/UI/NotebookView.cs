@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using HintKeys = SpookyStreet.Core.Localization.LocalizationKeys.Hints;
+using NoteKeys = SpookyStreet.Core.Localization.LocalizationKeys.Notebook;
 using UiKeys = SpookyStreet.Core.Localization.LocalizationKeys.CaseUi;
 
 namespace SpookyStreet.UI
@@ -24,8 +25,8 @@ namespace SpookyStreet.UI
     /// is set aside); a right set glows, the case records the deduction, and the slots give way to the answer comic drawn
     /// from the child's own stickers. Nothing is answered, ticked or pre-shaped before the child solves it. The radio on
     /// an open question gives Pip's musing and, if a needed clue is still out there, that clue's place. Once the case is
-    /// stamped a last page holds the final card. Every page is rebuilt from <see cref="CaseNotebook.Build"/>, the
-    /// <see cref="DeductionSession"/> (memory only) and the saved <see cref="CaseAnswers"/>; no display text is stored.
+    /// stamped a last page holds the final card. Every page is rebuilt from <see cref="LanternNotebook.Build"/>, the
+    /// <see cref="DeductionSession"/> (memory only) and the saved <see cref="LanternAnswers"/>; no display text is stored.
     /// </summary>
     public sealed partial class NotebookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
@@ -50,16 +51,16 @@ namespace SpookyStreet.UI
         private bool _dragging;
 
         /// <summary>Current case state (set by the director).</summary>
-        public Func<CaseState> State { get; set; }
+        public Func<LanternState> State { get; set; }
 
         /// <summary>The child's saved right sets (the comic is drawn from them).</summary>
-        public Func<CaseAnswers> Answers { get; set; }
+        public Func<LanternAnswers> Answers { get; set; }
 
         /// <summary>
         /// The child placed a full right set: the director applies <see cref="CaseAction.Solve"/>, saves the set and
         /// returns the step (null when nothing was recorded).
         /// </summary>
-        public Func<string, IReadOnlyList<string>, CaseStep> Solve { get; set; }
+        public Func<string, IReadOnlyList<string>, LanternStep> Solve { get; set; }
 
         /// <summary>The boards of this play session (memory only; replaced on a new case).</summary>
         public DeductionSession Session { get; set; } = new DeductionSession();
@@ -106,7 +107,7 @@ namespace SpookyStreet.UI
         public List<Text> AnswerLabels { get; } = new List<Text>();
 
         /// <summary>The questions on the pages, in page order.</summary>
-        public List<CaseQuestion> PageQuestions { get; } = new List<CaseQuestion>();
+        public List<LanternQuestion> PageQuestions { get; } = new List<LanternQuestion>();
 
         /// <summary>Eye buttons on stickers that offer a memory replay (current page's tray).</summary>
         public List<Button> ReplayEyes { get; } = new List<Button>();
@@ -116,7 +117,7 @@ namespace SpookyStreet.UI
         public int CurrentPage { get; private set; }
 
         /// <summary>The question on the current page, or null on the final card.</summary>
-        public CaseQuestion CurrentQuestion => CurrentPage >= 0 && CurrentPage < PageQuestions.Count ? PageQuestions[CurrentPage] : null;
+        public LanternQuestion CurrentQuestion => CurrentPage >= 0 && CurrentPage < PageQuestions.Count ? PageQuestions[CurrentPage] : null;
 
         public static NotebookView Create(RectTransform canvasRoot)
         {
@@ -192,8 +193,8 @@ namespace SpookyStreet.UI
         public void OpenOnFirstOpenQuestion()
         {
             Open();
-            var state = State != null ? State() : CaseState.Empty;
-            var open = CaseNotebook.FirstOpen(state);
+            var state = State != null ? State() : LanternState.Empty;
+            var open = LanternNotebook.FirstOpen(state);
             int index = open != null ? PageQuestions.IndexOf(open) : -1;
             if (index >= 0)
             {
@@ -243,11 +244,11 @@ namespace SpookyStreet.UI
         private void OnHint()
         {
             var question = CurrentQuestion;
-            var state = State != null ? State() : CaseState.Empty;
+            var state = State != null ? State() : LanternState.Empty;
             if (question != null && !question.IsSolved(state) && !_checking)
             {
                 // Stuck on a question (§6): Pip muses, and a missing clue shows its place, never its partner.
-                ShowMusing(CaseDeduction.Musing(question, state));
+                ShowMusing(LanternNotebook.Musing(question, state));
                 return;
             }
 
@@ -266,8 +267,8 @@ namespace SpookyStreet.UI
 
         private void Rebuild(string keepQuestion)
         {
-            var state = State != null ? State() : CaseState.Empty;
-            var page = CaseNotebook.Build(state, Answers != null ? Answers() : null);
+            var state = State != null ? State() : LanternState.Empty;
+            var page = LanternNotebook.Build(state, Answers != null ? Answers() : null);
             EndTransient();
             foreach (var old in _pages)
             {
@@ -302,11 +303,11 @@ namespace SpookyStreet.UI
             }
 
             int finalIndex = 0;
-            if (page.FinalCard != null)
+            if (page.Stamped)
             {
                 finalIndex = _pages.Count;
                 var finalPage = NewPage("FinalPage");
-                BuildFinalCard(finalPage, page.FinalCard);
+                BuildFinalCard(finalPage, LanternNotebook.Found(state));
             }
 
             // S004: the keepsakes page after the case pages (earned sketch pages and the bat stack).
@@ -358,25 +359,26 @@ namespace SpookyStreet.UI
             view.Overlay = UiFactory.Stretch(UiFactory.Rect(page, "Overlay"));
         }
 
-        private void BuildFinalCard(RectTransform page, NotebookFinalCard final)
+        /// <summary>
+        /// The stamped case's last page: the heading, the stamp and the stickers the child found, with their names for
+        /// readers. Never a count or a total (engagement: no totals shown to the child).
+        /// </summary>
+        private void BuildFinalCard(RectTransform page, IReadOnlyList<LanternSticker> discoveries)
         {
             FinalCard = page.gameObject;
             _pageViews.Add(new PageView { Page = page, Question = null, Overlay = UiFactory.Stretch(UiFactory.Rect(page, "Overlay")) });
             var topLeft = new Vector2(0f, 1f);
-            PageText(page, "Heading", final.HeadingKey, 44, Palette.InkBlack, UiFactory.DisplayFont, 44f, 26f, 520f, 68f);
-            var stamp = UiFactory.PaperTag(page, "ClosedStamp", final.StampKey, 32, new Vector2(1f, 1f),
+            PageText(page, "Heading", NoteKeys.FinalHeading, 44, Palette.InkBlack, UiFactory.DisplayFont, 44f, 26f, 520f, 68f);
+            var stamp = UiFactory.PaperTag(page, "ClosedStamp", NoteKeys.CaseClosedStamp, 32, new Vector2(1f, 1f),
                 new Vector2(-160f, -84f), new Vector2(230f, 70f), -9f, Color.white);
             stamp.GetComponentInChildren<Text>().color = WitchGreen;
             UiFactory.StitchLayer(stamp.transform, WitchGreen);
-            var count = PageText(page, "Count", null, 28, Graphite, UiFactory.BoldFont, 44f, 96f, 360f, 46f);
-            count.gameObject.AddComponent<LocalizedText>().SetKey(final.CountKey,
-                () => new object[] { final.Found, final.Total });
 
             // The discoveries as stickers (pictures), with their names in a line below for readers.
             var names = new List<string>();
             float x = 44f;
             float y = -196f;
-            foreach (var sticker in final.Discoveries)
+            foreach (var sticker in discoveries)
             {
                 names.Add(Localizer.Get(sticker.TagKey));
                 if (x + 96f > PageSize.x - 30f)
@@ -400,9 +402,9 @@ namespace SpookyStreet.UI
             list.resizeTextMinSize = 22;
 
             var bottom = new Vector2(0.5f, 0f);
-            BackToStreetButton = UiFactory.SecondaryButton(page, "BackToStreet", final.BackToStreetKey, bottom,
+            BackToStreetButton = UiFactory.SecondaryButton(page, "BackToStreet", NoteKeys.BackToStreet, bottom,
                 new Vector2(-150f, 70f), new Vector2(270f, 96f), Close);
-            ReplayButton = UiFactory.SecondaryButton(page, "ReplayCase", final.ReplayKey, bottom, new Vector2(150f, 70f),
+            ReplayButton = UiFactory.SecondaryButton(page, "ReplayCase", NoteKeys.Replay, bottom, new Vector2(150f, 70f),
                 new Vector2(250f, 96f), () => ReplayRequested?.Invoke());
         }
 

@@ -32,7 +32,10 @@ namespace SpookyStreet.Tests.Core
             {
                 Assert.IsTrue(LivingStreetLayout.InEastLane(door.StandX, door.StandZ), door + ": stand on the east lane");
                 Assert.IsFalse(LivingStreetLayout.InHeart(door.DoorX, door.DoorZ), door + " is not in the case block");
-                Assert.Greater(LivingStreetRules.ClueDistance(door.StandX, door.StandZ, out _), 10f);
+                // Case 01 "Lantern" puts two targets on the east lane, the lantern table and Nana Pearl at her door: every
+                // stand keeps the crowd's 1.5 m from them and stays more than 10 m from every other clue.
+                Assert.Greater(LanternWorld.ClueDistance(door.StandX, door.StandZ, out _, LanternWorld.OnTheLane), 10f);
+                Assert.GreaterOrEqual(LivingStreetRules.ClueDistance(door.StandX, door.StandZ, out _), LivingStreetRules.ClueClearance);
                 StringAssert.StartsWith("street.free.door.", door.StableId, "free-world memory IDs (§6 rule 8)");
                 Assert.IsTrue(CollisionRules.InsideWalls(door.StandX, door.StandZ, 0.5f), door + ": Pip can reach its steps");
 
@@ -44,7 +47,10 @@ namespace SpookyStreet.Tests.Core
             }
 
             Assert.IsTrue(LivingStreetLayout.InEastLane(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ));
-            Assert.Greater(LivingStreetRules.ClueDistance(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ, out _), 20f);
+            // The table's Use is case 01's lantern table clue itself; it stays far from every other clue.
+            Assert.Less(LivingStreetRules.ClueDistance(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ, out string tableClue), 1.6f);
+            Assert.AreEqual(LanternStage.LanternTable, tableClue);
+            Assert.Greater(LanternWorld.ClueDistance(LivingStreetLayout.TableUseX, LivingStreetLayout.TableUseZ, out _, LanternWorld.OnTheLane), 20f);
             Assert.AreEqual(3, LivingStreetLayout.EastDoors.Select(d => d.Gag.OpenDegrees).Distinct().Count(),
                 "each house answers its own way");
         }
@@ -300,14 +306,30 @@ namespace SpookyStreet.Tests.Core
         [Test]
         public void WalkersStayOutOfTheSideYardTheBenchsViewAndTheHedges()
         {
+            // Case 01 "Lantern": Mr. Vale watched Pip's front path from the bench, across the lane the groups walk along;
+            // walking by is fine (nobody went up the path), but no group stops in his view. Pip's porch stop is the far
+            // end of that path, visited only once the star lantern hangs (LivingStreetRules.PorchOpen).
+            foreach (var route in CrowdRoutes.All)
+            {
+                foreach (bool porch in new[] { false, true })
+                {
+                    foreach (var node in route.Lap(porch))
+                    {
+                        if (node.IsStop && node.Kind != RouteNodeKind.PipPorch && LivingStreetLayout.InHeart(node.X, node.Z))
+                        {
+                            Assert.Greater(LivingStreetRules.SightlineDistance(node.X, node.Z), LivingStreetRules.SightlineClearance,
+                                $"{route.Id}: the stop at {node} stands in the bench's view of Pip's front path");
+                        }
+                    }
+                }
+            }
+
             foreach (var s in RouteSamples())
             {
                 Assert.IsTrue(CollisionRules.InsideWalls(s.X, s.Z, 0.3f), $"({s.X:F2}, {s.Z:F2}) on {s.Where} leaves the street");
                 Assert.IsFalse(PaperBatLayout.InHiddenRegion(s.X, s.Z), $"({s.X:F2}, {s.Z:F2}) on {s.Where} is in the side yard");
                 if (LivingStreetLayout.InHeart(s.X, s.Z))
                 {
-                    Assert.Greater(LivingStreetRules.SightlineDistance(s.X, s.Z), LivingStreetRules.SightlineClearance,
-                        $"({s.X:F2}, {s.Z:F2}) on {s.Where} stands in the bench's view of the door");
                     if (s.X < 18f)
                     {
                         Assert.Less(s.Z, EnvironmentLayout.SidewalkFrontZ - 2f, $"({s.X:F2}, {s.Z:F2}) on {s.Where}: heart legs stay south of the plaza");
@@ -336,14 +358,31 @@ namespace SpookyStreet.Tests.Core
                         {
                             bool meets = LivingStreetRules.GazeMeetsHintArea(node.X, node.Z, node.FaceYaw, LivingStreetRules.GlanceReach,
                                 out string area);
-                            // Pip's own porch is the one stop inside a hint area; groups go there only while the radio's
-                            // area is elsewhere (LivingStreetRules.PorchOpen), so no stop ever faces the area a hint shows.
+                            // Pip's own porch is a stop inside a hint area (case 01: her porch and its rail); groups go
+                            // there only while the radio's area is elsewhere (LivingStreetRules.PorchOpen), so no stop
+                            // ever faces the area a hint shows.
                             if (node.Kind == RouteNodeKind.PipPorch)
                             {
-                                Assert.AreEqual(HintAreas.ArrivalPorch, area, "Pip's porch stop faces her own porch");
-                                Assert.IsFalse(LivingStreetRules.PorchOpen(true, HintAreas.ArrivalPorch));
-                                Assert.IsTrue(LivingStreetRules.PorchOpen(true, HintAreas.FrontYard));
-                                Assert.IsFalse(LivingStreetRules.PorchOpen(false, HintAreas.FrontYard));
+                                if (meets)
+                                {
+                                    Assert.IsFalse(LivingStreetRules.PorchOpen(true, area), "Pip's porch stop faces " + area);
+                                }
+
+                                Assert.IsFalse(LivingStreetRules.PorchOpen(true, LanternHintAreas.Porch));
+                                Assert.IsFalse(LivingStreetRules.PorchOpen(true, LanternHintAreas.PorchRail));
+                                Assert.IsTrue(LivingStreetRules.PorchOpen(true, LanternHintAreas.Green));
+                                Assert.IsFalse(LivingStreetRules.PorchOpen(false, LanternHintAreas.Green));
+                                continue;
+                            }
+
+                            // Case 01: Nana Pearl's door is the one door stop inside a hint area (her porch); groups pass
+                            // it by while a hint points there (LivingStreetRules.DoorOpen, the crowd's WalkCrosses).
+                            if (node.Kind == RouteNodeKind.Door && meets)
+                            {
+                                Assert.AreEqual(LivingStreetLayout.Pearl, node.DoorId, $"{route.Id}: the stop at {node} faces the {area} hint area");
+                                Assert.AreEqual(LanternHintAreas.NanaPorch, area);
+                                Assert.IsFalse(LivingStreetRules.DoorOpen(node.DoorId, area));
+                                Assert.IsTrue(LivingStreetRules.DoorOpen(node.DoorId, LanternHintAreas.Green));
                                 continue;
                             }
 

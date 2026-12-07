@@ -21,15 +21,16 @@ using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
+using LanternKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 
 namespace SpookyStreet.Tests.PlayMode
 {
     /// <summary>
     /// S004 stream F2, the accessibility pass (A11Y-01, D25; docs/S004-a11y.md). One whole case by gamepad only, one by
-    /// keyboard only and one by touch only: the Core route's stand points (CaseStage, CaseRouteLayout; the walk itself
-    /// is MAP-01's), every Use, line, skip, cutscene skip and deduction through that scheme alone, the deductions placed
-    /// by tap-tap or the cursor. The keyboard and touch runs play under the A11Y-01 settings (sound muted, vibration off,
+    /// keyboard only and one by touch only: the lantern case's stand points (LanternRoute; the walks themselves are
+    /// MAP-01's and the side passage's), every Use, line, skip, cutscene skip, the notebook's own control and each
+    /// deduction through that scheme alone, the deductions placed by tap-tap or the cursor. The keyboard and touch runs play under the A11Y-01 settings (sound muted, vibration off,
     /// large captions, solid caption boxes, reduced motion) and check that every required signal still shows. Then the
     /// per-screen checks: the pause card keeps focus under every card it opens, the title and the gate by keys, Escape
     /// on the notebook never pauses, the reading pages say they scroll, and "Mergulhar" fits the Use disc's tag.
@@ -285,57 +286,68 @@ namespace SpookyStreet.Tests.PlayMode
 
         // ------------------------------------------------------------------------------------- the route
 
-        private static Vector3 At(StagePoint p) => new Vector3(p.X, p.Y, p.Z);
-
-        private static Vector3 Point(string id) => At(CaseStage.Find(id).Position);
-
-        /// <summary>Puts Pip at <paramref name="stand"/> facing the target, camera behind; the Use disc names it.</summary>
-        private static IEnumerator StandFor(string pointId, Vector3 stand)
+        /// <summary>Puts Pip where a child stands for the target, facing it, camera behind; the Use disc names it.</summary>
+        private static IEnumerator StandFor(string pointId)
         {
-            var target = Point(pointId);
+            var target = LanternRoute.Target(pointId);
+            var stand = LanternRoute.StandFor(pointId);
             Game.Pip.Teleport(stand + Vector3.up * 0.05f);
             Vector3 to = target - stand;
             to.y = 0f;
             Game.Pip.transform.rotation = Quaternion.LookRotation(to.normalized, Vector3.up);
-            Game.CameraRig.Orbit.RequestRecenter();
+            Director.CutCamera();
             yield return Wait(0.6f);
             var current = Director.Targets.Current;
             Assert.IsNotNull(current, $"no Use target at {stand} (expected {pointId})");
             Assert.AreEqual(pointId, current.Id, "wrong Use target selected");
         }
 
-        private IEnumerator Use(string pointId, Vector3 stand)
+        private IEnumerator Use(string pointId)
         {
-            yield return StandFor(pointId, stand);
+            yield return StandFor(pointId);
             yield return PressUse();
             yield return Frames(2);
         }
 
-        private static IEnumerator Cross(ThresholdEnd exit, Vector3 approach, Vector3 inZone)
+        /// <summary>Opens the notebook with the scheme: its own key or button, or the HUD disc on touch.</summary>
+        private IEnumerator OpenNotebook()
         {
-            var travel = Director.Travel;
-            int before = travel.Crossings;
-            Game.Pip.Teleport(approach + Vector3.up * 0.05f);
-            yield return Wait(0.8f);
-            Game.Pip.Teleport(inZone + Vector3.up * 0.05f);
-            float until = Time.time + 3f;
-            while ((travel.Active || travel.Crossings == before) && Time.time < until)
+            switch (_scheme)
             {
-                yield return null;
+                case Scheme.Gamepad:
+                    Assert.IsTrue(Director.NotebookPrompt.HasGlyph, "the notebook disc carries its button");
+                    yield return Tap(_gamepad.buttonNorth);
+                    break;
+                case Scheme.Keyboard:
+                    Assert.IsTrue(Director.NotebookPrompt.HasGlyph, "the notebook disc carries its key");
+                    yield return Tap(_keyboard.nKey);
+                    break;
+                default:
+                    Assert.IsFalse(Director.NotebookPrompt.HasGlyph, "on touch the disc is the control");
+                    Director.NotebookButton.onClick.Invoke();
+                    break;
             }
 
-            Assert.AreEqual(before + 1, travel.Crossings, "crossed " + exit);
             yield return Frames(3);
+            Assert.IsTrue(Director.Notebook.IsOpen, "the notebook opens with " + _scheme);
         }
 
-        private static float BenchFacing => (EnvironmentLayout.BenchYaw + EnvironmentLayout.ModelFacingOffset) * Mathf.Deg2Rad;
+        private IEnumerator CloseNotebook()
+        {
+            if (_scheme == Scheme.Touch)
+            {
+                Director.Notebook.CloseButton.onClick.Invoke();
+                yield return Frames(2);
+            }
+            else
+            {
+                yield return Back();
+            }
 
-        private static Vector3 BenchFront => new Vector3(Mathf.Sin(BenchFacing), 0f, Mathf.Cos(BenchFacing));
-
-        private const float Ifz = CaseRouteLayout.InteriorFrontZ;
-
-        private static Vector3 Workshop(float along) =>
-            new Vector3(CaseRouteLayout.NookX - 0.7f, CaseRouteLayout.FloorY, CaseRouteLayout.MechanismZ + along);
+            yield return Frames(3);
+            Assert.IsFalse(Director.Notebook.IsOpen);
+            Assert.AreEqual(GameState.Playing, Game.Flow.State, "Back closed the notebook and never paused the game");
+        }
 
         /// <summary>The A11Y-01 settings, set the way the settings card sets them (applied live).</summary>
         private static void ApplyA11y01()
@@ -356,9 +368,9 @@ namespace SpookyStreet.Tests.PlayMode
         }
 
         /// <summary>
-        /// The whole case with one scheme: new game, the opening skipped, the witnesses, the bench, the cloth, the
-        /// window (the ramp route), the sill, June, the hall's hum, the latch, the workshop, the door, the finale, the
-        /// three deductions and the reveal and seed skipped. Every press is the scheme's own.
+        /// The whole lantern case with one scheme: new game, the opening skipped, the star lantern, Look up at the rail,
+        /// Mr. Vale, the creaking side gate and its prints (looked at, then measured), the notebook opened with its own
+        /// control, both deductions placed, June in the loft and her reveal. Every press is the scheme's own.
         /// </summary>
         private IEnumerator PlayWholeCase(Scheme scheme, bool a11y)
         {
@@ -392,135 +404,117 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(GameState.Playing, Game.Flow.State, "New game by " + scheme);
             Assert.IsTrue(Director.Cutscenes.Playing, "the opening plays");
             yield return SkipCutscenes();
-            if (!Director.State.Has(CaseFact.HeardKnocks))
+            float until = Time.time + 2f;
+            while (!Director.Lantern.Has(LanternFact.LanternGift) && Time.time < until)
             {
-                Director.Perform(CaseAction.Of(CaseActionKind.HearKnocks)); // the arrival cue fires on the first steps
+                yield return null;
             }
 
-            yield return Frames(2);
-            Assert.AreEqual(LocalizationKeys.CaseLines.CaptionArrivalKnocks, Director.Captions.CurrentKey,
-                "the knocks show as a caption (sound off needs it)");
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "the star lantern glows on Pip's hook after the opening");
+            yield return Settle();
+
+            // Pip's porch: the lantern, then Look up at the rail (the shot holds while her line reads, then hands back).
+            yield return Use(LanternStage.StarLantern);
+            Assert.IsTrue(Director.Dialogue.IsOpen, "Pip wonders aloud");
+            yield return ReadAll();
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternSeen));
+            yield return Use(LanternStage.WindowLook);
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.WindowGirl), "looking up by " + scheme);
+            Assert.IsTrue(Director.Bench.Active, "the camera frames the round window");
+            yield return Settle();
+            until = Time.time + BenchView.HoldSeconds + 3f;
+            while (Director.Bench.Active && Time.time < until)
+            {
+                yield return null;
+            }
+
+            Assert.IsFalse(Director.Bench.Active, "the shot hands the camera back");
+
+            // Mr. Vale's lines read to the end; then the side gate, which creaks (with the sound off, a caption says so).
+            yield return Use(LanternStage.Vale);
+            Assert.IsTrue(Director.Dialogue.IsOpen, "Mr. Vale talks");
+            yield return ReadAll();
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.ValeSpoke));
+            Game.Pip.Teleport(LanternRoute.StandFor(LanternStage.SideGate) + new Vector3(0f, 0.05f, 10f)); // out of earshot first
             yield return Wait(0.6f);
-
-            // The witnesses and the bench: Bea's lines read to the end, Mr. Vale's skipped.
-            yield return Use(CaseStage.PointBea, Point(CaseStage.PointBea) +
-                (Point(CaseStage.PointBea) - Point(CaseStage.PointBicycle)).normalized * 1.0f - Vector3.up * Point(CaseStage.PointBea).y);
-            Assert.IsTrue(Director.Dialogue.IsOpen, "Bea talks");
-            yield return ReadAll();
-            Assert.IsTrue(Director.State.Has(CaseFact.BeaSpoke));
-            yield return Use(CaseStage.PointVale, Point(CaseStage.PointVale) + BenchFront * 1.1f - Vector3.up * Point(CaseStage.PointVale).y);
-            yield return Settle();
-            Assert.IsTrue(Director.State.Has(CaseFact.ValeSpoke));
-            yield return Use(CaseStage.PointBench, Point(CaseStage.PointBench) + BenchFront * 1.2f - Vector3.up * Point(CaseStage.PointBench).y);
-            Assert.IsTrue(Director.State.Has(CaseFact.CheckedView), "sitting by " + scheme);
-            yield return Wait(BenchView.HoldSeconds + 0.4f);
-
-            // Up the ramp route (MAP-01 walks it): the cloth, then in by June's window.
-            yield return Use(CaseStage.PointCloth, new Vector3(-6.75f, CaseRouteLayout.TreehouseY, CaseRouteLayout.ClothZ));
-            Assert.IsTrue(Director.State.Has(CaseFact.ExaminedCloth));
-            yield return Settle();
-            yield return Cross(Thresholds.DormerOutside, new Vector3(-4.3f, 2.5f, CaseRouteLayout.ExteriorWindowZ),
-                new Vector3(-3.36f, 2.5f, CaseRouteLayout.ExteriorWindowZ));
-            Assert.IsTrue(Director.State.Has(CaseFact.EnteredByWindow));
-            yield return Use(CaseStage.PointSill, new Vector3(-2.6f, CaseRouteLayout.LoftY, Ifz + 1.75f));
-            Assert.IsTrue(Director.State.Has(CaseFact.ExaminedSill));
-            yield return Settle();
-            yield return Use(CaseStage.PointJuneAttic, new Vector3(-0.4f, CaseRouteLayout.LoftY, Ifz + 2.4f));
-            Assert.IsTrue(Director.State.Has(CaseFact.FoundJune));
-            yield return Settle();
-            float until = Time.time + 22f;
-            while (Director.Cast.JuneWalking && Time.time < until)
-            {
-                yield return null;
-            }
-
-            // The hall hums: with the sound off, the caption says so.
-            CaseStage.TryGetAnchor(CaseAnchors.Foyer, out var foyer);
-            Game.Pip.Teleport(At(foyer));
-            yield return Wait(0.4f);
-            Assert.AreEqual(LocalizationKeys.CaseLines.CaptionFoyerHum, Director.Captions.CurrentKey, "the floor hum shows");
-            Assert.IsTrue(Director.State.Has(CaseFact.FloorHum));
-            yield return Use(CaseStage.PointLatch, new Vector3(0.35f, CaseRouteLayout.FloorY, Ifz + 1.0f));
-            Assert.IsTrue(Director.State.Has(CaseFact.FrontOpen));
-            yield return Settle();
-            yield return Wait(1.4f);
-
-            // The workshop: the grille, the arm, the crank (the cutaway plays and ends by itself).
-            yield return Use(CaseStage.PointGrille, Workshop(0.8f));
-            Assert.IsTrue(Director.State.Has(CaseFact.SawCam));
-            yield return Settle();
-            yield return Wait(MechanismMotion.CycleSeconds + 0.2f);
-            yield return Use(CaseStage.PointLinkArm, Workshop(-0.8f));
-            Assert.IsTrue(Director.State.Has(CaseFact.LinkedArm));
-            yield return Settle();
-            yield return Use(CaseStage.PointCrank, Workshop(0.1f));
-            Assert.IsTrue(Director.State.Has(CaseFact.TestedOwl));
-            until = Time.time + CutawayView.MaxSeconds + 3f;
-            while (Director.Cutaway.Active && Time.time < until)
-            {
-                yield return null;
-            }
-
-            yield return Settle();
-
-            // Out by the door to the arrival porch: the finale, every line read with the scheme.
-            yield return Cross(Thresholds.DoorInside, new Vector3(0f, CaseRouteLayout.FloorY, Ifz + 1.0f),
-                new Vector3(0f, CaseRouteLayout.FloorY, Ifz + 0.05f));
-            Game.Pip.Teleport(new Vector3(0f, 0.7f, -13.4f));
-            yield return Frames(3);
-            Assert.IsTrue(Director.State.Has(CaseFact.CaseClosed));
-            until = Time.time + FinaleView.IntroSeconds + 3f;
-            while (!Director.Dialogue.IsOpen && Time.time < until)
-            {
-                yield return null;
-            }
-
-            Assert.IsTrue(Director.Dialogue.IsOpen, "the finale talks");
-            yield return ReadAll();
-            until = Time.time + FinaleView.HoldAfterLines + 3f;
-            while (!Director.Notebook.IsOpen && Time.time < until)
-            {
-                yield return null;
-            }
-
-            Assert.IsTrue(Director.Notebook.IsOpen, "the notebook opens on the open questions");
-
-            // The child's deductions, placed with the scheme alone.
-            yield return Deduce(N.QuestionSource, N.WoodenPiece, N.FloorHum);
-            yield return Deduce(N.QuestionEntry, N.SillSnag, N.ValeDoor, N.BeaFlash);
-            yield return Deduce(N.QuestionMoved, N.LooseArm, N.OwlBooth);
-            Assert.IsTrue(Director.State.Has(CaseFact.CaseStamped), "the case is stamped by " + scheme);
-
-            // Close the notebook with the scheme; the reveal and the seed follow, each skipped with the scheme.
-            if (scheme == Scheme.Touch)
-            {
-                Director.Notebook.CloseButton.onClick.Invoke();
-                yield return Frames(2);
-            }
-            else
-            {
-                yield return Back();
-            }
-
-            yield return Frames(3);
-            Assert.IsFalse(Director.Notebook.IsOpen);
-            Assert.AreEqual(GameState.Playing, Game.Flow.State, "Back closed the notebook and never paused the game");
+            Game.Pip.Teleport(LanternRoute.StandFor(LanternStage.SideGate) + new Vector3(0f, 0.05f, 1.5f));
             until = Time.time + 2f;
-            while (!Director.Cutscenes.Playing && Time.time < until)
+            while (Director.Captions.CurrentKey != LanternKeys.CaptionGateCreak && Time.time < until)
             {
                 yield return null;
             }
 
-            Assert.IsTrue(Director.Cutscenes.Playing, "the reveal follows the stamp");
+            Assert.AreEqual(LanternKeys.CaptionGateCreak, Director.Captions.CurrentKey, "the gate's creak shows as a caption");
+            yield return Use(LanternStage.SideGate);
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.GateExamined));
+            yield return Settle();
+            yield return Use(LanternStage.SmallPrints);
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.PrintsMeasured));
+            yield return Settle();
+            yield return Use(LanternStage.SmallPrints);
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.BootCompared), "measured with Pip's boot by " + scheme);
+            yield return Settle();
+
+            // The child's deductions, the notebook opened and every sticker placed with the scheme alone.
+            yield return OpenNotebook();
+            yield return Deduce(N.QuestionWho, Canonical(N.QuestionWho));
+            yield return Deduce(N.QuestionWay, Canonical(N.QuestionWay));
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.SolvedWho) && Director.Lantern.Has(LanternFact.SolvedWay));
+            Assert.IsFalse(Director.Lantern.Stamped, "the stamp waits for June");
+            yield return CloseNotebook();
+            yield return Settle();
+
+            // June in the loft: meeting her stamps the case; her reveal plays and is read (or skipped) with the scheme.
+            Game.Pip.Teleport(LanternRoute.Loft + Vector3.up * 0.05f);
+            Director.CutCamera();
+            yield return Wait(0.5f);
+            yield return Use(LanternStage.JuneLookout);
+            Assert.IsTrue(Director.Lantern.Stamped, "the case is stamped by " + scheme);
+            until = Time.time + 6f;
+            bool revealed = false;
+            while (Time.time < until && !revealed)
+            {
+                if (Director.Cutscenes.Playing)
+                {
+                    yield return SkipCutscenes();
+                    revealed = true;
+                }
+                else if (Director.Dialogue.IsOpen)
+                {
+                    yield return ReadAll();
+                    revealed = true;
+                }
+                else
+                {
+                    yield return null;
+                }
+            }
+
+            Assert.IsTrue(revealed, "the reveal follows the stamp");
+            yield return Wait(0.5f);
+            if (Director.Dialogue.IsOpen)
+            {
+                yield return ReadAll();
+            }
+
             yield return SkipCutscenes();
             yield return Frames(3);
-            Assert.IsTrue(Game.Controls.GameplayEnabled, "the player keeps control after the finale");
+            Assert.IsTrue(Game.Controls.GameplayEnabled, "the player keeps control after the reveal");
             if (a11y)
             {
                 Assert.IsTrue(AmbientMotion.ReducedMotion && !GameHaptics.Enabled && Director.Captions.LargeText,
                     "the A11Y-01 settings held for the whole case");
                 Assert.AreEqual(0f, Game.Audio.Preferences.MusicVolume);
             }
+        }
+
+        /// <summary>The child's right set for a question, from the stickers found on the way (the notebook checks it).</summary>
+        private static string[] Canonical(string questionId)
+        {
+            var set = N.CanonicalAnswer(N.Question(questionId), Director.Lantern);
+            Assert.IsNotNull(set, questionId + " can be answered with the stickers found");
+            var ids = new List<string>(set);
+            return ids.ToArray();
         }
 
         /// <summary>Turns to the question's page and places its stickers: tap-tap on touch, the cursor otherwise.</summary>
@@ -766,8 +760,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Tap(_keyboard.enterKey);
             yield return Frames(3);
             Assert.AreEqual(GameState.Playing, Game.Flow.State);
-            Director.Perform(CaseAction.Of(CaseActionKind.HearKnocks));
-            yield return Frames(2);
+            yield return Wait(0.5f); // the lantern intro (no lines) lights the star lantern first
             Director.OpenNotebook();
             yield return Frames(2);
             Assert.IsTrue(Director.Notebook.IsOpen);

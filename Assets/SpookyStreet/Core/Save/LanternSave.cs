@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SpookyStreet.Core.Case;
+using SpookyStreet.Core.Localization;
 
 namespace SpookyStreet.Core.Save
 {
@@ -259,6 +260,19 @@ namespace SpookyStreet.Core.Save
 
         /// <summary>The notice must offer an explicit "Start fresh" (and "Back").</summary>
         public bool OffersFreshStart => Status == SaveLoadStatus.Newer || Status == SaveLoadStatus.Unreadable;
+
+        /// <summary>The notice card's heading for this load (newer or unreadable save), or null.</summary>
+        public string NoticeHeadingKey =>
+            Status == SaveLoadStatus.Newer ? LocalizationKeys.Save.NewerHeading
+            : Status == SaveLoadStatus.Unreadable ? LocalizationKeys.Save.UnreadableHeading
+            : null;
+
+        /// <summary>The notice card's body for this load (newer, unreadable or recovered save), or null for none.</summary>
+        public string NoticeBodyKey =>
+            Status == SaveLoadStatus.Newer ? LocalizationKeys.Save.NewerBody
+            : Status == SaveLoadStatus.Unreadable ? LocalizationKeys.Save.UnreadableBody
+            : Status == SaveLoadStatus.Recovered ? LocalizationKeys.Save.Recovered
+            : null;
     }
 
     /// <summary>The lantern case's save slot: resume with recovery, autosave, explicit fresh start and replay.</summary>

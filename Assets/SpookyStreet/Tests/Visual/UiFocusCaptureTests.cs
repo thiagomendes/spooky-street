@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using N = SpookyStreet.Core.Case.CaseNotebook;
+using N = SpookyStreet.Core.Case.LanternNotebook;
 
 namespace SpookyStreet.Tests.Visual
 {
@@ -74,13 +74,13 @@ namespace SpookyStreet.Tests.Visual
             yield return Wait(1.0f);
             foreach (var action in new[]
                      {
-                         CaseAction.Of(CaseActionKind.HearKnocks), CaseAction.Of(CaseActionKind.ExamineGrille),
-                         CaseAction.Of(CaseActionKind.LinkArm), CaseAction.Of(CaseActionKind.TurnCrank),
+                         LanternAction.Talk(LanternWitness.Vale), LanternAction.Of(LanternActionKind.LookAtGate),
+                         LanternAction.Of(LanternActionKind.LookAtPrints),
                      })
             {
-                Director.Perform(action);
+                Director.Do(action);
                 Director.Dialogue.Skip();
-                Director.Cutaway.Skip();
+                Director.Bench.End();
                 yield return null;
                 yield return null;
             }
@@ -89,7 +89,7 @@ namespace SpookyStreet.Tests.Visual
             Director.OpenNotebook();
             yield return null;
             var notebook = Director.Notebook;
-            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionMoved)));
+            notebook.ShowPage(notebook.PageQuestions.IndexOf(N.Question(N.QuestionWay)));
             yield return Wait(1.0f);
 
             // 80: keyboard: the cursor on the second tray sticker, ringed by the candy-corn stitch.
