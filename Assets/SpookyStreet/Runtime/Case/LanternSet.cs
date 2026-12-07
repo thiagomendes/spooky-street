@@ -70,6 +70,7 @@ namespace SpookyStreet.Case
         private Quaternion _starRest;
         private bool _starArt;
         private Light _starLight;
+        private bool? _starStaged;
         private Transform _hat;
         private Vector3 _hatRestWorld;
         private float _hatDuck;
@@ -95,6 +96,46 @@ namespace SpookyStreet.Case
 
         /// <summary>The star lantern hangs on Pip's hook (the case's question is on her porch).</summary>
         public bool StarLanternShown => _star != null && _star.gameObject.activeSelf;
+
+        /// <summary>The star lantern's own light is on (it goes with the lantern: a dark hook casts no glow).</summary>
+        public bool StarLightOn => _starLight != null && _starLight.enabled;
+
+        /// <summary>
+        /// The opening stages the star lantern (D26 §5): false while it shows Pip's first evening (the hook empty and
+        /// dark), true from the beat where it appears. A staged "shown" holds until the facts hang it there too (the intro
+        /// that follows the opening), so the lantern the child just saw appear never blinks off at the hand-over to play;
+        /// anything else goes back to the facts. Null: the facts alone.
+        /// </summary>
+        public void StageStar(bool? shown, LanternState state = null)
+        {
+            _starStaged = shown;
+            ShowStar(shown ?? LanternProgress.StarLanternOnHook(state ?? LanternState.Empty));
+        }
+
+        /// <summary>
+        /// The cutscene has ended: a staged "shown" holds until the facts hang the lantern (the intro), anything else goes
+        /// back to the facts.
+        /// </summary>
+        public void ReleaseStar(LanternState state)
+        {
+            if (_starStaged != true || LanternProgress.StarLanternOnHook(state ?? LanternState.Empty))
+            {
+                _starStaged = null;
+            }
+        }
+
+        private void ShowStar(bool shown)
+        {
+            if (_star != null)
+            {
+                _star.gameObject.SetActive(shown);
+            }
+
+            if (_starLight != null)
+            {
+                _starLight.enabled = shown;
+            }
+        }
 
         /// <summary>The detective badge shows on Pip's cape.</summary>
         public bool BadgeShown => _badge != null && _badge.gameObject.activeSelf;
@@ -481,7 +522,13 @@ namespace SpookyStreet.Case
         public void Apply(LanternState state, bool streetRemembersCase)
         {
             state = state ?? LanternState.Empty;
-            _star.gameObject.SetActive(LanternProgress.StarLanternOnHook(state));
+            bool onHook = LanternProgress.StarLanternOnHook(state);
+            if (_starStaged == true && onHook)
+            {
+                _starStaged = null; // the facts caught up with the opening
+            }
+
+            ShowStar(_starStaged ?? onHook);
             _bootPrint.SetActive(state.Has(LanternFact.BootCompared));
             _hat?.gameObject.SetActive(!state.Stamped);
             _juneBat?.SetActive(state.Stamped);

@@ -841,10 +841,18 @@ namespace SpookyStreet.Tests.Core
             Assert.AreEqual(C01Cutscenes.PorchSpawn.Z, settle.Point.Z, 1e-4f, "played or skipped, play starts on the porch");
             Assert.IsTrue(CaseStage.OnArrivalPorch(settle.Point.X, settle.Point.Z));
             Assert.AreEqual(0f, settle.Yaw, "facing the owl house");
-            var walk = opening.Beats.SelectMany(b => b.Cast).Single(c => c.Kind == CastCueKind.WalkTo);
-            Assert.IsTrue(CaseStage.OnArrivalPorch(walk.Path[0].X, walk.Path[0].Z), "Pip steps out on the porch");
-            Assert.IsFalse(CaseStage.ShouldHearKnocks(CaseState.Empty, 0f, walk.Path.Last().Z),
-                "the walk stays behind the knock line: the three knocks happen in play");
+            var walks = opening.Beats.SelectMany(b => b.Cast).Where(c => c.Actor == CastActor.Pip && c.Kind == CastCueKind.WalkTo).ToList();
+            Assert.AreEqual(3, walks.Count, "Pip steps out, carries a box in and comes back out");
+            foreach (var walk in walks)
+            {
+                foreach (var point in walk.Path)
+                {
+                    Assert.IsTrue(CaseStage.OnArrivalPorch(point.X, point.Z), "Pip's walks stay on her porch: " + point);
+                }
+
+                Assert.IsFalse(CaseStage.ShouldHearKnocks(CaseState.Empty, 0f, walk.Path.Last().Z),
+                    "the walk stays behind the knock line: the three knocks happen in play");
+            }
             CollectionAssert.DoesNotContain(opening.Beats.SelectMany(b => b.Signals).Select(s => s.Id), CutsceneWorld.MechanismCycle,
                 "no knocks in the opening (spec v1.4 §5)");
         }

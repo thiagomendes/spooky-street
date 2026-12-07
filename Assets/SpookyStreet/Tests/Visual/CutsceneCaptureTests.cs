@@ -170,11 +170,23 @@ namespace SpookyStreet.Tests.Visual
             Assert.IsTrue(Director.Cutscenes.Playing, "the opening plays");
 
             // The opening.
-            yield return At("town", 4.4f, "52_opening_town");
+            // The opening (docs/case01-lantern.md §9): the dark porch, a group walking past it, Pip carrying a box in under the
+            // empty hook, the star lantern lit on the hook when she comes back out, the bell, and the question.
+            yield return At("town", 2.8f, "52_opening_town");
             yield return At("boxes", 1.3f, "53_opening_boxes");
-            yield return At("window", 3.0f, "54_opening_window");
+            yield return At("walk_past", 1.0f, "140_opening_walk_past");
+            yield return At("walk_past", 2.35f, "140b_opening_walk_past_glance");
+            yield return At("walk_past", 4.1f, "140c_opening_walk_past_on");
+            yield return At("window", 2.6f, "54_opening_window");
             yield return At("wave", 1.6f, "r_opening_wave", review: true);
-            yield return At("porch", 3.2f, "r_opening_porch", review: true);
+            yield return At("carry_in", 0.8f, "141_opening_carry_in");
+            yield return At("carry_in", 2.5f, "141b_opening_carry_in_door");
+            yield return At("carry_in", 3.45f, "141c_opening_hook_empty");
+            yield return At("lantern", 0.9f, "142_opening_lantern");
+            yield return At("lantern", 2.5f, "142b_opening_lantern_pip_out");
+            yield return At("bell", 1.3f, "143_opening_bell");
+            yield return At("porch", 1.4f, "144_opening_question");
+            yield return At("porch", 2.8f, "r_opening_porch", review: true);
             while (Player.Active)
             {
                 yield return null;
@@ -239,6 +251,18 @@ namespace SpookyStreet.Tests.Visual
                     // 73: June at her window lifting the bat lantern to the hook; 73b hung, her hands away
                     yield return At("window", (Case01PoseArt.HangShow + Case01PoseArt.HangRelease) * 0.5f * hang, "73_ending_june_hang");
                     yield return At("window", Case01PoseArt.HangRelease * hang + 0.8f, "73b_ending_june_hung");
+                }
+                else if (beat.Id == "thanks")
+                {
+                    // 145: June at her window with the bat lantern hung: "For me? A bat! I love it."
+                    yield return At("thanks", 1.4f, "145_ending_june_thanks");
+                }
+                else if (beat.Id == "june_drawing")
+                {
+                    // 146: June on her stool in the loft, her old drawing lifted to show it; 146b she looks up as she asks
+                    float lifted = (Case01PoseArt.StarPaperLiftFrom + Case01PoseArt.StarPaperLiftTo) * 0.5f * Case01PoseArt.StarPaper.Seconds;
+                    yield return At("june_drawing", lifted + 0.4f, "146_ending_june_drawing");
+                    yield return At("june_drawing", LanternCutscenes.DrawingLookUpAt + 1.2f, "146b_ending_june_asks");
                 }
                 else if (beat.Id == "badge_show")
                 {

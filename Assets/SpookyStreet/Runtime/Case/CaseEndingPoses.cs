@@ -4,6 +4,7 @@ using SpookyStreet.Characters;
 using SpookyStreet.Core.Animation;
 using SpookyStreet.Core.Audio;
 using SpookyStreet.Core.Case;
+using SpookyStreet.Core.Cutscenes;
 using SpookyStreet.Core.LivingStreet;
 using SpookyStreet.Core.World;
 using SpookyStreet.LivingStreet;
@@ -36,6 +37,9 @@ namespace SpookyStreet.Case
         private bool _pinStarted;
         private readonly List<PorchChild> _porch = new List<PorchChild>();
         private float _bellIn = -1f;
+        private readonly List<PorchChild> _walking = new List<PorchChild>();
+        private float _walkingTime = -1f;
+        private float _walkingSeconds;
 
         /// <summary>The bat lantern Pip folds (null outside the fold beat or without the lantern art).</summary>
         public Transform FoldedBat { get; private set; }
@@ -57,6 +61,15 @@ namespace SpookyStreet.Case
 
         /// <summary>The paper lantern Bea holds up in "the street remembers".</summary>
         public Transform BeaLantern { get; private set; }
+
+        /// <summary>The children walking past Pip's dark porch in the opening (empty outside that beat).</summary>
+        public int WalkingChildren => _walking.Count;
+
+        /// <summary>The moving box Pip carries indoors in the opening (null outside that beat).</summary>
+        public Transform CarriedBox { get; private set; }
+
+        /// <summary>June's old drawing in the ending's loft beat (null outside it).</summary>
+        public Transform OldDrawing { get; private set; }
 
         /// <summary>The poses started since the last <see cref="Clear"/>, by clip name (tests).</summary>
         public List<string> Played { get; } = new List<string>();
@@ -175,7 +188,15 @@ namespace SpookyStreet.Case
         /// looks up from it (StarPaperLookUp at <paramref name="lookUpAt"/> seconds). The paper rides her left hand with
         /// the placement the contract gives at StarPaper frame 0 (Case01PoseArt.StarPaper*). It exists only in this beat.
         /// </summary>
-        public void JuneStarPaper(float lookUpAt, float seconds)
+        public void JuneStarPaper(float lookUpAt, float seconds) => JuneSeated(lookUpAt, seconds, Case01Art.JuneStarPaper);
+
+        /// <summary>
+        /// The ending's seed: June on her stool in the loft unfolds her old drawing with the owl crest, the same seated pose
+        /// and hold as the star paper (the two sheets share their art's orientation), and looks up as she asks.
+        /// </summary>
+        public void JuneDrawing(float lookUpAt, float seconds) => JuneSeated(lookUpAt, seconds, Case01Art.JuneOldDrawing);
+
+        private void JuneSeated(float lookUpAt, float seconds, string sheet)
         {
             var june = _director.Cast != null ? _director.Cast.June : null;
             if (june == null)
@@ -219,7 +240,7 @@ namespace SpookyStreet.Case
                 Played.Add(CharacterClips.StarPaper);
             }
 
-            var paper = _director.Props != null ? _director.Props.SpawnProp(Case01Art.JuneStarPaper) : null;
+            var paper = _director.Props != null ? _director.Props.SpawnProp(sheet) : null;
             var hand = avatar.Find("Hand_L");
             if (paper == null || hand == null || !Sample(avatar, Case01PoseArt.JuneModel, CharacterClips.StarPaper, 0f))
             {
@@ -240,7 +261,15 @@ namespace SpookyStreet.Case
                 Quaternion.LookRotation(-normal, Vector3.Cross(-normal, across)));
             paper.transform.SetParent(hand, true);
             _spawned.Add(paper);
-            StarPaper = paper.transform;
+            if (sheet == Case01Art.JuneOldDrawing)
+            {
+                OldDrawing = paper.transform;
+            }
+            else
+            {
+                StarPaper = paper.transform;
+            }
+
             bool lookedUp = false;
             _riders.Add(new Rider(paper.transform, u =>
             {
@@ -295,6 +324,162 @@ namespace SpookyStreet.Case
             }
 
             _bellIn = 0.5f;
+        }
+
+        /// <summary>
+        /// The opening: a trick-or-treat group (two children and a grown-up) walks east along the lane's south sidewalk,
+        /// stops and turns to look at Pip's dark porch, and walks on past it (<see cref="C01Cutscenes.WalkPastFrom"/>). They
+        /// are gone after <paramref name="seconds"/>, so no later shot of the lane finds them.
+        /// </summary>
+        public void WalkingGroup(float seconds)
+        {
+            ClearWalking();
+            var materials = _game.Materials;
+            if (materials == null)
+            {
+                return;
+            }
+
+            var factory = new CrowdKitBodyFactory();
+            string[] looks = { "RobotKid", "QueenKid", "SkeletonGrownUp" };
+            for (int i = 0; i < looks.Length; i++)
+            {
+                var body = factory.Create(new WalkerLook(looks[i]), null, materials);
+                if (body == null)
+                {
+                    continue;
+                }
+
+                _spawned.Add(body.Root.gameObject);
+                _walking.Add(new PorchChild { Body = body, Delay = i });
+            }
+
+            _walkingTime = 0f;
+            _walkingSeconds = seconds;
+            TickWalking(0f);
+        }
+
+        /// <summary>Walking speed of the walk-past group, and how long it stands looking at the dark porch.</summary>
+        public const float WalkPastSpeed = 1.3f;
+
+        public const float WalkPastLook = 0.8f;
+
+        private static readonly float[] WalkPastBehind = { 0f, 0.8f, 1.75f };
+        private static readonly float[] WalkPastAcross = { 0f, 0.4f, -0.15f };
+
+        private void TickWalking(float dt)
+        {
+            if (_walkingTime < 0f)
+            {
+                return;
+            }
+
+            _walkingTime += dt;
+            if (_walkingTime > _walkingSeconds)
+            {
+                ClearWalking();
+                return;
+            }
+
+            var from = C01Cutscenes.WalkPastFrom;
+            var glance = C01Cutscenes.WalkPastGlance;
+            var to = C01Cutscenes.WalkPastTo;
+            float lookAt = (glance.X - from.X) / WalkPastSpeed;
+            float t = _walkingTime;
+            bool looking = t >= lookAt && t < lookAt + WalkPastLook;
+            float walked = WalkPastSpeed * (t < lookAt ? t : looking ? lookAt : t - WalkPastLook);
+            float lead = Mathf.Min(from.X + walked, to.X);
+            foreach (var child in _walking)
+            {
+                if (child.Body == null || child.Body.Root == null)
+                {
+                    continue;
+                }
+
+                int i = Mathf.Clamp((int)child.Delay, 0, WalkPastBehind.Length - 1);
+                float yaw = looking ? 180f : 90f; // the porch is to the south; the lane runs east
+                var root = child.Body.Root;
+                float turned = Mathf.MoveTowardsAngle(root.eulerAngles.y, yaw, dt > 0f ? 420f * dt : 360f);
+                root.SetPositionAndRotation(new Vector3(lead - WalkPastBehind[i], 0f, from.Z + WalkPastAcross[i]),
+                    Quaternion.Euler(0f, turned, 0f));
+                child.Time += dt;
+                var pose = new WalkerPose
+                {
+                    X = root.position.x, Z = root.position.z, Yaw = turned, Clip = WalkerClip.Locomotion,
+                    Speed = looking || lead >= to.X ? 0f : WalkPastSpeed, ClipTime = child.Time,
+                };
+                child.Body.Animate(child.Time, pose, dt);
+            }
+        }
+
+        /// <summary>The walk-past group's beat has ended: the group is gone from the lane.</summary>
+        public void EndWalking() => ClearWalking();
+
+        private void ClearWalking()
+        {
+            foreach (var child in _walking)
+            {
+                if (child.Body != null && child.Body.Root != null)
+                {
+                    _spawned.Remove(child.Body.Root.gameObject);
+                    Object.Destroy(child.Body.Root.gameObject);
+                }
+            }
+
+            _walking.Clear();
+            _walkingTime = -1f;
+        }
+
+        /// <summary>
+        /// The opening: Pip carries a moving box in both arms, held against her chest, until she has gone indoors
+        /// (<paramref name="seconds"/>).
+        /// </summary>
+        public void PipBox(float seconds)
+        {
+            var pip = _game.Pip;
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = "PipMovingBox";
+            Object.Destroy(box.GetComponent<Collider>());
+            box.transform.localScale = new Vector3(0.36f, 0.27f, 0.3f);
+            var tape = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tape.name = "PipMovingBoxTape";
+            Object.Destroy(tape.GetComponent<Collider>());
+            tape.transform.SetParent(box.transform, false);
+            tape.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+            tape.transform.localScale = new Vector3(0.22f, 0.03f, 1.02f);
+            if (_game.Materials != null)
+            {
+                box.GetComponent<Renderer>().sharedMaterial = _game.Materials.Get(new Color(0.66f, 0.47f, 0.29f));
+                tape.GetComponent<Renderer>().sharedMaterial = _game.Materials.Get(new Color(0.85f, 0.74f, 0.52f));
+            }
+
+            foreach (var r in box.GetComponentsInChildren<Renderer>())
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            _spawned.Add(box);
+            CarriedBox = box.transform;
+
+            // Chest height from her figure as it stands now (the cape and hood included).
+            float height = 1f;
+            var bounds = ModelKit.RendererBounds(pip.gameObject);
+            if (bounds.size.y > 0.3f)
+            {
+                height = bounds.max.y - pip.transform.position.y;
+            }
+
+            _riders.Add(new Rider(box.transform, u =>
+            {
+                if (u >= 1f)
+                {
+                    return false;
+                }
+
+                var t = pip.transform;
+                box.transform.SetPositionAndRotation(t.position + Vector3.up * (height * 0.52f) + t.forward * 0.24f, t.rotation);
+                return true;
+            }, seconds));
         }
 
         /// <summary>"The street remembers": Bea holds up her new paper lantern (a plum cat) in her left hand as she waves.</summary>
@@ -488,6 +673,7 @@ namespace SpookyStreet.Case
             }
 
             TickPorch(dt);
+            TickWalking(dt);
         }
 
         /// <summary>
@@ -498,6 +684,7 @@ namespace SpookyStreet.Case
         {
             _riders.Clear();
             ClearPorch();
+            ClearWalking();
             foreach (var go in _spawned)
             {
                 if (go != null)
@@ -513,6 +700,8 @@ namespace SpookyStreet.Case
             StarPaper = null;
             Stool = null;
             BeaLantern = null;
+            CarriedBox = null;
+            OldDrawing = null;
             Played.Clear();
             if (_pinStarted)
             {
