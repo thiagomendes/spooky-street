@@ -93,9 +93,12 @@ namespace SpookyStreet.Core.Cutscenes
             var known = new List<string>(seen.Count);
             foreach (string id in seen)
             {
-                if (C01Cutscenes.IsKnown(id))
+                // The lantern case's ending first shipped in the seed's slot: in a lantern save (no knocks facts in its
+                // basis) the seed it recorded is the ending, so the ending is not offered as unseen and plays only once.
+                string mapped = id == C01Cutscenes.SeedId && basis.Count == 0 ? C01Cutscenes.EndingId : id;
+                if (C01Cutscenes.IsKnown(mapped) && !known.Contains(mapped))
                 {
-                    known.Add(id);
+                    known.Add(mapped);
                 }
             }
 

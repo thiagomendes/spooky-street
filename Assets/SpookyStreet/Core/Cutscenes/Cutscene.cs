@@ -500,18 +500,21 @@ namespace SpookyStreet.Core.Cutscenes
             }
         }
 
-        /// <summary>Every caption key, in beat order.</summary>
+        /// <summary>Every caption key, in beat order; a caption held over a cut (the same key on the next beat) is one caption.</summary>
         public IReadOnlyList<string> CaptionKeys
         {
             get
             {
                 var list = new List<string>();
+                string previous = null;
                 foreach (var beat in Beats)
                 {
-                    if (beat.CaptionKey != null)
+                    if (beat.CaptionKey != null && beat.CaptionKey != previous)
                     {
                         list.Add(beat.CaptionKey);
                     }
+
+                    previous = beat.CaptionKey;
                 }
 
                 return list;

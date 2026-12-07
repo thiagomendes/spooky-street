@@ -61,6 +61,37 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void ThePrintsWalkTowardTheSideGate()
+        {
+            // June came up from the back yards and out through the side gate: the toes point at it.
+            var prints = LanternStage.SmallPrintsSpot;
+            var heading = LanternPoseStaging.Offset(prints, Case01Art.PrintsYaw, 1f, 0f, 0f);
+            float hx = heading.X - prints.X, hz = heading.Z - prints.Z;
+            float gx = Case01Art.GateX - prints.X, gz = Case01Art.GateZ - prints.Z;
+            float cos = (hx * gx + hz * gz) / (float)Math.Sqrt(gx * gx + gz * gz);
+            Assert.Greater(cos, (float)Math.Cos(20.0 * Math.PI / 180.0), "within 20 degrees of the gate");
+        }
+
+        [Test]
+        public void PipMeasuresClearOfThePumpkinsAndTheWall()
+        {
+            var prints = LanternStage.SmallPrintsSpot;
+            var pip = LanternPoseStaging.MeasureStand(prints, Case01Art.PrintsYaw);
+            // the pumpkins grow in the bed's east half (the model's +Z, yaw 90 turns it east); Pip and her pail stay west of it
+            float pail = 0.22f; // her right hand, with the pail, beside her hip
+            var right = LanternPoseStaging.Offset(pip.Position, pip.FacingYaw, 0f, -pail, 0f);
+            var left = LanternPoseStaging.Offset(pip.Position, pip.FacingYaw, 0f, pail, 0f);
+            foreach (var hand in new[] { right, left, pip.Position })
+            {
+                Assert.Less(hand.X, Case01Art.BedX - 0.02f, "west of the pumpkins");
+                Assert.Greater(hand.X, PipHouseArt.X + PipHouseArt.HalfWidth + 0.08f, "off the house wall");
+            }
+
+            // she stands at the bed's north edge, the planted boot in the soil
+            Assert.That(pip.Position.Z, Is.InRange(Case01Art.BedZ + Case01Art.BedWidth / 2f - 0.12f, Case01Art.BedZ + Case01Art.BedWidth / 2f + 0.2f));
+        }
+
+        [Test]
         public void ThePrintsLieInTheBedsSoil()
         {
             var prints = LanternStage.SmallPrintsSpot;
@@ -114,14 +145,19 @@ namespace SpookyStreet.Tests.Core
             var ending = LanternCutscenes.Ending;
             var fold = ending.Beats.Single(b => b.Id == "fold");
             var window = ending.Beats.Single(b => b.Id == "window");
+            var show = ending.Beats.Single(b => b.Id == "badge_show");
             var badge = ending.Beats.Single(b => b.Id == "badge");
             Assert.GreaterOrEqual(fold.Duration, Case01PoseArt.FoldLantern.Seconds, "the fold plays to its end");
             Assert.GreaterOrEqual(window.Duration, Case01PoseArt.HangRelease * Case01PoseArt.HangLantern.Seconds + 1f, "the lantern is hung on screen");
-            Assert.GreaterOrEqual(badge.Duration, Case01PoseArt.PinBadge.Seconds, "the pinning plays to its end");
+            Assert.GreaterOrEqual(show.Duration + badge.Duration, Case01PoseArt.PinBadge.Seconds, "the pinning plays to its end over its two shots");
+            Assert.AreEqual(ending.Beats.ToList().IndexOf(show) + 1, ending.Beats.ToList().IndexOf(badge), "the hand, then the cape");
+            Assert.Less(show.Duration, Case01PoseArt.PinAt * Case01PoseArt.PinBadge.Seconds, "the cut to the cape comes before the press");
+            Assert.Greater(show.Duration, Case01PoseArt.PinShow * Case01PoseArt.PinBadge.Seconds + 0.5f, "after the badge is shown in her hand");
+            Assert.AreEqual(show.CaptionKey, badge.CaptionKey, "one caption over both shots");
             Assert.IsTrue(fold.Signals.Any(s => s.Channel == CueChannel.World && s.Id == CutsceneWorld.FoldBatLantern));
             Assert.IsTrue(window.Signals.Any(s => s.Channel == CueChannel.World && s.Id == CutsceneWorld.HangBatLantern));
-            var pin = badge.Signals.Single(s => s.Channel == CueChannel.World && s.Id == CutsceneWorld.PinBadge);
-            var place = badge.Cast.Single(c => c.Actor == CastActor.Pip && c.Kind == CastCueKind.Place);
+            var pin = show.Signals.Single(s => s.Channel == CueChannel.World && s.Id == CutsceneWorld.PinBadge);
+            var place = show.Cast.Single(c => c.Actor == CastActor.Pip && c.Kind == CastCueKind.Place);
             Assert.Greater(pin.At, place.At, "Kit kneels behind Pip once Pip stands on her porch");
             Assert.IsTrue(CaseRouteLayout.Inside(window.Shot.Start.Eye.X, window.Shot.Start.Eye.Z), "the window beat is shot in the loft");
             Assert.IsTrue(CaseRouteLayout.Inside(window.Shot.End.Eye.X, window.Shot.End.Eye.Z));
