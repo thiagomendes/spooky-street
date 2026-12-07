@@ -48,6 +48,21 @@ namespace SpookyStreet.LivingStreet
 
             public Mesh SilhouetteMesh;
             public Vector3[] SilhouetteVerts;
+
+            /// <summary>
+            /// True when the shadow is the neighbours' own soft walk-cycle silhouettes from the atlas
+            /// (<see cref="DoorShadows"/>, one quad per neighbour); false: the banded fallback.
+            /// </summary>
+            public bool ShadowArt;
+
+            public Vector2[] SilhouetteUvs;
+
+            /// <summary>The warm frosted pane over the lit window (in front of the room card, behind the shadow), or null.</summary>
+            public Renderer Frost;
+
+            public Mesh FrostMesh;
+            public Color[] FrostColours;
+            public float FrostShown = -1f;
         }
 
         /// <summary>The hall light's level once on, its reach and where it hangs (in front of the door, under the hood).</summary>
@@ -61,8 +76,28 @@ namespace SpookyStreet.LivingStreet
         /// </summary>
         public const float WindowCoverDepth = -0.019f;
 
-        /// <summary>The shadow's ink: darker and bluer than the room card's plum curtains, so it reads as someone there.</summary>
+        /// <summary>The fallback bands' ink: darker and bluer than the room card's plum curtains, so it reads as someone there.</summary>
         public static readonly Color ShadowInk = Palette.Hex(0x221A2E);
+
+        /// <summary>
+        /// The soft shadow's tint on the frosted glass: a warm night violet, never black (art bible §3: shadows are
+        /// indigo), nearly opaque at the body's core and fading with the atlas's soft edge.
+        /// </summary>
+        public static readonly Color ShadowTint = new Color(0x3A / 255f, 0x28 / 255f, 0x50 / 255f, 0.95f);
+
+        /// <summary>The frosted pane: warm paper cream, under the bloom threshold, opacity <see cref="DoorShadows.FrostOpacity"/> with the hall light.</summary>
+        public static readonly Color FrostTint = Palette.Hex(0xF4DDB0);
+
+        /// <summary>Render queues of the two blended layers: the frost first, then the shadow on it (never left to distance sorting).</summary>
+        public const int FrostQueue = 3010;
+        public const int ShadowQueue = 3011;
+
+        /// <summary>The Low tier shows only the first neighbour's shadow at a two-neighbour door.</summary>
+        public bool OneShadowFigure { get; set; }
+
+        private Material _shadowMaterial;
+        private Material _frostMaterial;
+        private bool _shadowArtTried;
 
         private readonly List<DoorRig> _doors = new List<DoorRig>();
         private readonly List<Renderer> _static = new List<Renderer>();
@@ -691,8 +726,8 @@ namespace SpookyStreet.LivingStreet
         /// <summary>
         /// The signs between rings (owner, 2026-11-28: a six-year-old must know to ring again): a warm hall light in front of
         /// the door that comes on at the first ring, the lit window beside the door dark until then (the light switching
-        /// on in there), and the neighbour's shadow crossing that window after the second ring. The shadow is a few flat
-        /// bands clipped to the window (<see cref="DoorStoops.SilhouetteBand"/>), rebuilt only while it crosses.
+        /// on in there, behind warm frosted glass), and the neighbour's own soft shadow walking across that window after the
+        /// second ring (<see cref="BuildShadowArt"/>; the banded <see cref="BuildShadowBands"/> when the art is missing).
         /// </summary>
         private void BuildHallSigns(DoorRig rig, Transform frame)
         {
@@ -702,6 +737,160 @@ namespace SpookyStreet.LivingStreet
                 new Vector3(width, top - bottom, 1f), Palette.Hex(0x1E1A30), null);
             rig.WindowCover = cover;
 
+            if (ShadowArtMaterials())
+            {
+                BuildShadowArt(rig, frame);
+            }
+            else
+            {
+                BuildShadowBands(rig, frame);
+            }
+
+            var light = new GameObject("HallLight").AddComponent<Light>();
+            light.transform.SetParent(frame, false);
+            light.transform.localPosition = new Vector3((door.DoorLocalX + centre) * 0.5f, DoorStoops.Sill + 1.9f, door.WallLocalZ - 0.7f);
+            light.type = LightType.Point;
+            light.color = Palette.CandyCornYellow;
+            light.intensity = 0f;
+            light.range = HallLightRange;
+            light.shadows = LightShadows.None;
+            light.enabled = false;
+            rig.HallLight = light;
+        }
+
+        /// <summary>
+        /// The two blended paper materials of the shadow art, on the committed SkyPaper material (its shader ships with
+        /// the sky; no keyword variant to strip): the frost and the shadow tint, alpha blended, no depth write, in that
+        /// order (<see cref="FrostQueue"/>, <see cref="ShadowQueue"/>). False when the atlas or the shader is missing.
+        /// </summary>
+        private bool ShadowArtMaterials()
+        {
+            if (_shadowArtTried)
+            {
+                return _shadowMaterial != null;
+            }
+
+            _shadowArtTried = true;
+            var atlas = Resources.Load<Texture2D>(DoorShadows.ResourcePath);
+            var template = Resources.Load<Material>(MagicSky.PaperMaterialPath);
+            if (atlas == null || template == null || template.shader == null || !template.shader.isSupported ||
+                template.shader.name != MagicSky.PaperShaderName)
+            {
+                Debug.LogWarning("[LivingStreetSet] Door shadow atlas or paper shader missing; the shadow falls back to bands.");
+                return false;
+            }
+
+            _frostMaterial = BlendedPaper(template, "DoorFrost", Texture2D.whiteTexture, FrostTint, FrostQueue);
+            _shadowMaterial = BlendedPaper(template, "DoorShadow", atlas, ShadowTint, ShadowQueue);
+            return true;
+        }
+
+        private static Material BlendedPaper(Material template, string name, Texture texture, Color tint, int queue)
+        {
+            var material = new Material(template) { name = name };
+            material.SetTexture("_BaseMap", texture);
+            material.SetColor("_BaseColor", tint);
+            material.SetColor("_RimColor", new Color(0f, 0f, 0f, 0f));
+            material.SetFloat("_MaxValue", 0.95f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", (float)CullMode.Off);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = queue;
+            return material;
+        }
+
+        /// <summary>
+        /// The shadow art: one quad per neighbour of the door (<see cref="DoorShadows.Figure"/>, rebuilt only while they
+        /// cross) at <see cref="DoorStoops.SilhouetteDepth"/>, and the frosted pane over the whole window at
+        /// <see cref="DoorShadows.FrostDepth"/>, its opacity in the vertex colours (it comes and goes with the hall light).
+        /// </summary>
+        private void BuildShadowArt(DoorRig rig, Transform frame)
+        {
+            var door = rig.Door;
+            DoorStoops.HallWindow(door, out float centre, out float bottom, out float top, out float width, out float wall, out _);
+            int figures = Mathf.Max(1, LivingStreetLayout.NeighboursAt(door).Count);
+            rig.ShadowArt = true;
+            rig.SilhouetteVerts = new Vector3[figures * 4];
+            rig.SilhouetteUvs = new Vector2[figures * 4];
+            var colours = new Color[figures * 4];
+            var normals = new Vector3[figures * 4];
+            for (int i = 0; i < colours.Length; i++)
+            {
+                colours[i] = Color.white;
+                normals[i] = Vector3.back;
+                rig.SilhouetteVerts[i] = new Vector3(centre, bottom, wall + DoorStoops.SilhouetteDepth);
+            }
+
+            var bounds = new Bounds(new Vector3(centre, (bottom + top) * 0.5f, wall), new Vector3(width + 0.2f, top - bottom + 0.2f, 0.2f));
+            var mesh = new Mesh { name = "HallShadow_" + door.Id };
+            mesh.MarkDynamic();
+            mesh.vertices = rig.SilhouetteVerts;
+            mesh.normals = normals;
+            mesh.uv = rig.SilhouetteUvs;
+            mesh.colors = colours;
+            mesh.triangles = QuadTriangles(figures);
+            mesh.bounds = bounds;
+            rig.Silhouette = BlendedRenderer(frame, "HallShadow", mesh, _shadowMaterial);
+            rig.SilhouetteMesh = mesh;
+
+            float z = wall + DoorShadows.FrostDepth;
+            rig.FrostColours = new[] { Color.clear, Color.clear, Color.clear, Color.clear };
+            var frost = new Mesh { name = "HallFrost_" + door.Id };
+            frost.MarkDynamic();
+            frost.vertices = new[]
+            {
+                new Vector3(centre - width * 0.5f, bottom, z), new Vector3(centre + width * 0.5f, bottom, z),
+                new Vector3(centre + width * 0.5f, top, z), new Vector3(centre - width * 0.5f, top, z),
+            };
+            frost.normals = new[] { Vector3.back, Vector3.back, Vector3.back, Vector3.back };
+            frost.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) };
+            frost.colors = rig.FrostColours;
+            frost.triangles = QuadTriangles(1);
+            frost.bounds = bounds;
+            rig.Frost = BlendedRenderer(frame, "HallFrost", frost, _frostMaterial);
+            rig.FrostMesh = frost;
+        }
+
+        /// <summary>Two triangles per quad (bottom-left, bottom-right, top-right, top-left), clockwise seen from the street.</summary>
+        private static int[] QuadTriangles(int quads)
+        {
+            var tris = new int[quads * 6];
+            for (int q = 0; q < quads; q++)
+            {
+                int v = q * 4;
+                tris[q * 6] = v;
+                tris[q * 6 + 1] = v + 3;
+                tris[q * 6 + 2] = v + 2;
+                tris[q * 6 + 3] = v;
+                tris[q * 6 + 4] = v + 2;
+                tris[q * 6 + 5] = v + 1;
+            }
+
+            return tris;
+        }
+
+        private static Renderer BlendedRenderer(Transform frame, string name, Mesh mesh, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(frame, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.lightProbeUsage = LightProbeUsage.Off;
+            renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            renderer.enabled = false;
+            return renderer;
+        }
+
+        /// <summary>The fallback shadow (no atlas or paper shader): a few flat ink bands clipped to the window (<see cref="DoorStoops.SilhouetteBand"/>).</summary>
+        private void BuildShadowBands(DoorRig rig, Transform frame)
+        {
+            var door = rig.Door;
+            DoorStoops.HallWindow(door, out float centre, out float bottom, out float top, out float width, out float wall, out _);
             var go = new GameObject("HallShadow");
             go.transform.SetParent(frame, false);
             var mesh = new Mesh { name = "HallShadow_" + door.Id };
@@ -742,17 +931,6 @@ namespace SpookyStreet.LivingStreet
             renderer.enabled = false;
             rig.Silhouette = renderer;
             rig.SilhouetteMesh = mesh;
-
-            var light = new GameObject("HallLight").AddComponent<Light>();
-            light.transform.SetParent(frame, false);
-            light.transform.localPosition = new Vector3((door.DoorLocalX + centre) * 0.5f, DoorStoops.Sill + 1.9f, door.WallLocalZ - 0.7f);
-            light.type = LightType.Point;
-            light.color = Palette.CandyCornYellow;
-            light.intensity = 0f;
-            light.range = HallLightRange;
-            light.shadows = LightShadows.None;
-            light.enabled = false;
-            rig.HallLight = light;
         }
 
         /// <summary>
@@ -828,8 +1006,83 @@ namespace SpookyStreet.LivingStreet
                     rig.WindowCover.enabled = hall < 0.02f;
                 }
 
-                ApplySilhouette(rig, doors.Silhouette(id));
+                ApplyFrost(rig, hall);
+                if (rig.ShadowArt)
+                {
+                    ApplyShadowArt(rig, doors.Silhouette(id), OneShadowFigure, AmbientMotion.ReducedMotion);
+                }
+                else
+                {
+                    ApplySilhouette(rig, doors.Silhouette(id));
+                }
             }
+        }
+
+        /// <summary>The frosted pane follows the hall light (<see cref="DoorShadows.Frost"/>); its colours are rewritten only when that changes.</summary>
+        private static void ApplyFrost(DoorRig rig, float hall)
+        {
+            if (rig.Frost == null)
+            {
+                return;
+            }
+
+            float alpha = DoorShadows.Frost(hall);
+            rig.Frost.enabled = alpha > 0.001f;
+            if (Mathf.Abs(alpha - rig.FrostShown) < 0.002f)
+            {
+                return;
+            }
+
+            rig.FrostShown = alpha;
+            var c = new Color(1f, 1f, 1f, alpha);
+            for (int i = 0; i < rig.FrostColours.Length; i++)
+            {
+                rig.FrostColours[i] = c;
+            }
+
+            rig.FrostMesh.colors = rig.FrostColours;
+        }
+
+        /// <summary>
+        /// The neighbours' shadows at the crossing's <paramref name="progress"/>: each figure's quad, clipped to the window
+        /// and mapped to its walk frame (<see cref="DoorShadows.Figure"/>); a figure out of the window folds to a point.
+        /// </summary>
+        private static void ApplyShadowArt(DoorRig rig, float progress, bool oneFigure, bool reducedMotion)
+        {
+            var v = rig.SilhouetteVerts;
+            var uv = rig.SilhouetteUvs;
+            int count = DoorShadows.FigureCount(rig.Door, oneFigure);
+            DoorStoops.HallWindow(rig.Door, out float centre, out float bottom, out _, out _, out float wall, out _);
+            float z = wall + DoorStoops.SilhouetteDepth;
+            bool any = false;
+            for (int i = 0; i < v.Length / 4; i++)
+            {
+                int k = i * 4;
+                if (progress >= 0f && DoorShadows.Figure(rig.Door, progress, i, count, reducedMotion, out var q))
+                {
+                    v[k] = new Vector3(q.Left, q.Bottom, z);
+                    v[k + 1] = new Vector3(q.Right, q.Bottom, z);
+                    v[k + 2] = new Vector3(q.Right, q.Top, z);
+                    v[k + 3] = new Vector3(q.Left, q.Top, z);
+                    uv[k] = new Vector2(q.ULeft, q.VBottom);
+                    uv[k + 1] = new Vector2(q.URight, q.VBottom);
+                    uv[k + 2] = new Vector2(q.URight, q.VTop);
+                    uv[k + 3] = new Vector2(q.ULeft, q.VTop);
+                    any = true;
+                }
+                else
+                {
+                    v[k] = v[k + 1] = v[k + 2] = v[k + 3] = new Vector3(centre, bottom, z);
+                }
+            }
+
+            if (any || rig.Silhouette.enabled)
+            {
+                rig.SilhouetteMesh.vertices = v;
+                rig.SilhouetteMesh.uv = uv;
+            }
+
+            rig.Silhouette.enabled = any;
         }
 
         private static void ApplySilhouette(DoorRig rig, float progress)
