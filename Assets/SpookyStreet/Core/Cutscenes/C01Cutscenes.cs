@@ -3,6 +3,7 @@ using SpookyStreet.Core.Animation;
 using SpookyStreet.Core.Case;
 using SpookyStreet.Core.World;
 using Keys = SpookyStreet.Core.Localization.LocalizationKeys.Cutscenes;
+using LKeys = SpookyStreet.Core.Localization.LocalizationKeys.Lantern;
 using Lines = SpookyStreet.Core.Localization.LocalizationKeys.CaseLines;
 using N = SpookyStreet.Core.Case.CaseNotebook;
 
@@ -59,6 +60,29 @@ namespace SpookyStreet.Core.Cutscenes
 
         /// <summary>Case 01's "street remembers": Bea holds up a new paper lantern while she waves.</summary>
         public const string BeaLantern = "world.c01_bea_lantern";
+
+        /// <summary>Case 01's opening: Pip's porch as on her first evening, the hook empty and dark (a rewatch puts the star
+        /// lantern and everything the case lit since away until the cutscene ends).</summary>
+        public const string OpeningPorch = "world.c01_opening_porch";
+
+        /// <summary>Case 01's opening: the star lantern hangs lit on Pip's hook (someone hung it while she was inside).</summary>
+        public const string StarAppears = "world.c01_star_appears";
+
+        /// <summary>Case 01's opening: a trick-or-treat group walks along the lane, glances at Pip's dark porch and walks on
+        /// (<see cref="C01Cutscenes.WalkPastFrom"/>).</summary>
+        public const string WalkingGroup = "world.c01_walking_group";
+
+        /// <summary>Case 01's opening: Pip carries a moving box in both arms until she goes indoors
+        /// (<see cref="C01Cutscenes.CarryInHideAt"/>).</summary>
+        public const string PipBox = "world.c01_pip_box";
+
+        /// <summary>Case 01's ending: June turns from her window, the bat lantern hung behind her, and says her thanks
+        /// (ShyHello, facing into the loft).</summary>
+        public const string JuneThanks = "world.c01_june_thanks";
+
+        /// <summary>Case 01's ending: June on her stool in the loft unfolds her old drawing with the owl crest (the StarPaper
+        /// pose with <c>Case01Art.JuneOldDrawing</c>), then looks up.</summary>
+        public const string JuneDrawing = "world.c01_june_drawing";
 
         private const string GlintPrefix = "world.glint.";
 
@@ -152,47 +176,115 @@ namespace SpookyStreet.Core.Cutscenes
 
         // ------------------------------------------------------------------------------------------- opening
 
+        /// <summary>The walk-past group's lane walk (opening beat 3): from here east along the south sidewalk...</summary>
+        public static readonly StagePoint WalkPastFrom = new StagePoint(-2.2f, 0f, -2.3f);
+
+        /// <summary>...a pause here, turned to Pip's dark porch...</summary>
+        public static readonly StagePoint WalkPastGlance = new StagePoint(0.3f, 0f, -2.3f);
+
+        /// <summary>...and on up the lane, past it.</summary>
+        public static readonly StagePoint WalkPastTo = new StagePoint(7.5f, 0f, -2.3f);
+
+        /// <summary>The walk-past beat's length: the group is gone when it ends.</summary>
+        public const float WalkPastSeconds = 4.5f;
+
+        /// <summary>Where Pip picks up her box (beside the moving boxes) and the door she carries it through.</summary>
+        public static readonly StagePoint CarryFrom = new StagePoint(-0.2f, 0.62f, -14.0f);
+
+        public static readonly StagePoint FrontDoor = new StagePoint(0.1f, 0.62f, -17.75f);
+
+        /// <summary>When Pip has gone indoors with her box in the carry-in beat.</summary>
+        public const float CarryInHideAt = 3.2f;
+
+        /// <summary>
+        /// The carry-in and lantern shots share one frame from the lawn (the empty hook on the left, the door in the middle),
+        /// so the child sees the star lantern appear on the hook that was empty a moment before.
+        /// </summary>
+        public static readonly CamPose HookAndDoor = new CamPose(new StagePoint(1.4f, 1.7f, -8.6f), new StagePoint(-0.75f, 1.6f, -15.2f), 46f);
+
+        // (after the points it is built from: static fields initialise in order)
         public static readonly Cutscene Opening = BuildOpening();
 
         private static Cutscene BuildOpening()
         {
+            var hookShot = HookAndDoor;
             var beats = new List<CutsceneBeat>
             {
-                // 1. Dusk over Lantern Lane: the street, its pumpkins and lamps, the owl house at the end.
-                new CutsceneBeat("town", 5.5f,
+                // 1. Dusk over Lantern Lane: the street, its pumpkins and lamps, the owl house at the end. Pip's porch is as on
+                //    her first evening: the hook empty and dark.
+                new CutsceneBeat("town", 3.5f,
                         new CameraShot(P(1.2f, 7.4f, -21.5f), P(0f, 3.6f, 6f), 42f)
                             .DriftTo(P(0.6f, 5.6f, -18.8f), P(0f, 3.8f, 8f), 40f))
                     .Caption(Keys.OpeningTown)
                     .Music(0f, CutsceneAudio.MusicStreetTheme)
+                    .World(0f, CutsceneWorld.OpeningPorch)
                     .Cue(CastCue.Place(0f, CastActor.Pip, PorchBack, 20f)),
 
                 // 2. The new kid: moving boxes on the porch, and Pip steps out to its front edge.
-                new CutsceneBeat("boxes", 4f,
+                new CutsceneBeat("boxes", 3.5f,
                         new CameraShot(P(-1f, 1.35f, -16.9f), P(0.4f, 0.95f, -13.2f), 46f)
                             .DriftTo(P(-0.9f, 1.38f, -16.6f), P(0.4f, 1f, -13f), 44f))
                     .Caption(Keys.OpeningBoxes)
-                    .Cue(CastCue.WalkTo(0.5f, CastActor.Pip, 1.3f, PorchBack, PorchSpawn))
+                    .Cue(CastCue.WalkTo(0.4f, CastActor.Pip, 1.3f, PorchBack, PorchSpawn))
                     .Wait(CutsceneWorld.PipArrived, 1.5f),
 
-                // 3. Up the lane, the owl house's round window glows (it is lit from the start; the knocks come in play).
-                new CutsceneBeat("window", 4f,
+                // 3. Over Pip's shoulder, a trick-or-treat group walks along the lane, glances at her dark porch and walks on.
+                new CutsceneBeat("walk_past", WalkPastSeconds,
+                        new CameraShot(P(0.9f, 1.95f, -15.3f), P(0.1f, 0.95f, -2.3f), 28f)
+                            .DriftTo(P(0.9f, 1.95f, -15.1f), P(0.6f, 0.95f, -2.3f), 27f))
+                    .Caption(LKeys.OpeningWalkPast)
+                    .World(0f, CutsceneWorld.WalkingGroup)
+                    .Babble(3.2f, CutsceneAudio.Babble(CastActor.Pip, BabbleEmotion.Thinking)),
+
+                // 4. Up the lane, a round window glows.
+                new CutsceneBeat("window", 3.2f,
                         new CameraShot(P(0.9f, 1.85f, -12.4f), P(0f, 5.55f, 10.9f), 17f)
                             .DriftTo(P(0.9f, 1.85f, -12.4f), P(0f, 5.65f, 10.9f), 14.5f))
                     .Caption(Keys.OpeningWindow)
-                    .Babble(1.6f, CutsceneAudio.Babble(CastActor.Pip, BabbleEmotion.Thinking)),
+                    .Babble(1.4f, CutsceneAudio.Babble(CastActor.Pip, BabbleEmotion.Thinking)),
 
-                // 4. A neighbour waves hello: Bea by her bicycle.
-                new CutsceneBeat("wave", 3.5f,
+                // 5. A neighbour waves hello: Bea by her bicycle.
+                new CutsceneBeat("wave", 3f,
                         new CameraShot(P(-4.4f, 1.2f, -4f), P(-7f, 1.05f, -1.35f), 34f)
                             .DriftTo(P(-4.5f, 1.2f, -3.8f), P(-7f, 1.05f, -1.35f), 32f))
                     .Caption(Keys.OpeningWave)
                     .Cue(CastCue.Gesture(0.3f, CastActor.Bea, CharacterClips.Wave, P(0f, 1f, -13.4f)))
                     .Babble(0.4f, CutsceneAudio.Babble(CastActor.Bea, BabbleEmotion.Happy)),
 
-                // 5. The arrival-porch composition: settles into the play camera behind Pip; play starts here.
-                new CutsceneBeat("porch", 3.5f,
+                // 6. Pip picks up a box and carries it in, under the empty hook; she goes indoors.
+                new CutsceneBeat("carry_in", 3.6f,
+                        new CameraShot(hookShot.Eye, hookShot.Aim, hookShot.Fov)
+                            .DriftTo(P(hookShot.Eye.X - 0.1f, hookShot.Eye.Y, hookShot.Eye.Z - 0.2f), hookShot.Aim, hookShot.Fov - 1f))
+                    .Caption(LKeys.OpeningCarryIn)
+                    .Cue(CastCue.Place(0f, CastActor.Pip, CarryFrom, 180f))
+                    .World(0f, CutsceneWorld.PipBox)
+                    .Cue(CastCue.WalkTo(0.2f, CastActor.Pip, 1.6f, CarryFrom, FrontDoor))
+                    .Cue(CastCue.Hide(CarryInHideAt, CastActor.Pip)),
+
+                // 7. A page turns (a little later): the same frame, and now a star lantern glows on the hook. Pip comes back
+                //    out; a group turns in at her path and rings her bell. Nobody near the porch but the group (§9).
+                new CutsceneBeat("lantern", 2.8f,
+                        new CameraShot(hookShot.Eye, hookShot.Aim, hookShot.Fov, ShotTransition.PageTurn)
+                            .DriftTo(P(hookShot.Eye.X - 0.1f, hookShot.Eye.Y + 0.05f, hookShot.Eye.Z - 0.3f), P(-1.2f, 1.9f, -14.6f), hookShot.Fov - 2f))
+                    .Caption(LKeys.OpeningLantern)
+                    .World(0f, CutsceneWorld.StarAppears)
+                    .Cue(CastCue.Place(0f, CastActor.Pip, FrontDoor, 0f))
+                    .Cue(CastCue.Show(0f, CastActor.Pip))
+                    .Cue(CastCue.WalkTo(0.4f, CastActor.Pip, 1.5f, FrontDoor, PorchSpawn))
+                    .Babble(1.2f, CutsceneAudio.Babble(CastActor.Pip, BabbleEmotion.Surprised)),
+
+                // 8. The group at the foot of her steps rings the bell (the "street remembers" bell shot, from the lawn).
+                new CutsceneBeat("bell", 2.8f,
+                        new CameraShot(P(3.4f, 1.45f, -9.9f), P(0.1f, 1.25f, -12.7f), 44f)
+                            .DriftTo(P(3.2f, 1.45f, -10.2f), P(0.1f, 1.3f, -12.8f), 42f))
+                    .Caption(LKeys.CaptionDoorbell)
+                    .World(0f, CutsceneWorld.PorchGroup),
+
+                // 9. The question, as the camera settles into the play camera behind Pip; play starts here.
+                new CutsceneBeat("porch", 3f,
                     new CameraShot(PorchSettleFrom, P(0f, 1.7f, -6f), 46f)
                         .DriftTo(PorchPlayView.Eye, PorchPlayView.Aim, PorchPlayView.Fov))
+                    .Caption(LKeys.QuestionWho)
                     .Cue(CastCue.Place(0f, CastActor.Pip, PorchSpawn, 0f)),
             };
 

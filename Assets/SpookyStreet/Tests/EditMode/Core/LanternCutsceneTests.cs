@@ -105,6 +105,62 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void TheOpeningShowsTheDarkPorchThenTheStarLanternAppearsAndAsksWhoHungIt()
+        {
+            var opening = LanternCutscenes.Build(C01Cutscenes.OpeningId, LanternState.Empty, LanternAnswers.Empty);
+            Assert.AreSame(C01Cutscenes.Opening, opening);
+            CollectionAssert.AreEqual(new[] { "town", "boxes", "walk_past", "window", "wave", "carry_in", "lantern", "bell", "porch" },
+                opening.Beats.Select(b => b.Id));
+            CollectionAssert.AreEqual(new[]
+            {
+                CsKeys.OpeningTown, CsKeys.OpeningBoxes, Keys.OpeningWalkPast, CsKeys.OpeningWindow, CsKeys.OpeningWave,
+                Keys.OpeningCarryIn, Keys.OpeningLantern, Keys.CaptionDoorbell, Keys.QuestionWho,
+            }, opening.CaptionKeys);
+
+            // The hook is dark from the first frame (a rewatch too), and the star lantern appears in one beat only: the one
+            // after Pip has gone indoors, in the same frame as the empty hook a moment before, across a page-turn.
+            var ids = opening.Beats.Select(b => b.Id).ToList();
+            List<string> World(string beat) => opening.Beats[ids.IndexOf(beat)].Signals
+                .Where(s => s.Channel == CueChannel.World).Select(s => s.Id).ToList();
+            Assert.AreEqual(CutsceneWorld.OpeningPorch, World("town").Single());
+            Assert.AreEqual(0f, opening.Beats[0].Signals.Single(s => s.Id == CutsceneWorld.OpeningPorch).At);
+            var appears = opening.Beats.Where(b => b.Signals.Any(s => s.Id == CutsceneWorld.StarAppears)).Select(b => b.Id).ToList();
+            CollectionAssert.AreEqual(new[] { "lantern" }, appears);
+            Assert.AreEqual(1, opening.Beats.Sum(b => b.Signals.Count(s => s.Id == CutsceneWorld.StarAppears)));
+            var carry = opening.Beats[ids.IndexOf("carry_in")];
+            var lantern = opening.Beats[ids.IndexOf("lantern")];
+            Assert.IsTrue(carry.Cast.Any(c => c.Actor == CastActor.Pip && c.Kind == CastCueKind.Hide), "Pip goes indoors");
+            Assert.LessOrEqual(C01Cutscenes.CarryInHideAt, carry.Duration);
+            Assert.IsTrue(carry.Signals.Any(s => s.Id == CutsceneWorld.PipBox), "with a box");
+            Assert.IsTrue(lantern.Cast.Any(c => c.Actor == CastActor.Pip && c.Kind == CastCueKind.Show), "and comes back out");
+            Assert.AreEqual(ShotTransition.PageTurn, lantern.Shot.Transition, "a little later");
+            Assert.AreEqual(carry.Shot.Start.Eye.X, lantern.Shot.Start.Eye.X, 1e-4f, "the same frame: the hook was empty, now it glows");
+            Assert.AreEqual(carry.Shot.Start.Eye.Z, lantern.Shot.Start.Eye.Z, 1e-4f);
+
+            // The group walks past the dark porch along the lane, never onto Pip's path; another group rings her bell after.
+            Assert.AreEqual(CutsceneWorld.WalkingGroup, World("walk_past").Single());
+            Assert.IsTrue(ids.IndexOf("walk_past") < ids.IndexOf("carry_in"));
+            foreach (var p in new[] { C01Cutscenes.WalkPastFrom, C01Cutscenes.WalkPastGlance, C01Cutscenes.WalkPastTo })
+            {
+                Assert.Greater(p.Z, CaseStage.PorchNorthEdgeZ + 8f, "on the lane, far from the porch: " + p);
+            }
+
+            Assert.AreEqual(CutsceneWorld.PorchGroup, World("bell").Single());
+            Assert.AreEqual(ids.IndexOf("lantern") + 1, ids.IndexOf("bell"));
+
+            // Nobody near the porch in those beats but the group and Pip (§9): no other cast cue.
+            foreach (string beat in new[] { "carry_in", "lantern", "bell", "porch" })
+            {
+                Assert.IsTrue(opening.Beats[ids.IndexOf(beat)].Cast.All(c => c.Actor == CastActor.Pip), beat);
+            }
+
+            // The question last, as the camera settles behind Pip: play starts with it.
+            Assert.AreEqual(Keys.QuestionWho, opening.Beats.Last().CaptionKey);
+            Assert.That(opening.Duration, Is.InRange(25f, 33f), "about 30 s");
+            Assert.LessOrEqual(opening.Duration + opening.Beats.Sum(b => b.MaxWait) + opening.ExitBlend, Cutscene.MaxSeconds);
+        }
+
+        [Test]
         public void TheEndingFoldsTheBatLanternGivesTheBadgeAndRestsOnTheCrest()
         {
             var stamped = Run(out _, out var answers);
@@ -112,8 +168,28 @@ namespace SpookyStreet.Tests.Core
             Assert.AreSame(LanternCutscenes.Ending, ending);
             CollectionAssert.AreEqual(new[]
             {
-                Keys.EndingFold, Keys.EndingWindow, Keys.EndingBooth, Keys.EndingBadge, Keys.EndingString, Keys.EndingDrawing,
+                Keys.EndingFold, Keys.EndingWindow, Keys.JuneThanks, Keys.EndingBooth, Keys.EndingBadge, Keys.EndingString,
+                Keys.JuneSeed, Keys.EndingDrawing,
             }, ending.CaptionKeys);
+
+            // June's two lines at their beats: her thanks as the bat lantern hangs in her window; the seed with her old
+            // drawing in the loft (the drawing exists only in that beat), before the camera rests on the crest.
+            var ids = ending.Beats.Select(b => b.Id).ToList();
+            Assert.AreEqual(ids.IndexOf("window") + 1, ids.IndexOf("thanks"));
+            Assert.AreEqual(Keys.JuneThanks, ending.Beats[ids.IndexOf("thanks")].CaptionKey);
+            Assert.AreEqual("june.happy", ending.Beats[ids.IndexOf("thanks")].Signals.Single(s => s.Channel == CueChannel.Babble).Id);
+            Assert.IsTrue(ending.Beats[ids.IndexOf("thanks")].Signals.Any(s => s.Channel == CueChannel.World && s.Id == CutsceneWorld.JuneThanks),
+                "she turns round to say it");
+            var drawing = ending.Beats[ids.IndexOf("june_drawing")];
+            Assert.AreEqual(ids.IndexOf("drawing") - 1, ids.IndexOf("june_drawing"));
+            Assert.AreEqual(Keys.JuneSeed, drawing.CaptionKey);
+            Assert.IsTrue(drawing.Signals.Any(s => s.Channel == CueChannel.World && s.Id == CutsceneWorld.JuneDrawing));
+            Assert.IsTrue(CaseRouteLayout.Inside(drawing.Shot.Start.Eye.X, drawing.Shot.Start.Eye.Z), "in the loft");
+            Assert.GreaterOrEqual(drawing.Duration, Case01PoseArt.StarPaperLiftTo * Case01PoseArt.StarPaper.Seconds,
+                "the drawing is lifted to the front on screen");
+            Assert.Less(Case01PoseArt.StarPaperLiftTo * Case01PoseArt.StarPaper.Seconds, LanternCutscenes.DrawingLookUpAt + 0.05f,
+                "she shows it, then looks up as she asks");
+            Assert.That(ending.Duration + ending.ExitBlend, Is.LessThanOrEqualTo(Cutscene.MaxSeconds));
             Assert.That(ending.Duration, Is.InRange(Cutscene.MinSeconds, Cutscene.MaxSeconds));
             Assert.AreEqual(1, ending.Settle.Count, "play starts on Pip's porch");
             Assert.AreEqual(CastActor.Pip, ending.Settle[0].Actor);
@@ -149,7 +225,7 @@ namespace SpookyStreet.Tests.Core
             {
                 CharacterClips.Walk, CharacterClips.Wave, CharacterClips.CheckWatch, CharacterClips.Idle, CharacterClips.OpenBooth,
             };
-            foreach (string id in new[] { C01Cutscenes.RevealId, LanternCutscenes.EndingId, LanternCutscenes.StreetRemembersId })
+            foreach (string id in new[] { C01Cutscenes.OpeningId, C01Cutscenes.RevealId, LanternCutscenes.EndingId, LanternCutscenes.StreetRemembersId })
             {
                 var cutscene = LanternCutscenes.Build(id, stamped, answers);
                 var at30 = Play(cutscene, 1f / 30f);

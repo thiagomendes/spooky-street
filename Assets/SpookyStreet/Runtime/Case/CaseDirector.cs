@@ -610,6 +610,9 @@ namespace SpookyStreet.Case
                 ResetCase();
                 _continuing = false;
                 _flow.StartNewGame();
+                // It is the lantern case's first evening: the opening plays before control, as on a New game (the
+                // retired knocks case's seen set went with ResetCase).
+                Cutscenes?.OnNewGame();
                 return;
             }
 
@@ -652,7 +655,7 @@ namespace SpookyStreet.Case
             ResetCase();
             _continuing = false;
             _flow.StartNewGame();
-            // D28: the opening plays on the arrival porch before control (Continue never plays it).
+            // D28: the opening plays on the arrival porch before control (Continue plays it only from the new mystery card).
             Cutscenes?.OnNewGame();
         }
 

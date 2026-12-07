@@ -194,6 +194,7 @@ namespace SpookyStreet.Case
             _revealPending = false;
             _reopenNotebook = false;
             _director.Props?.HoldBadge(false);
+            _director.Props?.StageStar(null);
             Player.End(false);
             Try(() => _store.Reset());
         }
@@ -550,6 +551,34 @@ namespace SpookyStreet.Case
                 case CutsceneWorld.BeaLantern:
                     Poses.BeaHoldsLantern();
                     break;
+                case CutsceneWorld.OpeningPorch:
+                    // Pip's first evening: the hook empty and dark, nothing the case has lit since (a rewatch included).
+                    _director.Props?.StageStar(false);
+                    _director.Props?.Apply(LanternState.Empty, false);
+                    break;
+                case CutsceneWorld.StarAppears:
+                    _director.Props?.StageStar(true);
+                    break;
+                case CutsceneWorld.WalkingGroup:
+                    // The group belongs to its beat: it is gone on the next shot's first frame (or after its walk at most).
+                    Poses.WalkingGroup(C01Cutscenes.WalkPastSeconds + 1f);
+                    _walkingBeat = Player.Playback != null ? Player.Playback.BeatIndex : -1;
+                    break;
+                case CutsceneWorld.PipBox:
+                    Poses.PipBox(C01Cutscenes.CarryInHideAt);
+                    break;
+                case CutsceneWorld.JuneThanks:
+                    Poses.JuneTurnsToThank();
+                    break;
+                case CutsceneWorld.JuneDrawing:
+                    if (_director.Cast != null && _director.Cast.June != null)
+                    {
+                        SetShown(_director.Cast.June, true);
+                    }
+
+                    Poses.JuneDrawing(LanternCutscenes.DrawingLookUpAt, LanternCutscenes.DrawingSeconds);
+                    _drawingBeat = Player.Playback != null ? Player.Playback.BeatIndex : -1;
+                    break;
                 default:
                     if (CutsceneWorld.TryParseGlint(id, out string puppet, out bool soft))
                     {
@@ -560,6 +589,8 @@ namespace SpookyStreet.Case
             }
         }
 
+        private int _walkingBeat = -1;
+        private int _drawingBeat = -1;
         private string _glintPart;
         private bool _glintSoft;
 
@@ -579,6 +610,19 @@ namespace SpookyStreet.Case
             if (_director.House != null)
             {
                 _director.House.ForceInteriorVisible = CaseRouteLayout.Inside(camera.Eye.X, camera.Eye.Z);
+            }
+
+            if (_walkingBeat >= 0 && (player.Playback == null || player.Playback.BeatIndex != _walkingBeat || !player.Playback.Playing))
+            {
+                _walkingBeat = -1;
+                Poses.EndWalking();
+            }
+
+            // June's old drawing belongs to its beat too (the crest shot that follows is the booth's).
+            if (_drawingBeat >= 0 && (player.Playback == null || player.Playback.BeatIndex != _drawingBeat || !player.Playback.Playing))
+            {
+                _drawingBeat = -1;
+                Poses.EndDrawing();
             }
 
             StepPipWalk(player);
@@ -821,6 +865,15 @@ namespace SpookyStreet.Case
             if (cast != null)
             {
                 cast.ApplyLantern(_director.Lantern);
+            }
+
+            // The porch's props from the facts (the opening shows Pip's first evening). The star lantern the opening has
+            // just shown stays up until the intro hangs it by the facts too, so it never blinks off at the hand-over.
+            var props = _director.Props;
+            if (props != null)
+            {
+                props.ReleaseStar(_director.Lantern);
+                props.Apply(_director.Lantern, _director.StreetRemembersCase);
             }
 
             foreach (var witness in new[] { _game.Witnesses?.Bea, _game.Witnesses?.Vale })

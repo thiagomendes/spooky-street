@@ -18,8 +18,9 @@ namespace SpookyStreet.Core.Case
     /// one shot per sticker the child placed for the way and the who, then June's route (the lantern table, the garden gate
     /// past Nana Pearl's lamp, the stepping stones, the hook);</item>
     /// <item>the ending (<see cref="C01Cutscenes.EndingId"/>, which first shipped in the old seed's slot; the seen set
-    /// migrates it) follows the reveal's first play: the bat lantern folded, June's window, Aunt Kit's booth, the badge,
-    /// the lantern string over Pip's porch, and the old drawing's owl crest;</item>
+    /// migrates it) follows the reveal's first play: the bat lantern folded, June hanging it in her window and thanking Pip,
+    /// Aunt Kit's booth, the badge, the lantern string over Pip's porch, June with her old drawing asking about the friends
+    /// on it, and the drawing's owl crest;</item>
     /// <item>"the street remembers" (<see cref="C01Cutscenes.StreetRemembersId"/>) plays on the first load after the stamp:
     /// groups at Pip's door, the owl on the hour, the bat lantern in June's window, Bea's new lantern.</item>
     /// </list>
@@ -190,7 +191,7 @@ namespace SpookyStreet.Core.Case
 
         // ------------------------------------------------------------------------------------------------- the ending
 
-        /// <summary>The ending (§9, §10), about 26 s, after the reveal's first play; play starts behind Pip on her porch.</summary>
+        /// <summary>The ending (§9, §10), about 35 s, after the reveal's first play; play starts behind Pip on her porch.</summary>
         public static readonly Cutscene Ending = BuildEnding();
 
         /// <summary>The fold beat holds FoldLantern to its end (132 frames) with a breath after.</summary>
@@ -201,6 +202,12 @@ namespace SpookyStreet.Core.Case
 
         /// <summary>The first badge shot (her hand with the badge) cuts to the cape just before the press.</summary>
         public const float BadgeShowSeconds = 0.05f + Case01PoseArt.PinAt * Case01PoseArt.PinBadgeFrames / Case01PoseArt.Fps - 0.25f;
+
+        /// <summary>The drawing beat: June unfolds her old drawing (StarPaper, its lift shows the front) and looks up at
+        /// <see cref="DrawingLookUpAt"/> as she asks.</summary>
+        public const float DrawingSeconds = 5.8f;
+
+        public const float DrawingLookUpAt = 3.7f;
 
         private static Cutscene BuildEnding()
         {
@@ -226,6 +233,16 @@ namespace SpookyStreet.Core.Case
                         .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.55f, -1.85f, 1.05f), hangAim, 42f))
                 .Caption(Keys.EndingWindow)
                 .World(0f, CutsceneWorld.HangBatLantern));
+
+            //    June, the bat lantern hung, turns round to the room: "For me? A bat! I love it." From inside the loft, in
+            //    front of her, the lantern in the window behind her.
+            var thanksAim = LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.1f, 0f, 0.95f);
+            beats.Add(new CutsceneBeat("thanks", 2.8f,
+                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -1.5f, -0.7f, 1.05f), thanksAim, 42f)
+                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -1.35f, -0.6f, 1.05f), thanksAim, 40f))
+                .Caption(Keys.JuneThanks)
+                .World(0f, CutsceneWorld.JuneThanks)
+                .Babble(0.2f, CutsceneAudio.Babble(CastActor.June, BabbleEmotion.Happy)));
 
             // 3. Aunt Kit opens her booth; the owl crest over it.
             beats.Add(new CutsceneBeat("booth", 4f,
@@ -259,7 +276,18 @@ namespace SpookyStreet.Core.Case
                     new CameraShot(P(0.8f, 1.5f, -10.4f), stringAt, 40f).DriftTo(P(0.7f, 1.45f, -10.9f), stringAt, 38f))
                 .Caption(Keys.EndingString));
 
-            // 6. The seed: the old drawing with the owl crest; the camera rests on the crest.
+            // 6. The seed: in the loft, June on her stool unfolds her old drawing: "I copied the star from this. Who are
+            //    these friends?" (from in front of her, as the reveal's loft shot, drifting up to her face as she looks up);
+            //    then the drawing's owl crest, and the camera rests on the crest.
+            var seat = LanternWorld.JuneLookout;
+            var drawingAim = LanternPoseStaging.Offset(seat.Position, seat.FacingYaw, 0.15f, 0f, 0.62f);
+            var askAim = LanternPoseStaging.Offset(seat.Position, seat.FacingYaw, 0.1f, 0f, 0.74f);
+            beats.Add(new CutsceneBeat("june_drawing", DrawingSeconds,
+                    new CameraShot(LanternPoseStaging.Offset(seat.Position, seat.FacingYaw, 1.75f, 0.55f, 0.95f), drawingAim, 40f)
+                        .DriftTo(LanternPoseStaging.Offset(seat.Position, seat.FacingYaw, 1.6f, 0.5f, 1.0f), askAim, 38f))
+                .Caption(Keys.JuneSeed)
+                .World(0f, CutsceneWorld.JuneDrawing)
+                .Babble(DrawingLookUpAt + 0.1f, CutsceneAudio.Babble(CastActor.June, BabbleEmotion.Thinking)));
             beats.Add(new CutsceneBeat("drawing", 4f,
                     new CameraShot(P(0.02f, 0.02f, 0.5f), P(0f, 0f, 0f), 26f).DriftTo(P(0.01f, 0.01f, 0.4f), P(0f, 0f, 0f), 25f)
                         .From(CutsceneAnchors.BoothCrest))

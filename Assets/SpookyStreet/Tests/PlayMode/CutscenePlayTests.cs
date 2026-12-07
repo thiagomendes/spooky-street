@@ -1,4 +1,5 @@
 using System.Collections;
+using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -7,7 +8,9 @@ using SpookyStreet.Case;
 using SpookyStreet.Core.Case;
 using SpookyStreet.Core.Cutscenes;
 using SpookyStreet.Core.Flow;
+using SpookyStreet.Core.Save;
 using SpookyStreet.Localization;
+using SpookyStreet.Save;
 using SpookyStreet.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -146,10 +149,18 @@ namespace SpookyStreet.Tests.PlayMode
             CollectionAssert.Contains(Cutscenes.Progress.Seen, C01Cutscenes.OpeningId, "marked seen before it plays");
             Assert.IsNotNull(Cutscenes.Boxes, "moving boxes on the porch");
 
-            // Pip steps out onto the porch through the motor (the real walk), then the porch composition.
+            // Pip steps out onto the porch through the motor (the real walk), then the porch composition. Her hook is dark
+            // until the lantern beat (no lantern, no glow); a group walks past; she carries a box in and goes indoors; the
+            // star lantern is lit on the hook when she comes back out, and stays lit through to play.
             float startZ = float.NaN;
             float walked = Game.Pip.DistanceWalked;
             var lines = new HashSet<string>();
+            var keys = new List<string>();
+            bool sawLantern = false;
+            int walkers = 0;
+            bool box = false;
+            bool pipIndoors = false;
+            var props = Director.Props;
             while (Player.Active)
             {
                 var playback = Player.Playback;
@@ -158,6 +169,41 @@ namespace SpookyStreet.Tests.PlayMode
                     if (playback.Beat.Id == "boxes" && float.IsNaN(startZ))
                     {
                         startZ = Game.Pip.transform.position.z;
+                    }
+
+                    sawLantern |= playback.Beat.Id == "lantern";
+                    if (playback.Playing && !sawLantern)
+                    {
+                        Assert.IsFalse(props.StarLanternShown, playback.Beat.Id + ": the hook is empty before the lantern beat");
+                        Assert.IsFalse(props.StarLightOn, playback.Beat.Id + ": and dark");
+                    }
+                    else if (sawLantern)
+                    {
+                        Assert.IsTrue(props.StarLanternShown, playback.Beat.Id + ": the star lantern is up from its beat on");
+                        Assert.IsTrue(props.StarLightOn, playback.Beat.Id + ": and lit");
+                    }
+
+                    if (playback.Beat.Id == "walk_past")
+                    {
+                        walkers = Mathf.Max(walkers, Cutscenes.Poses.WalkingChildren);
+                    }
+                    else if (playback.Playing && playback.Beat.Id != "boxes")
+                    {
+                        Assert.AreEqual(0, Cutscenes.Poses.WalkingChildren, playback.Beat.Id + ": the group has walked on");
+                    }
+
+                    if (playback.Beat.Id == "carry_in")
+                    {
+                        box |= Cutscenes.Poses.CarriedBox != null && Cutscenes.Poses.CarriedBox.gameObject.activeInHierarchy;
+                        if (playback.BeatTime > C01Cutscenes.CarryInHideAt + 0.05f)
+                        {
+                            pipIndoors |= Game.Pip.GetComponentsInChildren<Renderer>().All(r => !r.enabled);
+                        }
+                    }
+
+                    if (playback.CaptionKey != null && !keys.Contains(playback.CaptionKey))
+                    {
+                        keys.Add(playback.CaptionKey);
                     }
 
                     if (Player.Line.gameObject.activeInHierarchy)
@@ -175,9 +221,21 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.Less(startZ, -14.4f, "Pip starts at the back of the porch");
             Assert.Greater(Game.Pip.DistanceWalked - walked, 0.8f, "Pip walked onto the porch");
             Assert.GreaterOrEqual(lines.Count, 3, "the text line plays its captions");
-            yield return Frames(3);
+            CollectionAssert.AreEqual(C01Cutscenes.Opening.CaptionKeys, keys, "every caption, the walk-past to the question");
+            Assert.Contains(Localizer.Get(LanternKeys.QuestionWho), lines.ToList(), "then the question: who hung the lantern?");
+            Assert.AreEqual(3, walkers, "a group walks past the dark porch");
+            Assert.IsTrue(box, "Pip carries a box");
+            Assert.IsTrue(pipIndoors, "and goes indoors with it");
+            Assert.IsNull(Cutscenes.Poses.CarriedBox, "the box went in with her");
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(props.StarLanternShown && props.StarLightOn, "the star lantern never blinks off at the hand-over");
+                yield return null;
+            }
+
             AssertOnThePorchInControl();
             Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "the star lantern glows on her hook once the opening ends");
+            Assert.IsTrue(props.StarLanternShown && props.StarLightOn);
             Assert.AreEqual(1, Director.Lantern.Count, "nothing else of the case happens in the opening");
             Assert.IsFalse(Player.LastSkipped);
 
@@ -230,6 +288,9 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsTrue(Player.LastSkipped, "keyboard skips");
             yield return Wait(CutscenePlayback.SkipExitBlend + 0.2f);
             AssertOnThePorchInControl();
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "skipped before its beat, the star lantern is up in play");
+            Assert.IsTrue(Director.Props.StarLanternShown && Director.Props.StarLightOn);
+            Assert.AreEqual(0, Cutscenes.Poses.WalkingChildren);
 
             // Gamepad: South twice, under reduced motion (a cut back, no blend).
             AmbientMotion.ReducedMotion = true;
@@ -243,6 +304,101 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.IsFalse(Player.Active, "reduced motion cuts straight back");
             yield return Frames(3);
             AssertOnThePorchInControl();
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ASkipAfterTheLanternAppearsKeepsItLitAndARewatchDarkensThePorchUntilItsBeat()
+        {
+            yield return NewGame();
+            var props = Director.Props;
+            while (Player.Active && (Player.Playback.Beat == null || Player.Playback.Beat.Id != "bell"))
+            {
+                yield return null;
+            }
+
+            Assert.IsTrue(props.StarLanternShown && props.StarLightOn, "the lantern beat has hung it");
+            Player.SkipNow();
+            while (Player.Active || !Director.Lantern.Has(LanternFact.LanternGift))
+            {
+                Assert.IsTrue(props.StarLanternShown && props.StarLightOn, "never off between the skip and play");
+                yield return null;
+            }
+
+            yield return Frames(2);
+            AssertOnThePorchInControl();
+            Assert.IsTrue(props.StarLanternShown && props.StarLightOn);
+            Assert.AreEqual(0, Cutscenes.Poses.PorchChildren, "the bell's group has gone");
+
+            // The rewatch: the porch as on her first evening until the lantern beat, then the lantern again; afterwards the
+            // facts as they were, and Pip where the child left her.
+            yield return Wait(0.5f);
+            var before = Game.Pip.transform.position;
+            Assert.IsTrue(Cutscenes.WatchAgain(C01Cutscenes.OpeningId));
+            bool dark = false;
+            bool lit = false;
+            while (Player.Active)
+            {
+                var beat = Player.Playback.Beat;
+                if (beat != null && Player.Playback.Playing)
+                {
+                    if (beat.Id == "boxes" || (beat.Id == "town" && Player.Playback.BeatTime > 0.2f))
+                    {
+                        dark |= !props.StarLanternShown && !props.StarLightOn;
+                        Assert.IsFalse(props.StarLanternShown, beat.Id + ": a rewatch shows the dark porch too");
+                    }
+                    else if (beat.Id == "bell")
+                    {
+                        lit |= props.StarLanternShown && props.StarLightOn;
+                    }
+                }
+
+                yield return null;
+            }
+
+            Assert.IsTrue(dark && lit, "dark, then lit, in the rewatch");
+            yield return Frames(3);
+            Assert.IsTrue(props.StarLanternShown && props.StarLightOn, "after the rewatch the lantern is on its hook again");
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift));
+            Assert.Less(Vector3.Distance(before, Game.Pip.transform.position), 0.05f, "a rewatch never moves Pip");
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ContinueOnTheNewMysteryCardPlaysTheOpeningOnTheFirstEvening()
+        {
+            // A player from the retired knocks case: the card waits, and that save's cutscenes had seen the opening.
+            string directory = CaseDirector.UseTemporarySaveDirectory(playOpening: true);
+            File.WriteAllText(KnocksCaseRetirement.RetiredPath(directory), "{}");
+            new CutsceneProgressStore(new DiskSaveFileSystem(), directory).MarkSeen(C01Cutscenes.OpeningId, CaseState.Empty);
+            yield return LoadGame();
+            Assert.IsTrue(Director.NewMysteryWaiting, "the new mystery card");
+            Assert.IsFalse(Director.Props.StarLanternShown, "the hook is empty on the title");
+            Game.Ui.ContinueButton.onClick.Invoke();
+            yield return Frames(3);
+            Assert.AreEqual(GameState.Playing, Game.Flow.State);
+            Assert.IsTrue(Cutscenes.Playing, "Continue on the card starts the lantern case with its opening");
+            Assert.AreEqual(C01Cutscenes.OpeningId, Player.LastId);
+            Assert.IsFalse(Director.Lantern.Has(LanternFact.LanternGift), "the lantern is not hung yet");
+            Assert.IsFalse(Director.Props.StarLanternShown || Director.Props.StarLightOn);
+
+            // A quit in the middle of it, before the lantern is hung: the next title offers no Continue into a half-told
+            // opening (nothing of the case has happened), and New game plays the opening again from the dark porch.
+            yield return Wait(1f);
+            yield return LoadGame();
+            Assert.IsFalse(Director.NewMysteryWaiting, "the card went once the lantern case was started");
+            Assert.IsFalse(Game.Ui.ContinueButton.gameObject.activeSelf, "nothing to continue yet");
+            Assert.IsFalse(Director.Props.StarLanternShown || Director.Props.StarLightOn, "no lantern on the title of a save without it");
+            Game.Ui.NewGameButton.onClick.Invoke();
+            yield return Frames(3);
+            Assert.IsTrue(Cutscenes.Playing, "New game plays the opening");
+            Assert.AreEqual(C01Cutscenes.OpeningId, Player.LastId);
+            Assert.IsFalse(Director.Props.StarLanternShown || Director.Props.StarLightOn);
+            Player.SkipNow();
+            yield return Wait(CutscenePlayback.SkipExitBlend + 0.3f);
+            AssertOnThePorchInControl();
+            Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift), "the lantern is hung as play starts");
+            Assert.IsTrue(Director.Props.StarLanternShown && Director.Props.StarLightOn);
         }
 
         [UnityTest]
@@ -397,6 +553,8 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(1f, Player.Playback.Letterbox, "no slide out and in between the two");
             CollectionAssert.Contains(Cutscenes.Progress.Seen, LanternCutscenes.EndingId);
             captions.Clear();
+            bool drawingInItsBeat = false;
+            bool drawingElsewhere = false;
             while (Player.Active)
             {
                 string caption = Player.Playback?.CaptionKey;
@@ -405,14 +563,27 @@ namespace SpookyStreet.Tests.PlayMode
                     captions.Add(caption);
                 }
 
+                bool drawing = Cutscenes.Poses.OldDrawing != null && Cutscenes.Poses.OldDrawing.gameObject.activeInHierarchy;
+                if (Player.Playback?.Beat?.Id == "june_drawing" && Player.Playback.Playing)
+                {
+                    drawingInItsBeat |= drawing;
+                }
+                else if (Player.Playback != null && Player.Playback.Playing)
+                {
+                    drawingElsewhere |= drawing;
+                }
+
                 yield return null;
             }
 
             CollectionAssert.AreEqual(new[]
             {
-                LanternKeys.EndingFold, LanternKeys.EndingWindow, LanternKeys.EndingBooth, LanternKeys.EndingBadge, LanternKeys.EndingString,
-                LanternKeys.EndingDrawing,
-            }, captions, "the bat lantern, the round window, the booth, the badge, the string, the old drawing");
+                LanternKeys.EndingFold, LanternKeys.EndingWindow, LanternKeys.JuneThanks, LanternKeys.EndingBooth, LanternKeys.EndingBadge,
+                LanternKeys.EndingString, LanternKeys.JuneSeed, LanternKeys.EndingDrawing,
+            }, captions, "the bat lantern, the round window and June's thanks, the booth, the badge, the string, June's old drawing and her question");
+            Assert.IsTrue(drawingInItsBeat, "June holds her old drawing in the loft as she asks");
+            Assert.IsFalse(drawingElsewhere, "the drawing is there only in its beat");
+            Assert.IsNull(Cutscenes.Poses.OldDrawing, "and gone after the ending");
             Assert.IsFalse(Player.LastSkipped);
             Assert.AreEqual("duck:False", audio.Calls.LastOrDefault(), "the street comes back after it");
             yield return Frames(3);
