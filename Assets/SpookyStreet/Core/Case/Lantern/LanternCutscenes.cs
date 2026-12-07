@@ -148,8 +148,8 @@ namespace SpookyStreet.Core.Case
             }
 
             // 3. In the loft, June sits at her lookout with her star paper, then looks up from it (StarPaper, StarPaperLookUp):
-            //    the paper is seen here only (D26). From in front of her and a little to her left, low, so the paper and her
-            //    face read.
+            //    the paper is seen here only (D26). From in front of her and a little to her left (the pose review's own
+            //    angle, where the star on the paper reads), drifting up to her face as she looks up.
             var seat = LanternWorld.JuneLookout;
             var paperAim = LanternPoseStaging.Offset(seat.Position, seat.FacingYaw, 0.15f, 0f, 0.62f);
             var faceAim = LanternPoseStaging.Offset(seat.Position, seat.FacingYaw, 0.1f, 0f, 0.78f);
@@ -240,10 +240,11 @@ namespace SpookyStreet.Core.Case
             var kit = LanternPoseStaging.KitPin(pip);
             var badge = LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, Case01PoseArt.KitBehindPip - Case01Art.BadgeBehind,
                 Case01PoseArt.KitRightOfPip, Case01Art.BadgeHeight);
-            var shown = LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, 0.3f, 0.05f, 1.0f);
+            // (her hand lifts the badge high at PinShow, above her head: the shot keeps that height in frame)
+            var shown = LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, 0.3f, 0f, 1.25f);
             beats.Add(new CutsceneBeat("badge_show", BadgeShowSeconds,
-                    new CameraShot(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, 0.65f, -1.35f, 1.15f), shown, 42f)
-                        .DriftTo(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, 0.6f, -1.25f, 1.12f), shown, 40f))
+                    new CameraShot(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, 0.95f, -1.5f, 1.05f), shown, 50f)
+                        .DriftTo(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, 0.9f, -1.4f, 1.05f), shown, 47f))
                 .Caption(Keys.EndingBadge)
                 .Cue(CastCue.Place(0f, CastActor.Pip, porch, 0f))
                 .World(0.05f, CutsceneWorld.PinBadge));

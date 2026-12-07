@@ -17,7 +17,7 @@ namespace SpookyStreet.Tests.Visual
     /// <summary>
     /// S002.5b cutscene frames (D28) on case 01 "Lantern" (docs/case01-lantern.md §9): the opening (52 the street at dusk,
     /// 53 the moving boxes as Pip steps out, 54 the owl house's round window), the reveal staged from the child's stickers
-    /// (55 a sticker shot with Mr. Vale's sticker, 56 the stepping stones, 57 the star lantern on the hook, 134 June in the
+    /// (55 a sticker shot with Mr. Vale's sticker, 56 the stepping stones, 57 the star lantern on the hook, 137 June in the
     /// loft with her star paper) and the ending (74 Aunt Kit showing the badge, 71 the badge on Pip's porch); on the next
     /// load "the street remembers" (135..135e) and the case page with its discs (136). Every other beat, and other
     /// stickers' shots through a second reveal built from other stickers, is captured small ("r_*") for review only.
@@ -205,9 +205,9 @@ namespace SpookyStreet.Tests.Visual
                 }
                 else if (id == "loft")
                 {
-                    // 134: June on her stool in the loft, her star paper on her knees; 134b she looks up from it.
-                    yield return At(id, LanternCutscenes.LoftLookUpAt - 0.4f, "134_reveal_loft_paper");
-                    yield return At(id, LanternCutscenes.LoftLookUpAt + 1.1f, "134b_reveal_loft_look_up");
+                    // 137: June on her stool in the loft, her star paper on her knees; 137b she looks up from it.
+                    yield return At(id, LanternCutscenes.LoftLookUpAt - 0.4f, "137_reveal_loft_paper");
+                    yield return At(id, LanternCutscenes.LoftLookUpAt + 1.1f, "137b_reveal_loft_look_up");
                 }
                 else
                 {
@@ -242,8 +242,9 @@ namespace SpookyStreet.Tests.Visual
                 }
                 else if (beat.Id == "badge_show")
                 {
-                    // 74: Aunt Kit kneeling behind Pip, showing the badge in her hand (from her right, before the press)
-                    yield return At("badge_show", (Case01PoseArt.PinShow + Case01PoseArt.PinAt) * 0.5f * pin + 0.05f, "74_ending_kit_badge");
+                    // 74: Aunt Kit kneeling behind Pip, the badge held up high (from her right, before the press); 74c lowering it
+                    yield return At("badge_show", Case01PoseArt.PinShow * pin + 0.05f, "74_ending_kit_badge");
+                    yield return At("badge_show", (Case01PoseArt.PinShow + Case01PoseArt.PinAt) * 0.5f * pin + 0.05f, "74c_ending_kit_badge_low");
                 }
                 else if (beat.Id == "badge")
                 {

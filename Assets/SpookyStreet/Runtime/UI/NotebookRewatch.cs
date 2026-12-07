@@ -139,14 +139,15 @@ namespace SpookyStreet.UI
                 // The ending (the badge pinned on Pip's cape) and the street the next day (the house with its booth open).
                 if (_finalCard != null && Offers(C01Cutscenes.EndingId))
                 {
-                    EndingButton = Disc(_finalCard.transform, "WatchEnding", "pg.cape", new Vector2(1f, 0f), new Vector2(-190f, 70f),
+                    // A column up the case page's right edge, clear of the Replay button and the discoveries line.
+                    EndingButton = Disc(_finalCard.transform, "WatchEnding", "pg.cape", new Vector2(1f, 0f), new Vector2(-74f, 166f),
                         SpookyStreet.Core.Localization.LocalizationKeys.Lantern.WatchEnding, () => Play(C01Cutscenes.EndingId));
                 }
 
                 if (_finalCard != null && Offers(C01Cutscenes.StreetRemembersId))
                 {
                     StreetButton = Disc(_finalCard.transform, "WatchStreet", "pg.house_open", new Vector2(1f, 0f),
-                        new Vector2(-306f, 70f), Keys.WatchStreet, () => Play(C01Cutscenes.StreetRemembersId));
+                        new Vector2(-74f, 262f), Keys.WatchStreet, () => Play(C01Cutscenes.StreetRemembersId));
                 }
             }
 

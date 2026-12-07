@@ -231,14 +231,13 @@ namespace SpookyStreet.Case
                 return;
             }
 
-            // Its face (+Z) tilted up toward her (up 0.78, back 0.62), its long side across her lap, its middle at the
-            // contract's point; then carried by her left hand.
-            Quaternion prefab = paper.transform.rotation; // spawned unturned: the FBX root's own rotation
-            var normal = new Vector3(0f, 0.78f, -0.62f);
-            var top = new Vector3(0f, -0.62f, -0.78f);
+            // Tilted up toward her (normal up 0.78, back 0.62), its long side across her lap, its middle at the contract's
+            // point (the placement Case01PoseCaptureTests 139e reviewed); then carried by her left hand.
+            Vector3 normal = (Vector3.up * 0.78f - (facing * Vector3.forward) * 0.62f).normalized;
+            Vector3 across = -(facing * Vector3.right);
             paper.transform.SetPositionAndRotation(
                 at + facing * new Vector3(-Case01PoseArt.StarPaperLeft, Case01PoseArt.StarPaperHeight, Case01PoseArt.StarPaperForward),
-                facing * Quaternion.LookRotation(normal, top) * prefab);
+                Quaternion.LookRotation(-normal, Vector3.Cross(-normal, across)));
             paper.transform.SetParent(hand, true);
             _spawned.Add(paper);
             StarPaper = paper.transform;
@@ -317,10 +316,14 @@ namespace SpookyStreet.Case
 
             BeaLantern = lantern.transform;
             Quaternion prefab = lantern.transform.rotation;
+            // Its top (ring) under her fingers, wherever the model's origin is.
+            lantern.SetActive(true);
+            float top = ModelKit.RendererBounds(lantern).max.y - lantern.transform.position.y;
+            lantern.SetActive(false);
             _riders.Add(new Rider(lantern.transform, u =>
             {
                 // It hangs by its ring from her fingers, its face toward where she faces.
-                lantern.transform.SetPositionAndRotation(hand.position + Vector3.down * Case01PoseArt.HangRingDrop,
+                lantern.transform.SetPositionAndRotation(hand.position + Vector3.down * (top + 0.02f),
                     Quaternion.Euler(0f, bea.transform.eulerAngles.y + 180f, 0f) * prefab);
                 return true;
             }, 4f));

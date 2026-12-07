@@ -319,8 +319,8 @@ namespace SpookyStreet.Tests.Visual
             Director.Captions.Clear();
             yield return null;
             var boot = set.BootPrintAt;
-            // from her right and in front, over the bed (her left is the house wall)
-            brain = Frame(me + face * new Vector3(1.1f, 1.3f, 0.8f), boot + Vector3.up * 0.2f);
+            // from her left and in front, over the pumpkins (her right is the house wall)
+            brain = Frame(me + face * new Vector3(-1.1f, 1.3f, 0.8f), boot + Vector3.up * 0.2f);
             yield return Shot("126d_kit_measure");
             Release(brain);
             SkipTalk();
