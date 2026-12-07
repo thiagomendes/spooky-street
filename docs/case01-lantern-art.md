@@ -183,3 +183,13 @@ LanternArtKitPlayTests 5/5, Case01ArtCaptureTests 1/1). The log shows all 12 pie
 the boot print in Measure and the badge at (0, 0.80, -0.134) from Pip in Idle. Frames looked at: 126 (star on the hook),
 126b/126c (gate open and shut), 126d (Measure), 126e (bed with prints and boot print), 126f (string lit), 126g (badge on
 the cape), 72/72b (fold), 73/73b (June hangs the bat lantern in her window), 74/74b/71 (Aunt Kit pins the badge).
+
+Captures: `LanternCaseCaptureTests` 126d (Measure, close), 126h (prints toward the gate), 126i (Measure from the play
+camera, no leftover caption), 126j (badge at play distance), 126k/126l (bat lantern in June's window);
+`CutsceneCaptureTests` 137/137b (loft, star paper, look up), 74/74c/74b/71 (badge held up, lowered, pressed, on the
+cape), 135..135e ("the street remembers"), 136 (case page with the reveal, ending and street discs).
+
+CI: run 47787119507 on `95f10a2`, green (Unity compile, EditMode, PlayMode, Visual). Frames looked at: all of the above.
+Weak: Bea's cat lantern reads as held beside her shoulder rather than hanging below her hand; the loft is dim, so the
+star on June's paper is small; no gestures were added to the lantern case's dialogue lines (the gesture table is keyed
+to the old case's script and its tests).
