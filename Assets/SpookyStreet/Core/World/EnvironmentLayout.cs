@@ -454,7 +454,7 @@ namespace SpookyStreet.Core.World
         /// house: south of the yards' north line, so the walk east of it stays clear.</summary>
         public const float PumpkinBedX = 5.6f;
 
-        public const float PumpkinBedZ = -20.15f;
+        public const float PumpkinBedZ = Case01Art.BedZ;
 
         public const float PumpkinBedYaw = 90f;
 

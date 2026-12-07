@@ -5,6 +5,7 @@ using System.Linq;
 using SpookyStreet.App;
 using SpookyStreet.Characters;
 using SpookyStreet.Controls;
+using SpookyStreet.Core.Animation;
 using SpookyStreet.Core.Art;
 using SpookyStreet.Core.Case;
 using SpookyStreet.Core.Flow;
@@ -899,6 +900,9 @@ namespace SpookyStreet.Case
                     Bench.Begin(LanternShots.WindowView, BenchView.ShotHoldSeconds);
                     _shotHeld = true;
                     break;
+                case LanternActionKind.MeasurePrints:
+                    StageMeasure();
+                    break;
                 case LanternActionKind.Talk:
                     if (action.Witness == LanternWitness.June && step.Gains(LanternFact.JuneMet) && !step.State.Stamped)
                     {
@@ -906,9 +910,55 @@ namespace SpookyStreet.Case
                         _juneWalkPending = true;
                     }
 
+                    if (action.Witness == LanternWitness.June && SaysShyHello(step))
+                    {
+                        // "Oh! Hello…": hands folded, a small low wave, a toe scuff (no prop, no direction: D26).
+                        Cast?.June?.PlayGesture(CharacterClips.ShyHello, null);
+                    }
+
                     break;
             }
+
+            if (_shotHeld)
+            {
+                // A held case shot starts clean: no street caption left over from before it (e.g. the Lantern Walk's).
+                Captions.Clear();
+            }
         }
+
+        private static bool SaysShyHello(LanternStep step)
+        {
+            foreach (var line in step.Lines)
+            {
+                if (line.Key == LanternKeys.JuneShy)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Measure (§3): Pip stands beside the small prints and sets her boot by the middle one, then steps back; her
+        /// boot print stays in the soil. The clip compares; the child concludes (D26).
+        /// </summary>
+        private void StageMeasure()
+        {
+            if (Props == null)
+            {
+                return;
+            }
+
+            var spot = Props.MeasureSpot;
+            _pip.Teleport(new Vector3(spot.Position.X, spot.Position.Y + 0.02f, spot.Position.Z));
+            _pip.transform.rotation = Quaternion.Euler(0f, spot.FacingYaw, 0f);
+            var avatar = _pip.GetComponent<PipAvatar>();
+            MeasurePlayed = avatar != null && avatar.Animator != null && avatar.Animator.PlayOneShot(PipClips.Measure);
+        }
+
+        /// <summary>Whether the last Measure played Pip's Measure clip (false without her model: the greybox stands still).</summary>
+        public bool MeasurePlayed { get; private set; }
 
         /// <summary>
         /// The stamp's payoff (§5): the cutscene package plays the reveal when it can; otherwise June's lines play on the

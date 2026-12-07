@@ -40,6 +40,16 @@ namespace SpookyStreet.Core.Cutscenes
         /// </summary>
         public const string OwlShow = "world.owl_show";
 
+        /// <summary>Case 01's ending: Pip stands at the lantern table and folds a bat lantern (FoldLantern; the lantern shows
+        /// in her hand, then lies on the table).</summary>
+        public const string FoldBatLantern = "world.c01_fold_bat";
+
+        /// <summary>Case 01's ending: June stands at her own window and hangs the bat lantern in it (HangLantern).</summary>
+        public const string HangBatLantern = "world.c01_hang_bat";
+
+        /// <summary>Case 01's ending: Aunt Kit kneels behind Pip and pins the detective badge on her cape (PinBadge).</summary>
+        public const string PinBadge = "world.c01_pin_badge";
+
         private const string GlintPrefix = "world.glint.";
 
         /// <summary>

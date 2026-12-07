@@ -4,6 +4,7 @@ using SpookyStreet.App;
 using SpookyStreet.Case;
 using SpookyStreet.Core.Case;
 using SpookyStreet.Core.Cutscenes;
+using SpookyStreet.Core.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -215,11 +216,29 @@ namespace SpookyStreet.Tests.Visual
             }
 
             Assert.AreEqual(LanternCutscenes.EndingId, Player.LastId, "the ending follows the reveal");
+            float fold = Case01PoseArt.FoldLantern.Seconds;
+            float hang = Case01PoseArt.HangLantern.Seconds;
+            float pin = Case01PoseArt.PinBadge.Seconds;
             foreach (var beat in LanternCutscenes.Ending.Beats)
             {
-                if (beat.Id == "badge")
+                if (beat.Id == "fold")
                 {
-                    yield return At("badge", 2.4f, "71_ending_badge");
+                    // 72: Pip folding at the lantern table (her pail on it); 72b the bat lantern held up, done
+                    yield return At("fold", 1.6f, "72_ending_fold");
+                    yield return At("fold", (Case01PoseArt.FoldShow + Case01PoseArt.FoldSetDown) * 0.5f * fold, "72b_ending_fold_bat");
+                }
+                else if (beat.Id == "window")
+                {
+                    // 73: June at her window lifting the bat lantern to the hook; 73b hung, her hands away
+                    yield return At("window", (Case01PoseArt.HangShow + Case01PoseArt.HangRelease) * 0.5f * hang, "73_ending_june_hang");
+                    yield return At("window", Case01PoseArt.HangRelease * hang + 0.8f, "73b_ending_june_hung");
+                }
+                else if (beat.Id == "badge")
+                {
+                    // 74: Aunt Kit kneeling behind Pip, showing the badge; 74b the press; 71 the badge on Pip's cape
+                    yield return At("badge", (Case01PoseArt.PinShow + Case01PoseArt.PinAt) * 0.5f * pin, "74_ending_kit_badge");
+                    yield return At("badge", Case01PoseArt.PinPat1 * pin, "74b_ending_kit_pin");
+                    yield return At("badge", Case01PoseArt.PinBadge.Seconds - 0.2f, "71_ending_badge");
                 }
                 else
                 {

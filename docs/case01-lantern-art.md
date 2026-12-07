@@ -138,3 +138,29 @@ tested them; WP4 owns the final placement.
   hedges. 134b: the gate and modules sit in the hedge line east of the house. 134d: unchanged (the trail is three pale
   specks beside the bed). 134, 134e, 134f, 134g as in run 1. In 134g the orange scrap, lying on the lawn, shows only
   its edge: the lawn's grass shell covers its middle (it reads solid in the Blender sheet).
+
+## 6. In the street (WP4 wiring, branch `feature/case01-lantern-artkit`)
+
+`LanternSet.UseArtKit` is on: the case's own set builds all twelve pieces from the kit, one `ModelKit` per atlas
+(`Case01Art.AtlasOf`). The yard pieces had been loaded with the props atlas, whose transparent texels hid the gate's leaf.
+Placement: gate (6, 0, -17.5) yaw 180 and hedges on the ground under the hedge line; the star hangs by its ring from
+Pip's hook (light at its centre, slow ±40° sway); the scrap 2 cm over the lawn; the bed at z -20.35 with a soil collider
+Pip stands on and a warm light; the prints in its soil (yaw 180); the string over the porch valance with its lights at
+the glow parts; the badge (first step only) on the cape bone `Cape_M1`, pinned on Pip's first Idle frame (pinned on her
+bind pose it sank into the cape once Idle played).
+
+WP6 poses wired (`Case01PoseArt`, staging in `Core/Case/Lantern/LanternPoseStaging.cs`): Measure (Pip stands from the
+prints, her left boot planted 3.5 cm ahead of the print's heel, the boot print left after), June's ShyHello with her shy
+line, and the ending: Pip's FoldLantern at the table, June's HangLantern at her own dormer window in the loft (the gable
+round window is 6.75 m up, out of her reach), Aunt Kit's PinBadge kneeling behind Pip (a copy rides her hand to the
+press, then the cape's badge shows). Settle, end and skip put every figure and prop back. StarPaper and
+StarPaperLookUp are not wired: the star paper appears in the reveal only (D26) and that needs its own seat and shot.
+
+Captures: `LanternCaseCaptureTests` 126..126g (star on the hook, gate open and shut, Measure, bed with prints, string
+lit, badge on the cape) and `CutsceneCaptureTests` 72..74 (fold, June hanging, Kit pinning).
+
+CI: run 47756017583 on `e52a77e`, green (EditMode 1307/1307, PlayMode 212/212, Visual 42/42; Case01ArtImportTests 9/9,
+LanternArtKitPlayTests 5/5, Case01ArtCaptureTests 1/1). The log shows all 12 pieces as art, Pip's left boot 3.5 cm from
+the boot print in Measure and the badge at (0, 0.80, -0.134) from Pip in Idle. Frames looked at: 126 (star on the hook),
+126b/126c (gate open and shut), 126d (Measure), 126e (bed with prints and boot print), 126f (string lit), 126g (badge on
+the cape), 72/72b (fold), 73/73b (June hangs the bat lantern in her window), 74/74b/71 (Aunt Kit pins the badge).
