@@ -347,6 +347,19 @@ namespace SpookyStreet.Tests.Visual
         }
 
         /// <summary>Mean luminance of a small box of the last frame around a viewport point (0..1).</summary>
+        /// <summary>
+        /// A world point in the last captured frame. The capture renders at its own size and then gives the camera back
+        /// to the batchmode screen, whose aspect differs, so the projection is made at the captured frame's aspect.
+        /// </summary>
+        private static Vector3 CaptureViewport(Camera camera, Vector3 world)
+        {
+            var frame = FrameCapture.LastFrame;
+            camera.aspect = (float)frame.width / frame.height;
+            Vector3 viewport = camera.WorldToViewportPoint(world);
+            camera.ResetAspect();
+            return viewport;
+        }
+
         private static float BoxLuminance(Vector3 viewport, int half = 3)
         {
             var frame = FrameCapture.LastFrame;
@@ -427,9 +440,11 @@ namespace SpookyStreet.Tests.Visual
                 if (s.Measure)
                 {
                     var camera = GameBootstrap.Instance.CameraRig.OutputCamera;
-                    float headY = DoorStoops.Sill + DoorShadows.HeadHeight;
-                    float head = BoxLuminance(camera.WorldToViewportPoint(frame.TransformPoint(new Vector3(root, headY, wall))));
-                    float glass = BoxLuminance(camera.WorldToViewportPoint(frame.TransformPoint(new Vector3(2f * centre - root, headY, wall))));
+                    // The middle of the head (below a hat or a bun), which stands over the tile's centre, just ahead of the root.
+                    float headY = DoorStoops.Sill + DoorShadows.HeadHeight - 0.05f;
+                    float headX = root + toward * DoorShadows.TileAhead;
+                    float head = BoxLuminance(CaptureViewport(camera, frame.TransformPoint(new Vector3(headX, headY, wall))));
+                    float glass = BoxLuminance(CaptureViewport(camera, frame.TransformPoint(new Vector3(2f * centre - headX, headY, wall))));
                     Debug.Log($"[TrickOrTreatCaptureTests] {s.Close}: head luminance {head:F3}, frosted glass beside it {glass:F3}");
                     Assert.Greater(glass, 0.35f, s.Id + ": the frosted window is lit");
                     Assert.Less(head, glass * 0.7f, s.Id + ": the neighbour's head reads darker than the frosted glass beside it");
