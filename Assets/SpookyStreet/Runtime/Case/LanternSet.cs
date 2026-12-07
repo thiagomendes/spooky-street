@@ -63,9 +63,12 @@ namespace SpookyStreet.Case
         /// <summary>Slow turn of the star lantern on its hook (degrees per second).</summary>
         public const float StarTurnSpeed = 14f;
 
-        private ModelKit _kit;
+        private ModelKit _props;
+        private ModelKit _yard;
         private MaterialLibrary _materials;
         private Transform _star;
+        private Quaternion _starRest;
+        private bool _starArt;
         private Light _starLight;
         private Transform _hat;
         private Vector3 _hatRestWorld;
@@ -74,6 +77,7 @@ namespace SpookyStreet.Case
         private float _clock;
         private Transform _gateLeaf;
         private Quaternion _gateOpen;
+        private Quaternion _gateRest;
         private bool _gateArt;
         private float _gateSwing;
         private GameObject _bootPrint;
@@ -82,6 +86,8 @@ namespace SpookyStreet.Case
         private readonly List<GameObject> _stringLit = new List<GameObject>();
         private readonly List<Transform> _stringArtGlows = new List<Transform>();
         private Transform _badge;
+        private bool _badgeEarned;
+        private bool _badgeHeld;
         private Transform _pip;
         private Material _glowOn;
         private Material _glowOff;
@@ -107,12 +113,30 @@ namespace SpookyStreet.Case
 
         public Transform GateLeaf => _gateLeaf;
 
+        /// <summary>The badge on Pip's cape (carried by her <see cref="Case01Art.BadgeMountBone"/>), shown or not.</summary>
+        public Transform Badge => _badge;
+
         /// <summary>
-        /// Whether the set loads the WP2 art kit's models (docs/case01-lantern-art.md). Off until the switch to the kit,
-        /// which also wires each model's own atlas (the yard pieces are on Case01Yard, not Case01Props): until then the
-        /// case plays on its greybox stand-ins.
+        /// Whether the set loads the WP2 art kit's models (docs/case01-lantern-art.md), each with its own atlas
+        /// (<see cref="Case01Art.AtlasOf"/>: the yard pieces are on Case01Yard, the props on Case01Props). A missing model
+        /// still falls back to its greybox stand-in.
         /// </summary>
-        public static bool UseArtKit { get; } = false;
+        public static bool UseArtKit { get; } = true;
+
+        /// <summary>How many art models the set builds when the whole kit is imported (tests).</summary>
+        public const int ArtModelCount = 12;
+
+        /// <summary>The point light over the pumpkin bed, so its soil and the prints read at night.</summary>
+        public Light BedLight { get; private set; }
+
+        /// <summary>Where Pip stands for Measure (beside the prints, the middle one by her planted boot).</summary>
+        public CastSpot MeasureSpot { get; private set; }
+
+        /// <summary>Where Pip's boot print lies (the middle of it, on the soil).</summary>
+        public Vector3 BootPrintAt => _bootPrint != null ? _bootPrint.transform.position : Vector3.zero;
+
+        /// <summary>The side gate's leaf drawn shut (captures of the gate's rest; play always shows it open).</summary>
+        public bool GateShut { get; set; }
 
         /// <summary>How many models came from WP2 art rather than the greybox fallback.</summary>
         public int ArtModels { get; private set; }
@@ -123,7 +147,10 @@ namespace SpookyStreet.Case
             go.transform.SetParent(parent, false);
             var set = go.AddComponent<LanternSet>();
             set._materials = materials;
-            set._kit = UseArtKit && materials != null ? new ModelKit(materials, Folder) { FallbackAtlas = "Case01Props" } : null;
+            // One kit per atlas: a model without its own BaseColor takes its kit's atlas (one kit for both loaded the
+            // yard pieces with the props atlas, whose transparent texels hid the gate's leaf).
+            set._props = UseArtKit && materials != null ? new ModelKit(materials, Folder) { FallbackAtlas = Case01Art.PropsAtlas } : null;
+            set._yard = UseArtKit && materials != null ? new ModelKit(materials, Folder) { FallbackAtlas = Case01Art.YardAtlas } : null;
             set._pip = pip;
             set._glowOn = materials != null ? materials.Glow(Palette.CandyCornYellow, 2.2f) : null;
             set._glowOff = materials != null ? materials.Get(Palette.WarmPaper * 0.55f) : null;
@@ -136,7 +163,9 @@ namespace SpookyStreet.Case
             // The star lantern hangs from the hook's arm where Pip's own lantern would.
             Vector3 at = hang ?? new Vector3(LanternArt.PorchHookX - LanternArt.HangX, LanternArt.PorchHookY + LanternArt.HangHeight,
                 LanternArt.PorchHookZ);
-            _star = Model(StarLanternModel, at + Vector3.down * 0.25f, 0f, () =>
+            // The art hangs by its ring's top at the hook's hang point; the greybox star is drawn about its middle.
+            bool starArt = Has(StarLanternModel);
+            _star = Model(StarLanternModel, starArt ? at : at + Vector3.down * Case01Art.StarDropToCentre, LanternArt.PorchHookYaw - 20f, () =>
             {
                 var root = new GameObject(StarLanternModel).transform;
                 var body = Shape(PrimitiveType.Sphere, root, "Star_Glow", Vector3.zero, new Vector3(0.3f, 0.3f, 0.12f), Palette.NightViolet);
@@ -150,9 +179,11 @@ namespace SpookyStreet.Case
 
                 return root;
             });
+            _starArt = starArt;
+            _starRest = _star.rotation;
             var lightGo = new GameObject("StarLanternLight");
             lightGo.transform.SetParent(transform, false);
-            lightGo.transform.position = _star.position;
+            lightGo.transform.position = at + Vector3.down * Case01Art.StarDropToCentre;
             _starLight = lightGo.AddComponent<Light>();
             _starLight.type = LightType.Point;
             _starLight.color = new Color(0.7f, 0.75f, 1f);
@@ -183,8 +214,9 @@ namespace SpookyStreet.Case
             _windowLamp = lamp;
 
             // The decoy: a crinkly orange scrap on Pip's front path.
+            // Lifted over the lawn's swells (up to 18 mm over the ground the rays meet), so it never sinks into them.
             var scrapAt = LanternStage.OrangeScrapSpot;
-            _scrap = Model(OrangeScrapModel, new Vector3(scrapAt.X, scrapAt.Y, scrapAt.Z), 25f, () =>
+            _scrap = Model(OrangeScrapModel, new Vector3(scrapAt.X, Ground(scrapAt.X, scrapAt.Z, scrapAt.Y, false) + FlatPropLift, scrapAt.Z), 25f, () =>
             {
                 var root = new GameObject(OrangeScrapModel).transform;
                 Shape(PrimitiveType.Cube, root, "Scrap", new Vector3(0f, 0.01f, 0f), new Vector3(0.16f, 0.01f, 0.11f), Palette.JackOrange)
@@ -195,7 +227,8 @@ namespace SpookyStreet.Case
             BuildSidePassage();
 
             // The pumpkin bed and the small pointy prints in its soil; Pip's boot print beside one after Measure.
-            Model(EnvironmentLayout.PumpkinBedModel, new Vector3(EnvironmentLayout.PumpkinBedX, 0f, EnvironmentLayout.PumpkinBedZ),
+            float bedY = Ground(EnvironmentLayout.PumpkinBedX, EnvironmentLayout.PumpkinBedZ, 0f, false);
+            Model(EnvironmentLayout.PumpkinBedModel, new Vector3(EnvironmentLayout.PumpkinBedX, bedY, EnvironmentLayout.PumpkinBedZ),
                 EnvironmentLayout.PumpkinBedYaw, () =>
                 {
                     var root = new GameObject(EnvironmentLayout.PumpkinBedModel).transform;
@@ -204,8 +237,9 @@ namespace SpookyStreet.Case
                     Shape(PrimitiveType.Sphere, root, "Pumpkin1", new Vector3(0.65f, 0.11f, -0.18f), new Vector3(0.24f, 0.2f, 0.24f), Palette.JackOrange);
                     return root;
                 });
+            BuildBedGround(bedY);
             var prints = LanternStage.SmallPrintsSpot;
-            Model(PrintsModel, new Vector3(prints.X, prints.Y, prints.Z), 0f, () =>
+            Model(PrintsModel, new Vector3(prints.X, bedY + prints.Y, prints.Z), Case01Art.PrintsYaw, () =>
             {
                 var root = new GameObject(PrintsModel).transform;
                 for (int i = 0; i < 3; i++)
@@ -216,7 +250,10 @@ namespace SpookyStreet.Case
 
                 return root;
             });
-            _bootPrint = Model(BootPrintModel, new Vector3(prints.X + 0.22f, prints.Y, prints.Z), 0f, () =>
+            // Pip's boot print lies where her planted boot was (Measure), pointing the way she faced.
+            MeasureSpot = LanternPoseStaging.MeasureStand(new StagePoint(prints.X, bedY + prints.Y, prints.Z), Case01Art.PrintsYaw);
+            var boot = LanternPoseStaging.MeasureBoot(MeasureSpot);
+            _bootPrint = Model(BootPrintModel, new Vector3(boot.X, bedY + prints.Y, boot.Z), MeasureSpot.FacingYaw, () =>
             {
                 var root = new GameObject(BootPrintModel).transform;
                 Shape(PrimitiveType.Cylinder, root, "Boot", new Vector3(0f, 0.006f, 0f), new Vector3(0.11f, 0.004f, 0.2f), new Color(0.05f, 0.03f, 0.03f));
@@ -224,8 +261,9 @@ namespace SpookyStreet.Case
             }).gameObject;
 
             // Star scraps on the lantern table.
+            // Its origin is the table top's centre (the table stands on the floor at the table spot).
             var table = LanternStage.TableSpot;
-            Model(TableScrapsModel, new Vector3(table.X, table.Y + 0.01f, table.Z), LivingStreetLayout.TableYaw, () =>
+            Model(TableScrapsModel, new Vector3(table.X, Case01Art.TableScrapsLift, table.Z), LivingStreetLayout.TableYaw, () =>
             {
                 var root = new GameObject(TableScrapsModel).transform;
                 for (int i = 0; i < 4; i++)
@@ -240,8 +278,8 @@ namespace SpookyStreet.Case
             BuildString();
 
             // The detective badge on Pip's cape (shown from the stamp on, and on every later visit).
-            var bone = _pip != null ? ModelKit.FindDeep(_pip, "Cape_M1") : null;
-            var badge = _kit != null && _pip != null && _kit.Has(BadgeModel) ? _kit.Spawn(BadgeModel, transform, Vector3.zero) : null;
+            var bone = _pip != null ? ModelKit.FindDeep(_pip, Case01Art.BadgeMountBone) : null;
+            var badge = _pip != null ? SpawnBadge(transform) : null;
             if (badge != null)
             {
                 // Pinned in world space where the contract measures it, turned like Pip, then carried by her cape.
@@ -269,7 +307,8 @@ namespace SpookyStreet.Case
             foreach (var p in EnvironmentLayout.SidePassage)
             {
                 bool gate = p.Model == EnvironmentLayout.SideGateModel;
-                var piece = Model(p.Model, new Vector3(p.X, p.Y, p.Z), p.Yaw, () =>
+                // On the ground under the hedge line: the lowest hit, since the shipped line's collider boxes stand there.
+                var piece = Model(p.Model, new Vector3(p.X, Ground(p.X, p.Z, p.Y, true), p.Z), p.Yaw, () =>
                 {
                     var root = new GameObject(p.Model).transform;
                     if (gate)
@@ -298,6 +337,7 @@ namespace SpookyStreet.Case
                     _gateLeaf = ModelKit.FindDeep(piece, GateLeafPart);
                     if (_gateLeaf != null)
                     {
+                        _gateRest = _gateLeaf.localRotation;
                         // Open, swung in toward the yards, the latch up: the way June came. The art's leaf turns about
                         // its model's up (WP2: rest * AngleAxis(open, forward)); the greybox leaf about world up.
                         _gateLeaf.localRotation = art
@@ -327,7 +367,7 @@ namespace SpookyStreet.Case
 
         private void BuildString()
         {
-            var art = _kit != null && _kit.Has(StringModel) ? _kit.Spawn(StringModel, transform, StringAt, 180f) : null;
+            var art = Has(StringModel) ? KitFor(StringModel).Spawn(StringModel, transform, StringAt, Case01Art.StringYaw) : null;
             if (art != null)
             {
                 ArtModels++;
@@ -335,8 +375,8 @@ namespace SpookyStreet.Case
 
             for (int i = 0; i < StringCount; i++)
             {
-                Transform lantern = art != null ? ModelKit.FindDeep(art.transform, "StringLantern" + (i + 1)) : null;
-                Transform glow = art != null ? ModelKit.FindDeep(art.transform, "PaperLanternString" + (i + 1) + "_Glow") : null;
+                Transform lantern = art != null ? ModelKit.FindDeep(art.transform, Case01Art.StringLantern(i + 1)) : null;
+                Transform glow = art != null ? ModelKit.FindDeep(art.transform, Case01Art.StringGlow(i + 1)) : null;
                 if (lantern == null)
                 {
                     float size = i == BigIndex ? 0.3f : 0.18f;
@@ -353,7 +393,9 @@ namespace SpookyStreet.Case
                 _stringArtGlows.Add(art != null ? glow : null);
                 var light = new GameObject("StringLight" + (i + 1)).AddComponent<Light>();
                 light.transform.SetParent(transform, false);
-                light.transform.position = lantern.position;
+                // At the paper's middle (the art's pivot is its hang point on the cord).
+                var paper = glow != null ? glow.GetComponent<Renderer>() : null;
+                light.transform.position = paper != null ? paper.bounds.center : lantern.position;
                 light.type = LightType.Point;
                 light.color = new Color(1f, 0.78f, 0.45f);
                 light.range = i == BigIndex ? 2.4f : 1.4f;
@@ -386,7 +428,46 @@ namespace SpookyStreet.Case
             }
 
             LitOnString = lit;
-            _badge?.gameObject.SetActive(LanternProgress.Badge(streetRemembersCase, state) == BadgeStep.JuniorDetective);
+            _badgeEarned = LanternProgress.Badge(streetRemembersCase, state) == BadgeStep.JuniorDetective;
+            _badge?.gameObject.SetActive(_badgeEarned && !_badgeHeld);
+        }
+
+        /// <summary>
+        /// The badge ceremony (ending beat 4): while true the badge on Pip's cape is hidden, since Aunt Kit carries a copy
+        /// of it (<see cref="SpawnBadge"/>) to the press; false shows it again as the facts say.
+        /// </summary>
+        public void HoldBadge(bool held)
+        {
+            _badgeHeld = held;
+            _badge?.gameObject.SetActive(_badgeEarned && !_badgeHeld);
+        }
+
+        /// <summary>The badge's art with its first step only (case 01's), under <paramref name="parent"/> at its origin;
+        /// null when the model is missing.</summary>
+        public GameObject SpawnBadge(Transform parent)
+        {
+            if (!Has(BadgeModel))
+            {
+                return null;
+            }
+
+            var badge = KitFor(BadgeModel).Spawn(BadgeModel, parent, Vector3.zero);
+            for (int i = 1; i < Case01Art.BadgeSteps.Count; i++)
+            {
+                var step = ModelKit.FindDeep(badge.transform, Case01Art.BadgeSteps[i]);
+                if (step != null)
+                {
+                    step.gameObject.SetActive(false);
+                }
+            }
+
+            foreach (var r in badge.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            RemoveColliders(badge);
+            return badge;
         }
 
         /// <summary>The string's small lanterns light left to right: who, way, then the extra why; the last waits for case 02.</summary>
@@ -415,7 +496,17 @@ namespace SpookyStreet.Case
             _clock += dt;
             if (_star != null && _star.gameObject.activeSelf)
             {
-                _star.Rotate(0f, StarTurnSpeed * dt, 0f, Space.World);
+                if (_starArt)
+                {
+                    // A slow pendulum turn about its ring (edge-on the star still reads by its band; a full spin would not).
+                    float sway = Case01Art.StarSwayDegrees * (AmbientMotion.ReducedMotion ? 0.33f : 1f) * Mathf.Sin(_clock * 0.45f);
+                    _star.rotation = Quaternion.AngleAxis(sway, Vector3.up) * _starRest;
+                }
+                else
+                {
+                    _star.Rotate(0f, StarTurnSpeed * dt, 0f, Space.World);
+                }
+
                 _starLight.intensity = 1.1f + 0.15f * Mathf.Sin(_clock * 2.3f);
             }
 
@@ -432,7 +523,7 @@ namespace SpookyStreet.Case
                 float amplitude = GateSwingAmplitude * (AmbientMotion.ReducedMotion ? 0.33f : 1f);
                 float degrees = _gateSwing * amplitude * Mathf.Sin(_clock * 1.7f) * (0.7f + 0.3f * Mathf.Sin(_clock * 0.53f));
                 GateSwingDegrees = degrees;
-                _gateLeaf.localRotation = _gateArt
+                _gateLeaf.localRotation = GateShut ? _gateRest : _gateArt
                     ? _gateOpen * Quaternion.AngleAxis(degrees, Vector3.forward)
                     : Quaternion.Euler(0f, degrees, 0f) * _gateOpen;
             }
@@ -445,9 +536,74 @@ namespace SpookyStreet.Case
             }
         }
 
+        /// <summary>Lift for the flat props on the lawn (the orange scrap) over the ground the rays meet.</summary>
+        public const float FlatPropLift = 0.02f;
+
+        /// <summary>The kit whose atlas <paramref name="model"/> is painted on.</summary>
+        private ModelKit KitFor(string model) => Case01Art.AtlasOf(model) == Case01Art.YardAtlas ? _yard : _props;
+
+        private bool Has(string model)
+        {
+            var kit = KitFor(model);
+            return kit != null && kit.Has(model);
+        }
+
+        /// <summary>
+        /// The ground's height at (x, z) by a ray from above, or <paramref name="fallback"/> when nothing is hit; the
+        /// lowest hit when <paramref name="lowest"/> (the hedge line, where the shipped line's collider boxes stand).
+        /// </summary>
+        private static float Ground(float x, float z, float fallback, bool lowest)
+        {
+            Physics.SyncTransforms();
+            float low = float.MaxValue;
+            float top = float.MinValue;
+            foreach (var hit in Physics.RaycastAll(new Vector3(x, 4f, z), Vector3.down, 8f, Physics.DefaultRaycastLayers,
+                         QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.GetComponentInParent<CharacterController>() != null)
+                {
+                    continue; // never a figure standing there
+                }
+
+                low = Mathf.Min(low, hit.point.y);
+                top = Mathf.Max(top, hit.point.y);
+            }
+
+            if (low == float.MaxValue)
+            {
+                return fallback;
+            }
+
+            // A hit far over the ground is a roof or a box, not the ground: keep the fallback then.
+            float found = lowest ? low : top;
+            return Mathf.Abs(found - fallback) < 0.4f ? found : fallback;
+        }
+
+        /// <summary>The bed's soil is ground Pip stands on: she steps onto it (4.5 cm) and her boots sit on the soil.</summary>
+        private void BuildBedGround(float bedY)
+        {
+            var go = new GameObject("PumpkinBedSoil");
+            go.transform.SetParent(transform, false);
+            go.transform.position = new Vector3(EnvironmentLayout.PumpkinBedX, bedY + Case01Art.SoilTop * 0.5f, EnvironmentLayout.PumpkinBedZ);
+            go.transform.rotation = Quaternion.Euler(0f, EnvironmentLayout.PumpkinBedYaw, 0f);
+            var box = go.AddComponent<BoxCollider>();
+            box.size = new Vector3(Case01Art.BedWidth, Case01Art.SoilTop, Case01Art.BedDepth);
+
+            // A warm lamp over the bed (as if from the house's side window), so the soil and the prints read at night.
+            var lamp = new GameObject("PumpkinBedLight").AddComponent<Light>();
+            lamp.transform.SetParent(transform, false);
+            lamp.transform.position = new Vector3(EnvironmentLayout.PumpkinBedX - 0.25f, bedY + 1.6f, EnvironmentLayout.PumpkinBedZ + 0.1f);
+            lamp.type = LightType.Point;
+            lamp.color = new Color(1f, 0.74f, 0.45f);
+            lamp.range = 2.6f;
+            lamp.intensity = 1.1f;
+            lamp.shadows = LightShadows.None;
+            BedLight = lamp;
+        }
+
         private Transform Model(string model, Vector3 at, float yaw, System.Func<Transform> greybox)
         {
-            var art = _kit != null && _kit.Has(model) ? _kit.Spawn(model, transform, at, yaw) : null;
+            var art = Has(model) ? KitFor(model).Spawn(model, transform, at, yaw) : null;
             if (art != null)
             {
                 ArtModels++;

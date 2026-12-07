@@ -8,6 +8,7 @@ using SpookyStreet.Core.Cutscenes;
 using SpookyStreet.Core.Flow;
 using SpookyStreet.Core.Nonverbal;
 using SpookyStreet.Core.World;
+using SpookyStreet.Player;
 using SpookyStreet.Save;
 using SpookyStreet.UI;
 using SpookyStreet.UI.Nonverbal;
@@ -110,10 +111,14 @@ namespace SpookyStreet.Case
             return cutscenes;
         }
 
+        /// <summary>Case 01's ending poses and their props (the fold, the window, the badge).</summary>
+        public CaseEndingPoses Poses { get; private set; }
+
         private void Initialize(CaseDirector director, GameBootstrap game)
         {
             _director = director;
             _game = game;
+            Poses = new CaseEndingPoses(director, game);
             _flow = game.Flow;
             _store = new CutsceneProgressStore(new DiskSaveFileSystem(), director.SaveDirectory);
             Try(() => _store.Load(director.State));
@@ -449,6 +454,14 @@ namespace SpookyStreet.Case
                     _pipWalk = cue;
                     _pipSegment = 1;
                     break;
+                case CastCueKind.OneShot:
+                    var avatar = pip.GetComponent<PipAvatar>();
+                    if (avatar != null && avatar.Animator != null)
+                    {
+                        avatar.Animator.PlayOneShot(cue.Clip);
+                    }
+
+                    break;
                 case CastCueKind.Hide:
                     _director.HidePipForCutscene(true);
                     break;
@@ -495,6 +508,25 @@ namespace SpookyStreet.Case
                 case CutsceneWorld.OwlShow:
                     _director.Workshop?.PlayShow();
                     break;
+                case CutsceneWorld.FoldBatLantern:
+                    Poses.Fold();
+                    break;
+                case CutsceneWorld.HangBatLantern:
+                    if (_director.Cast != null && _director.Cast.June != null)
+                    {
+                        SetShown(_director.Cast.June, true);
+                    }
+
+                    Poses.Hang();
+                    break;
+                case CutsceneWorld.PinBadge:
+                    if (_director.Cast != null && _director.Cast.Kit != null)
+                    {
+                        SetShown(_director.Cast.Kit, true);
+                    }
+
+                    Poses.Pin();
+                    break;
                 default:
                     if (CutsceneWorld.TryParseGlint(id, out string puppet, out bool soft))
                     {
@@ -532,6 +564,9 @@ namespace SpookyStreet.Case
                 StepWalks(dt);
                 StepGlint(dt);
             }
+
+            // On game time, as the figures' clips are (a held frame still lets them play on).
+            Poses.Tick(Time.deltaTime);
         }
 
         private void StepPipWalk(CutscenePlayer player)
@@ -734,6 +769,7 @@ namespace SpookyStreet.Case
         /// <summary>Everything a cutscene touched goes back to what the facts say.</summary>
         private void RestoreWorld()
         {
+            Poses.Clear();
             foreach (var pair in _hidden)
             {
                 foreach (var renderer in pair.Value)

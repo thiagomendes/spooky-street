@@ -141,23 +141,36 @@ namespace SpookyStreet.Core.Case
         /// <summary>The ending (§9, §10), about 26 s, after the reveal's first play; play starts behind Pip on her porch.</summary>
         public static readonly Cutscene Ending = BuildEnding();
 
+        /// <summary>The fold beat holds FoldLantern to its end (132 frames) with a breath after.</summary>
+        public const float FoldSeconds = 4.7f;
+
+        /// <summary>The badge beat holds PinBadge to its end (150 frames) with a breath after.</summary>
+        public const float BadgeSeconds = 5.3f;
+
         private static Cutscene BuildEnding()
         {
             var beats = new List<CutsceneBeat>();
             var table = LanternStage.TableSpot;
-            var window = LanternShots.RoundWindow;
             var porch = C01Cutscenes.PorchSpawn;
 
-            // 1. Pip folds a bat lantern at the lantern table.
-            beats.Add(new CutsceneBeat("fold", 4f,
-                    new CameraShot(P(table.X - 2.2f, 1.6f, table.Z + 2f), P(table.X, table.Y, table.Z), 34f)
-                        .DriftTo(P(table.X - 1.8f, 1.5f, table.Z + 1.7f), P(table.X, table.Y, table.Z), 30f))
-                .Caption(Keys.EndingFold));
+            // 1. Pip folds a bat lantern at the lantern table (FoldLantern, 4.4 s), seen from across the table so her hands
+            //    and the paper show.
+            var fold = LanternPoseStaging.FoldStand(P(table.X, 0f, table.Z), LivingStreetLayout.TableYaw);
+            var foldAim = LanternPoseStaging.Offset(fold.Position, fold.FacingYaw, 0.35f, 0f, 0.85f);
+            beats.Add(new CutsceneBeat("fold", FoldSeconds,
+                    new CameraShot(LanternPoseStaging.Offset(fold.Position, fold.FacingYaw, 2.2f, 1.0f, 1.55f), foldAim, 36f)
+                        .DriftTo(LanternPoseStaging.Offset(fold.Position, fold.FacingYaw, 2.0f, 0.9f, 1.5f), foldAim, 34f))
+                .Caption(Keys.EndingFold)
+                .World(0f, CutsceneWorld.FoldBatLantern));
 
-            // 2. The bat lantern for June's round window.
+            // 2. June hangs the bat lantern in her own window (HangLantern): the loft, from inside, beside her.
+            var june = LanternPoseStaging.HangStand(LanternPoseStaging.JuneWindowHook, LanternPoseStaging.JuneWindowYaw);
+            var hangAim = LanternPoseStaging.Offset(june.Position, june.FacingYaw, 0.12f, -0.12f, 0.95f);
             beats.Add(new CutsceneBeat("window", 4f,
-                    new CameraShot(P(1.4f, 1.5f, -6f), window, 20f).DriftTo(P(1.2f, 1.55f, -5.4f), window, 16f))
-                .Caption(Keys.EndingWindow));
+                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.6f, -2.0f, 1.1f), hangAim, 44f)
+                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.55f, -1.85f, 1.05f), hangAim, 42f))
+                .Caption(Keys.EndingWindow)
+                .World(0f, CutsceneWorld.HangBatLantern));
 
             // 3. Aunt Kit opens her booth; the owl crest over it.
             beats.Add(new CutsceneBeat("booth", 4f,
@@ -165,11 +178,18 @@ namespace SpookyStreet.Core.Case
                         .From(CutsceneAnchors.BoothCrest))
                 .Caption(Keys.EndingBooth));
 
-            // 4. The badge on Pip's cape, on her porch.
-            beats.Add(new CutsceneBeat("badge", 5f,
-                    new CameraShot(P(1.9f, 1.4f, -11.2f), P(0f, 1.38f, -13.4f), 38f).DriftTo(P(1.85f, 1.42f, -11.3f), P(0f, 1.42f, -13.4f), 36f))
+            // 4. The badge on Pip's cape, on her porch: Aunt Kit kneels behind her and pins it (PinBadge, 5 s), seen from
+            //    Pip's left and a little behind, so the cape and the badge show.
+            var pip = new CastSpot(porch.X, porch.Y, porch.Z, 0f);
+            var kit = LanternPoseStaging.KitPin(pip);
+            var badge = LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, Case01PoseArt.KitBehindPip - Case01Art.BadgeBehind,
+                Case01PoseArt.KitRightOfPip, Case01Art.BadgeHeight);
+            beats.Add(new CutsceneBeat("badge", BadgeSeconds,
+                    new CameraShot(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, -0.2f, 1.9f, 1.1f), badge, 40f)
+                        .DriftTo(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, -0.1f, 1.8f, 1.08f), badge, 38f))
                 .Caption(Keys.EndingBadge)
-                .Cue(CastCue.Place(0f, CastActor.Pip, porch, 0f)));
+                .Cue(CastCue.Place(0f, CastActor.Pip, porch, 0f))
+                .World(0.05f, CutsceneWorld.PinBadge));
 
             // 5. The lantern string lights over Pip's porch.
             var stringAt = P(0f, 2.86f, -16.34f);

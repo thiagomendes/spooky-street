@@ -185,6 +185,15 @@ namespace SpookyStreet.Tests.Visual
             }
 
             game.Ui.FirstPrompt.SetActive(false);
+            // The review stages the kit by hand: the case's own set (which now builds the same pieces) steps aside, so
+            // nothing is drawn twice and the rays meet the ground, not the set's bed.
+            var caseSet = game.Director.Props != null ? game.Director.Props.gameObject : null;
+            if (caseSet != null)
+            {
+                caseSet.SetActive(false);
+            }
+
+            Physics.SyncTransforms();
             var root = new GameObject("Case01ArtCapture").transform;
 
             // the porch: the star on Pip's hook, the string on the porch roof (two small and the big one lit)
@@ -290,6 +299,10 @@ namespace SpookyStreet.Tests.Visual
             }
 
             Object.Destroy(root.gameObject);
+            if (caseSet != null)
+            {
+                caseSet.SetActive(true);
+            }
         }
     }
 }

@@ -76,7 +76,7 @@ namespace SpookyStreet.Core.Case
         /// south of the yards' north fence so the passage beside it stays clear (settled by WP4; the art kit's bed is
         /// placed here by the world).
         /// </summary>
-        public static readonly StagePoint SmallPrintsSpot = new StagePoint(5.32f, 0.045f, -20.1f);
+        public static readonly StagePoint SmallPrintsSpot = new StagePoint(Case01Art.PrintsX, Case01Art.PrintsY, Case01Art.PrintsZ);
 
         /// <summary>Nana Pearl's door, facing the garden gate across the east lane.</summary>
         public static readonly StagePoint NanaDoorSpot = new StagePoint(39.2f, 0f, 8.7f);

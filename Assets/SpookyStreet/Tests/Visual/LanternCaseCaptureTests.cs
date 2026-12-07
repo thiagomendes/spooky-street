@@ -225,7 +225,7 @@ namespace SpookyStreet.Tests.Visual
             var byJune = new Vector3(june.x - 1.1f, CaseRouteLayout.LoftY, june.z + 0.9f);
             yield return Stand(byJune, june, 2.0f);
             Director.Do(LanternAction.Talk(LanternWitness.June));
-            yield return Wait(0.8f);
+            yield return Wait(1.2f); // her shy hello: the small low wave (ShyHello frames 28..48)
             Assert.IsTrue(Director.Dialogue.IsOpen, "124: June speaks");
             Assert.AreEqual(LanternKeys.JuneShy, Director.Dialogue.CurrentLine.Key, "124: before the deductions she is shy");
             // From the side (the follow camera is behind Pip, who would hide June): both of them over the card.
@@ -245,6 +245,103 @@ namespace SpookyStreet.Tests.Visual
             SkipTalk();
             yield return Shot("125_window_view");
             Director.Bench.End();
+        }
+
+        /// <summary>
+        /// The case's own set on its WP2 art kit in game light (126): the star on Pip's hook, the side gate open and shut,
+        /// Measure (Pip's boot planted by the prints in the bed), the bed with her boot print after it, the lantern string
+        /// lit over the porch and the badge on her cape. The ending's poses (June hanging the bat lantern, Aunt Kit pinning
+        /// the badge) are in CutsceneCaptureTests (72..74).
+        /// </summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator CapturesTheCase01ArtKitInPlay()
+        {
+            yield return SceneManager.LoadSceneAsync("LanternLane", LoadSceneMode.Single);
+            for (int i = 0; i < 10; i++)
+            {
+                yield return null;
+            }
+
+            var game = GameBootstrap.Instance;
+            game.Ui.NewGameButton.onClick.Invoke();
+            yield return Wait(1.0f);
+            SkipTalk();
+            var set = Director.Props;
+            Debug.Log($"[ArtKit] art models {set.ArtModels} of {LanternSet.ArtModelCount}");
+            if (set.ArtModels == 0)
+            {
+                Assert.Ignore("Case 01 art models are not committed.");
+            }
+
+            Assert.AreEqual(LanternSet.ArtModelCount, set.ArtModels, "every piece of the kit is its art, none a greybox");
+
+            // 126: the star lantern on Pip's hook, lit, from the path (Pip on the porch under it).
+            var star = set.StarLantern.position;
+            yield return Stand(new Vector3(star.x + 0.6f, 0.75f, star.z + 0.8f), star);
+            var brain = Frame(new Vector3(star.x + 1.2f, star.y + 0.05f, star.z + 2.4f), star + Vector3.down * Case01Art.StarDropToCentre);
+            yield return Shot("126_kit_star_hook");
+            Release(brain);
+
+            // 126b, 126c: the side gate from the street, open (as June left it), then drawn shut.
+            var gate = new Vector3(Case01Art.GateX, 0f, Case01Art.GateZ);
+            yield return Stand(new Vector3(gate.x + 1.4f, 0.1f, gate.z + 2.2f), gate, 0.8f);
+            brain = Frame(gate + new Vector3(1.6f, 1.5f, 3.2f), gate + new Vector3(0f, 0.5f, 0f));
+            Debug.Log($"[ArtKit] gate leaf {set.GateLeaf?.name} at {set.GateLeaf?.position}");
+            yield return Shot("126b_kit_gate_open");
+            set.GateShut = true;
+            yield return Wait(0.2f);
+            yield return Shot("126c_kit_gate_shut");
+            set.GateShut = false;
+            Release(brain);
+
+            // 126d: Measure, her left boot planted beside the middle print; 126e: the bed after it, her boot print left.
+            var prints = Target(LanternStage.SmallPrints);
+            yield return Stand(new Vector3(prints.x + 0.5f, 0.15f, prints.z + 0.9f), prints, 0.8f);
+            Director.Do(LanternAction.Of(LanternActionKind.LookAtPrints));
+            SkipTalk();
+            yield return Wait(0.3f);
+            Director.Do(LanternAction.Of(LanternActionKind.MeasurePrints));
+            Assert.IsTrue(Director.MeasurePlayed, "126d: Pip plays Measure");
+            var spot = set.MeasureSpot;
+            var me = new Vector3(spot.Position.X, spot.Position.Y, spot.Position.Z);
+            var face = Quaternion.Euler(0f, spot.FacingYaw, 0f);
+            float planted = (Case01PoseArt.MeasurePlanted + Case01PoseArt.MeasureLifted) * 0.5f * Case01PoseArt.Measure.Seconds;
+            yield return Wait(planted);
+            Director.Captions.Clear();
+            var boot = set.BootPrintAt;
+            brain = Frame(me + face * new Vector3(-1.3f, 1.0f, 0.9f), boot + Vector3.up * 0.25f);
+            yield return Shot("126d_kit_measure");
+            Release(brain);
+            SkipTalk();
+            yield return Wait(Case01PoseArt.Measure.Seconds);
+            Assert.IsTrue(set.BootShown, "126e: her boot print stays");
+            var bed = new Vector3(Case01Art.BedX, 0f, Case01Art.BedZ);
+            yield return Stand(bed + new Vector3(1.4f, 0.1f, -1.6f), bed, 0.6f);
+            brain = Frame(bed + new Vector3(0.9f, 1.6f, -1.5f), bed + new Vector3(-0.2f, 0f, 0.05f));
+            yield return Shot("126e_kit_bed_prints");
+            Release(brain);
+
+            // 126f: the lantern string lit over Pip's porch (the case stamped: who, way and the big one); 126g the badge on
+            // her cape, from behind her on the porch.
+            var stamped = LanternState.FromFacts(new[]
+            {
+                LanternFact.LanternGift, LanternFact.SolvedWho, LanternFact.SolvedWay, LanternFact.JuneMet, LanternFact.CaseStamped,
+            });
+            set.Apply(stamped, false);
+            Assert.AreEqual(3, set.LitOnString, "126f: who, way and the big one");
+            yield return Stand(new Vector3(0f, 0.75f, -13.4f), new Vector3(0f, 0.75f, -10f), 0.8f);
+            var stringAt = LanternSet.StringAt;
+            brain = Frame(new Vector3(0.6f, 1.6f, -11.6f), stringAt + new Vector3(0f, -0.2f, 0f));
+            yield return Shot("126f_kit_string_lit");
+            Release(brain);
+            Assert.IsTrue(set.BadgeShown, "126g: the badge on her cape");
+            var pip = game.Pip.transform;
+            var badge = set.Badge.position;
+            brain = Frame(badge - pip.forward * 1.1f + pip.right * 0.35f + Vector3.up * 0.25f, badge);
+            yield return Shot("126g_kit_badge_cape");
+            Release(brain);
+            set.Apply(Director.Lantern, false);
         }
     }
 }
