@@ -83,12 +83,27 @@ What changed after each look:
 
 ## CI
 
-(filled in after the run)
+- The first run (commit `d18c587`) failed only on the new luminance check at Nana Pearl's window. Its frames showed the
+  shadow clearly, at about a third of the glass's luminance. The cause was in the test: the capture renders at 1278 x 590
+  and gives the camera back to the batchmode screen, so the projection used the screen's aspect and the samples landed on
+  the shutters and the frame. The check now projects at the captured frame's aspect and samples the middle of the head.
+  The check was not loosened: same threshold, same box.
+- Green run: 47737690658 on `dce219b` (Unity compile, EditMode, PlayMode and Visual). Log: Mr. Fogg's head 0.263 on frosted
+  glass 0.722; Nana Pearl's head 0.258 on glass 0.714. CI runs on the Low tier (`one figure True`), so the Abbotts' frames
+  show one dad.
+- Frames, looked at in the game's light: `docs/evidence/living-street/door-shadow/ci_111b_shadow_fogg_game.jpg`,
+  `ci_111c_shadow_fogg_close.jpg`, `ci_111d_shadow_pearl_game.jpg`, `ci_111e_shadow_pearl_close.jpg`,
+  `ci_111f_shadow_abbotts_game.jpg`, `ci_111g_shadow_abbotts_close.jpg`, and frame 111
+  (`ci_111_doorbell_hall_light_shadow.jpg`).
+  - At the gameplay camera: Mr. Fogg's beanie and his swinging arm, and Nana Pearl's bun behind her porch's rocking chair,
+    read at a glance.
+  - Close: the soft violet figure stands on the cream frosted pane, with the lamp and curtain glowing faintly through it.
 
 ## Known limits
 
 - The shadow is a profile. A neighbour who faces the window would show more of their face and hair. The Saltbox
   neighbour's puffs and the Cedar grandpa's glasses read less than Mr. Fogg's bobble or Nana Pearl's bun.
+- The Abbotts' two dads one behind the other were looked at in Blender only; CI's Low tier shows one.
 - The props held low (Nana Pearl's basket) are mostly under the sill, so they rarely show.
 - The frost hides most of each window's paper cut-out decoration while the hall light is on. It comes back when the
   light goes off.
