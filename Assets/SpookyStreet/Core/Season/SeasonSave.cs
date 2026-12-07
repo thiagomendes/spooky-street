@@ -142,11 +142,15 @@ namespace SpookyStreet.Core.Season
             return PlaceAnnounced(placeId) ? this : new SeasonSaveData(_finds, _parcels, Append(_places, placeId), _pages);
         }
 
-        /// <summary>Keeps (or replaces) a finished night's comics for its album page.</summary>
+        /// <summary>
+        /// Keeps a finished night's comics for its album page, merged per question: a new comic replaces that question's
+        /// old one, and a question the new comics do not cover keeps its old comic, so a later replay stamped with fewer
+        /// questions never takes a comic away.
+        /// </summary>
         public SeasonSaveData WithPage(string caseId, IEnumerable<SeasonComic> comics)
         {
-            var page = new SeasonPage(caseId, comics);
             var old = Page(caseId);
+            var page = SeasonPage.Merge(caseId, comics, old?.Comics);
             if (page.Equals(old))
             {
                 return this;
@@ -289,6 +293,29 @@ namespace SpookyStreet.Core.Season
         public string CaseId { get; }
 
         public IReadOnlyList<SeasonComic> Comics { get; }
+
+        /// <summary>
+        /// Per question, the newer comic wins and the older one stays where the newer has none. The older order is
+        /// kept (a newer comic takes its question's place), and new questions follow it, so merging is stable.
+        /// </summary>
+        public static SeasonPage Merge(string caseId, IEnumerable<SeasonComic> newer, IEnumerable<SeasonComic> older)
+        {
+            var list = new List<SeasonComic>(new SeasonPage(caseId, older).Comics);
+            foreach (var comic in new SeasonPage(caseId, newer).Comics)
+            {
+                int at = list.FindIndex(c => c.QuestionId == comic.QuestionId);
+                if (at >= 0)
+                {
+                    list[at] = comic;
+                }
+                else
+                {
+                    list.Add(comic);
+                }
+            }
+
+            return new SeasonPage(caseId, list);
+        }
 
         public bool Equals(SeasonPage other)
         {
@@ -511,8 +538,16 @@ namespace SpookyStreet.Core.Season
         public bool KeepPage(SeasonPlay play) =>
             play != null && play.Stamped && Set(Data.WithPage(play.CaseId, play.Comics));
 
-        /// <summary>Confirmed "Replay case": the season keeps everything (plan §3.1); nothing is written.</summary>
-        public SeasonSaveData Replay() => Data;
+        /// <summary>
+        /// Confirmed "Replay case": the season keeps everything (plan §3.1). Pass the night's save as it is just before
+        /// the reset: when stamped, its comics are kept for the album first (a child who finished before this file
+        /// existed has no page yet), so the replay never takes a page away.
+        /// </summary>
+        public SeasonSaveData Replay(SeasonPlay beforeReset)
+        {
+            KeepPage(beforeReset);
+            return Data;
+        }
 
         /// <summary>Confirmed New game (D31): the season forgets (a newer build's file is set aside first, never overwritten).</summary>
         public void Reset()

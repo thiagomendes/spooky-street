@@ -331,6 +331,12 @@ namespace SpookyStreet.Core.Season
         /// <summary>The night whose case is open and not yet stamped, or null (after case 01's stamp, until case 02).</summary>
         public string TonightCaseId { get; }
 
+        /// <summary>
+        /// The spread a new find is pasted on (plan §3.7): tonight's, else the latest past night's; null before any spread
+        /// exists. Pass it to <see cref="SeasonStore.RecordFind"/>.
+        /// </summary>
+        public string FindsPasteOn => TonightCaseId ?? (Album.Count > 0 ? Album[Album.Count - 1].CaseId : null);
+
         /// <summary>Gifts on the shelf in Pip's room (one per friend made).</summary>
         public IReadOnlyList<string> ShelfGifts { get; }
 
@@ -596,11 +602,22 @@ namespace SpookyStreet.Core.Season
                 pictures.Add(new AlbumPicture(AlbumPictureKind.Place, night.Place.Id, keys.Place));
             }
 
-            // The stamped save is the latest word; during a replay (or without a save) the kept page stands in.
+            // Per question: the stamped save's comic is the latest word; the kept page covers the rest (a replay open
+            // or re-stamped with fewer questions, or no save on the device). Comics follow the notebook's order.
             var play = inputs.Save(night.CaseId);
-            IReadOnlyList<SeasonComic> comics = play != null && play.Stamped
-                ? play.Comics
-                : inputs.Season.Page(night.CaseId)?.Comics ?? Array.Empty<SeasonComic>();
+            var merged = SeasonPage.Merge(night.CaseId, play != null && play.Stamped ? play.Comics : null,
+                inputs.Season.Page(night.CaseId)?.Comics);
+            var comics = new List<SeasonComic>(merged.Comics.Count);
+            foreach (string question in night.Questions)
+            {
+                foreach (var comic in merged.Comics)
+                {
+                    if (comic.QuestionId == question)
+                    {
+                        comics.Add(comic);
+                    }
+                }
+            }
             return new AlbumSpread(night.CaseId, keys.Title, false, pictures, Array.Empty<AlbumFrame>(), finds, comics);
         }
 

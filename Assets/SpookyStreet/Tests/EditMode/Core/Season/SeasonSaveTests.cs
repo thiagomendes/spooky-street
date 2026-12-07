@@ -124,6 +124,20 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void AReStampWithFewerComicsNeverTakesAComicAway()
+        {
+            var who = new SeasonComic(LanternNotebook.QuestionWho, new[] { "a" });
+            var way = new SeasonComic(LanternNotebook.QuestionWay, new[] { "b" });
+            var why = new SeasonComic(LanternNotebook.QuestionWhy, new[] { "c" });
+            var whoAgain = new SeasonComic(LanternNotebook.QuestionWho, new[] { "a", "d" });
+            var data = SeasonSaveData.Empty.WithPage(LanternCase.CaseId, new[] { who, way, why })
+                .WithPage(LanternCase.CaseId, new[] { whoAgain, way });
+            CollectionAssert.AreEquivalent(new[] { whoAgain, way, why }, data.Page(LanternCase.CaseId).Comics,
+                "the newer comic replaces its question's; the extra solved the first time stays");
+            Assert.AreSame(data, data.WithPage(LanternCase.CaseId, new[] { way }), "nothing new");
+        }
+
+        [Test]
         public void ReplayKeepsTheSeasonAndNewGameClearsIt()
         {
             var fs = new MemorySaveFileSystem();
@@ -132,8 +146,15 @@ namespace SpookyStreet.Tests.Core
             store.OpenParcel(SeasonNights.JuneParcel);
             store.RecordFind("ants", LanternCase.CaseId);
             var before = new Dictionary<string, string>(fs.Files);
-            Assert.AreEqual(store.Data, store.Replay());
-            CollectionAssert.AreEquivalent(before, fs.Files, "a replay writes nothing");
+            Assert.AreEqual(store.Data, store.Replay(SeasonPlay.FromLantern(LanternState.Empty)));
+            Assert.AreEqual(store.Data, store.Replay(null));
+            CollectionAssert.AreEquivalent(before, fs.Files, "a replay of an unfinished night writes nothing");
+
+            // A night finished before season.json existed: the replay keeps its comics before the case save resets.
+            var answers = LanternAnswers.Empty.With(LanternNotebook.QuestionWho, LanternPlay.SolveWho.Stickers);
+            var kept = store.Replay(SeasonPlay.FromLantern(LanternPlay.Canonical().State, answers));
+            Assert.IsNotNull(kept.Page(LanternCase.CaseId));
+            Assert.AreEqual(kept, new SeasonStore(fs, Dir).Load());
 
             store.Reset();
             Assert.AreEqual(SeasonSaveData.Empty, store.Data);

@@ -333,6 +333,8 @@ namespace SpookyStreet.Tests.Core
                 string where = c.ToString();
                 CollectionAssert.AreEqual(expected, c.View.Album.Select(s => s.CaseId).ToList(), where + ": album in story order");
                 CollectionAssert.AreEqual(expected, c.View.Segments.Select(s => s.CaseId).ToList(), where + ": string in story order");
+                string paste = c.Open != null && !c.Replay ? c.Open : expected.LastOrDefault();
+                Assert.AreEqual(paste, c.View.FindsPasteOn, where + ": a new find goes on tonight's spread, else the latest");
                 foreach (var spread in c.View.Album)
                 {
                     foreach (string find in spread.Finds)
@@ -703,6 +705,11 @@ namespace SpookyStreet.Tests.Core
             var replay = SeasonProgress.ForLantern(street, LanternState.Empty, null, kept);
             CollectionAssert.AreEqual(play.Comics, replay.Spread(LanternCase.CaseId).Comics);
             Assert.IsFalse(replay.Spread(LanternCase.CaseId).Tonight);
+
+            // The replay is stamped again with only "who" placed: "way" stays on the page from the first time.
+            var whoOnly = LanternAnswers.Empty.With(LanternNotebook.QuestionWho, LanternPlay.SolveWho.Stickers);
+            var again = SeasonProgress.ForLantern(street, stamped.State, whoOnly, kept);
+            CollectionAssert.AreEqual(play.Comics, again.Spread(LanternCase.CaseId).Comics, "nothing lost on replay");
         }
     }
 }
