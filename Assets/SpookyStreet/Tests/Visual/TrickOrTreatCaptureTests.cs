@@ -354,5 +354,113 @@ namespace SpookyStreet.Tests.Visual
             Debug.Log($"[TrickOrTreatCaptureTests] 116d: strollers stopped at ({admire.x:F1}, {admire.z:F1})");
             yield return Shot("116d_admire_decoration");
         }
+
+        /// <summary>Mean luminance of a small box of the last frame around a viewport point (0..1).</summary>
+        /// <summary>
+        /// A world point in the last captured frame. The capture renders at its own size and then gives the camera back
+        /// to the batchmode screen, whose aspect differs, so the projection is made at the captured frame's aspect.
+        /// </summary>
+        private static Vector3 CaptureViewport(Camera camera, Vector3 world)
+        {
+            var frame = FrameCapture.LastFrame;
+            camera.aspect = (float)frame.width / frame.height;
+            Vector3 viewport = camera.WorldToViewportPoint(world);
+            camera.ResetAspect();
+            return viewport;
+        }
+
+        private static float BoxLuminance(Vector3 viewport, int half = 3)
+        {
+            var frame = FrameCapture.LastFrame;
+            int cx = Mathf.RoundToInt(viewport.x * frame.width);
+            int cy = Mathf.RoundToInt(viewport.y * frame.height);
+            double sum = 0;
+            int n = 0;
+            for (int y = cy - half; y <= cy + half; y++)
+            {
+                for (int x = cx - half; x <= cx + half; x++)
+                {
+                    if (x < 0 || y < 0 || x >= frame.width || y >= frame.height)
+                    {
+                        continue;
+                    }
+
+                    var c = frame.GetPixel(x, y);
+                    sum += 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+                    n++;
+                }
+            }
+
+            return n == 0 ? -1f : (float)(sum / n);
+        }
+
+        /// <summary>
+        /// The neighbours' own shadows behind the frosted hall windows between rings (owner, 2026-12-07; docs/living-street-door-shadow.md),
+        /// at three doors with different outlines: 111b/c Mr. Fogg (bobble beanie and beard, a tin), 111d/e Nana Pearl
+        /// (her bun and basket, walking the other way), 111f/g the two Abbotts one behind the other in their narrow window.
+        /// Each door: the gameplay camera of frame 111 and close on the window, the same held moment. At Mr. Fogg's and Nana
+        /// Pearl's the head must read darker than the frosted glass beside it (runs 223 to 227 were green with the shadow
+        /// hidden behind the room card).
+        /// </summary>
+        [UnityTest]
+        [Timeout(420000)]
+        public IEnumerator CapturesTheNeighboursShadowsAtTheirWindows()
+        {
+            yield return StartGame();
+            Assert.IsNotNull(Stage);
+            var shots = new (string Id, float Progress, string Game, string Close, bool Measure)[]
+            {
+                (LivingStreetLayout.Fogg, 0.3f, "111b_shadow_fogg_game", "111c_shadow_fogg_close", true),
+                (LivingStreetLayout.Pearl, 0.3f, "111d_shadow_pearl_game", "111e_shadow_pearl_close", true),
+                (LivingStreetLayout.Abbotts, 0.5f, "111f_shadow_abbotts_game", "111g_shadow_abbotts_close", false),
+            };
+            foreach (var s in shots)
+            {
+                var door = LivingStreetLayout.Door(s.Id);
+                var rig = Rig(s.Id);
+                var frame = rig.Hinge.parent;
+                Assert.IsTrue(rig.ShadowArt, s.Id + ": the shadow art is in use (atlas and paper shader found)");
+                PlacePip(new Vector3(door.StandX, 0.1f, door.StandZ), new Vector3(door.DoorX, 1f, door.DoorZ));
+                yield return Until(() => Stage.Doors.CanRing(door.Id, Ringer.Pip) && Stage.Doors.Phase(door.Id) == DoorPhase.Closed, 90f, 6f);
+                Assert.IsTrue(Stage.Ring(door), s.Id + " ring 1");
+                yield return Wait(NeighbourDoors.RingBeat + 0.1f);
+                Assert.IsTrue(Stage.Ring(door), s.Id + " ring 2");
+                yield return Until(() => Stage.Doors.Silhouette(door.Id) >= s.Progress, 4f);
+                float progress = Stage.Doors.Silhouette(door.Id);
+                Assert.IsTrue(rig.Silhouette.enabled && rig.Frost.enabled, s.Id + ": the shadow on the frosted glass");
+
+                DoorStoops.HallWindow(door, out float centre, out float bottom, out float top, out _, out float wall, out float toward);
+                float mid = (bottom + top) * 0.5f;
+                var gameEye = World(door, 5.6f, 2.4f * Mathf.Sign(centre - door.DoorLocalX), 2.0f);
+                var gameAt = frame.TransformPoint(new Vector3((centre + door.DoorLocalX) * 0.5f, 1.6f, wall));
+                var closeEye = frame.TransformPoint(new Vector3(centre + 0.35f * toward, mid + 0.1f, wall - 2.3f));
+                var closeAt = frame.TransformPoint(new Vector3(centre, mid, wall));
+                int count = DoorShadows.FigureCount(door, Stage.Set.OneShadowFigure);
+                float root = DoorShadows.Root(door, DoorShadows.FigureProgress(progress, 0, count));
+                Debug.Log($"[TrickOrTreatCaptureTests] {s.Game}: {door.Id} shadow at {progress:F2}, {count} figure(s), lead root x {root:F2} " +
+                          $"(window {centre:F2}), frame {DoorShadows.Frame(progress, 0, false)}, frost {DoorShadows.Frost(Stage.Doors.HallLight(door.Id)):F2}, " +
+                          $"reduced motion {SpookyStreet.World.AmbientMotion.ReducedMotion}, one figure {Stage.Set.OneShadowFigure}");
+
+                Time.timeScale = 0f; // the same held moment for both views
+                Frame(gameEye, gameAt);
+                yield return Shot(s.Game);
+                Frame(closeEye, closeAt);
+                yield return Shot(s.Close);
+                if (s.Measure)
+                {
+                    var camera = GameBootstrap.Instance.CameraRig.OutputCamera;
+                    // The middle of the head (below a hat or a bun), which stands over the tile's centre, just ahead of the root.
+                    float headY = DoorStoops.Sill + DoorShadows.HeadHeight - 0.05f;
+                    float headX = root + toward * DoorShadows.TileAhead;
+                    float head = BoxLuminance(CaptureViewport(camera, frame.TransformPoint(new Vector3(headX, headY, wall))));
+                    float glass = BoxLuminance(CaptureViewport(camera, frame.TransformPoint(new Vector3(2f * centre - headX, headY, wall))));
+                    Debug.Log($"[TrickOrTreatCaptureTests] {s.Close}: head luminance {head:F3}, frosted glass beside it {glass:F3}");
+                    Assert.Greater(glass, 0.35f, s.Id + ": the frosted window is lit");
+                    Assert.Less(head, glass * 0.7f, s.Id + ": the neighbour's head reads darker than the frosted glass beside it");
+                }
+
+                Time.timeScale = 1f;
+            }
+        }
     }
 }

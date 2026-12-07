@@ -247,10 +247,17 @@ namespace SpookyStreet.Core.LivingStreet
         public const float SashBarFront = -0.012f - 0.0175f;
 
         /// <summary>
-        /// The neighbour's shadow stands between the two: in front of every room card layer (behind them, the curtains,
-        /// lamp and picture hid its head and most of its body in runs 223 to 227) and behind the sash bars and casing.
+        /// The paper cut-outs on the house's own glass (Mr. Fogg's ghost, the Abbotts' sheet ghost) curl out to 2.28 cm
+        /// (measured on the exported LOD0 meshes, tools/blender/env/door_shadows_review.py).
         /// </summary>
-        public const float SilhouetteDepth = -0.0245f;
+        public const float CutoutNearest = -0.0228f;
+
+        /// <summary>
+        /// The neighbour's shadow stands between the two: in front of every room card layer (behind them, the curtains,
+        /// lamp and picture hid its head and most of its body in runs 223 to 227) and of the frosted pane
+        /// (<see cref="DoorShadows.FrostDepth"/>, which covers the card and the cut-outs), and behind the sash bars and casing.
+        /// </summary>
+        public const float SilhouetteDepth = -0.027f;
 
         private static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
     }

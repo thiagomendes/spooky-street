@@ -170,6 +170,7 @@ namespace SpookyStreet.LivingStreet
             _captions = captions;
             Set = LivingStreetSet.Create(transform, game.Materials, game.Environment);
             Tier = CrowdBudget.TierForQualityLevel(QualitySettings.GetQualityLevel());
+            Set.OneShadowFigure = Tier == CrowdTier.Low; // the Low tier: one shadow in a two-neighbour window
             Crowd = CrowdView.Create(transform, game.Materials, new CrowdKitBodyFactory());
             Crowd.Budget = CrowdBudget.For(Tier);
             Crowd.View = game.CameraRig != null ? game.CameraRig.OutputCamera : null;
