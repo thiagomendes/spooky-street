@@ -44,7 +44,7 @@ SHEETS = {
                              tile(s, "wave_close", "June at the round window, arm down"),
                              tile(s, "wave_close2", "June at the round window, arm up (WaveArm turned)"),
                              tile(s, "wave_street", "the round window from Pip's porch"),
-                             tile(s, "lens", "the close-shot magnifier (no glass, a glint on the rim)")], 2),
+                             tile(s, "lc_hand", "the magnifier in Pip's left fist (LookCloser frame 48)")], 2),
     "string_run": lambda s: grid([tile(s, "run_plaza", "gameplay camera in the heart's south: the run along the hedge"),
                                   tile(s, "run_hedge", "from the heart: the porch string and seven later segments"),
                                   tile(s, "run_bench", "case 01's bench shot: no later segment in it"),
@@ -53,7 +53,7 @@ SHEETS = {
         ("lc_side_00", "LookCloser frame 0 (Idle 0)"), ("lc_side_18", "frame 18: the magnifier comes up"),
         ("lc_side_34", "frame 34: bent, peering"), ("lc_side_48", "frame 48: a little closer, head tilted"),
         ("lc_side_66", "frame 66: straightening"), ("lc_side_84", "frame 84: back on Idle 0"),
-        ("lc_play", "gameplay camera behind Pip at frame 40"), ("lc_hand", "the magnifier in her left fist, frame 40"))], 2),
+        ("lc_play", "gameplay camera behind Pip at frame 48"), ("lc_hand", "the magnifier in her left fist, frame 48"))], 2),
 }
 
 

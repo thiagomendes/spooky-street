@@ -1,0 +1,280 @@
+{
+ "JuneWindowWave": {
+  "atlas": "SeasonProps",
+  "children": {
+   "WaveArm": {
+    "pivot": [
+     0.37,
+     -0.0841,
+     -0.15
+    ],
+    "triangles": 21
+   }
+  },
+  "px_per_m": 105,
+  "triangles": 80
+ },
+ "LanternSegment": {
+  "atlas": "SeasonProps",
+  "children": {
+   "PaperLanternString1_Glow": {
+    "parent": "StringLantern1",
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 288
+   },
+   "PaperLanternString2_Glow": {
+    "parent": "StringLantern2",
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 288
+   },
+   "PaperLanternString3_Glow": {
+    "parent": "StringLantern3",
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 336
+   },
+   "PaperLanternString4_Glow": {
+    "parent": "StringLantern4",
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 288
+   },
+   "SegmentNearStake": {
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 308
+   },
+   "StringLantern1": {
+    "pivot": [
+     -0.528,
+     0.0,
+     1.5218
+    ],
+    "triangles": 464
+   },
+   "StringLantern2": {
+    "pivot": [
+     -0.176,
+     0.0,
+     1.5024
+    ],
+    "triangles": 464
+   },
+   "StringLantern3": {
+    "pivot": [
+     0.176,
+     0.0,
+     1.5024
+    ],
+    "triangles": 556
+   },
+   "StringLantern4": {
+    "pivot": [
+     0.528,
+     0.0,
+     1.5218
+    ],
+    "triangles": 464
+   }
+  },
+  "px_per_m": 293,
+  "triangles": 3919
+ },
+ "LensFindAnts": {
+  "atlas": "LensFinds",
+  "children": {
+   "Ant1": {
+    "pivot": [
+     -0.115,
+     0.0055,
+     0.0
+    ],
+    "triangles": 384
+   },
+   "Ant2": {
+    "pivot": [
+     -0.0691,
+     0.0139,
+     0.0
+    ],
+    "triangles": 384
+   },
+   "Ant3": {
+    "pivot": [
+     -0.0365,
+     0.002,
+     0.0
+    ],
+    "triangles": 384
+   },
+   "Ant4": {
+    "pivot": [
+     -0.0006,
+     -0.0128,
+     0.0
+    ],
+    "triangles": 426
+   },
+   "Ant5": {
+    "pivot": [
+     0.048,
+     -0.0088,
+     0.0
+    ],
+    "triangles": 426
+   },
+   "Ant6": {
+    "pivot": [
+     0.0898,
+     0.0081,
+     0.0
+    ],
+    "triangles": 426
+   }
+  },
+  "px_per_m": 760,
+  "triangles": 2692
+ },
+ "LensFindBee": {
+  "atlas": "LensFinds",
+  "children": {},
+  "px_per_m": 760,
+  "triangles": 1562
+ },
+ "LensFindFrog": {
+  "atlas": "LensFinds",
+  "children": {
+   "FrogEyesOpen": {
+    "pivot": [
+     0.05,
+     -0.175,
+     0.03
+    ],
+    "triangles": 304
+   },
+   "FrogEyesShut": {
+    "pivot": [
+     0.05,
+     -0.175,
+     0.03
+    ],
+    "triangles": 164
+   }
+  },
+  "px_per_m": 760,
+  "triangles": 1206
+ },
+ "LensFindLadybird": {
+  "atlas": "LensFinds",
+  "children": {
+   "Ladybird": {
+    "pivot": [
+     0.0121,
+     0.0098,
+     0.0155
+    ],
+    "triangles": 450
+   }
+  },
+  "px_per_m": 760,
+  "triangles": 674
+ },
+ "LensFindLeafCup": {
+  "atlas": "LensFinds",
+  "children": {},
+  "px_per_m": 760,
+  "triangles": 682
+ },
+ "LensFindMushrooms": {
+  "atlas": "LensFinds",
+  "children": {},
+  "px_per_m": 760,
+  "triangles": 939
+ },
+ "LensFindOwlCrest": {
+  "atlas": "LensFinds",
+  "children": {},
+  "px_per_m": 760,
+  "triangles": 213
+ },
+ "LensFindSnail": {
+  "atlas": "LensFinds",
+  "children": {},
+  "px_per_m": 760,
+  "triangles": 1378
+ },
+ "MagnifierLens": {
+  "atlas": "SeasonProps",
+  "children": {},
+  "px_per_m": 334,
+  "triangles": 856
+ },
+ "ParcelRailRibbon": {
+  "atlas": "SeasonProps",
+  "children": {},
+  "px_per_m": 1045,
+  "triangles": 158
+ },
+ "PipMagnifier": {
+  "atlas": "SeasonProps",
+  "children": {},
+  "px_per_m": 1254,
+  "triangles": 966
+ },
+ "StarParcel": {
+  "atlas": "SeasonProps",
+  "children": {
+   "ParcelLid": {
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 140
+   },
+   "ParcelLidOff": {
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 140
+   },
+   "ParcelMagnifier": {
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 1218
+   },
+   "ParcelRibbon": {
+    "pivot": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "triangles": 230
+   }
+  },
+  "px_per_m": 627,
+  "triangles": 1958
+ }
+}

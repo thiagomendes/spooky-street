@@ -146,7 +146,7 @@ def build_lens(craft):
 
 # --- June's parcel and its ribbon ---------------------------------------------------------------------------------
 
-BOX_W, BOX_D, BOX_H = 0.3, 0.22, 0.12  # a shoebox-sized gift that reads on the doormat from the play camera
+BOX_W, BOX_D, BOX_H = 0.36, 0.26, 0.14  # a shoebox-sized gift that reads on the doormat from the play camera
 LID_H, LID_LIP = 0.035, 0.008
 RIBBON_W, RIBBON_T = 0.03, 0.004
 
@@ -155,10 +155,10 @@ def _sticker(b, craft, M):
     """June's felt star sticker: candy yellow, a stitched orange edge (in its own frame: face -Y)."""
     felt = craft.felt(CANDY)
     paint = craft.paint()
-    pts = c1.ccw(c1.star_pts(0.045, 0.48))
+    pts = c1.ccw(c1.star_pts(0.055, 0.48))
     with b.at(M):
         b.prism(felt, pts, 0.004, T(0, -0.004, 0), tint=1.0, bevel=0.0015)
-        edge = c1.star_pts(0.038, 0.48)
+        edge = c1.star_pts(0.047, 0.48)
         for i in range(len(edge)):
             p, q = edge[i], edge[(i + 1) % len(edge)]
             mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
@@ -203,12 +203,12 @@ def build_parcel(craft):
     b.part = "ParcelLid"
     lw, ld = w + 2 * LID_LIP, d + 2 * LID_LIP
     b.box(kraft, (lw, ld, LID_H), (0, 0, h + LID_H / 2 - 0.022), bevel=0.005, tint=el.shade((1, 1, 1), 1.04))
-    _sticker(b, craft, T(-0.075, -0.03, h + LID_H - 0.022 + 0.0005) @ R("X", -90))
+    _sticker(b, craft, T(-0.09, -0.035, h + LID_H - 0.022 + 0.0005) @ R("X", -90))
     # the lid off: lying on the mat beside the box, top up, a little turned
     b.part = "ParcelLidOff"
     off = T(w / 2 + lw / 2 + 0.035, 0.025, LID_H / 2) @ R("Z", 16)
     b.box(kraft, (lw, ld, LID_H), (0, 0, 0), bevel=0.005, tint=el.shade((1, 1, 1), 1.04), M=off)
-    _sticker(b, craft, off @ T(-0.075, -0.03, LID_H / 2 + 0.0005) @ R("X", -90))
+    _sticker(b, craft, off @ T(-0.09, -0.035, LID_H / 2 + 0.0005) @ R("X", -90))
     # the ribbon: round the box and the lid both ways, a bow on top
     b.part = "ParcelRibbon"
     top = h + LID_H - 0.022

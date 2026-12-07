@@ -13,7 +13,10 @@ Tiles (1278 x 590, the phone's frame, times `scale`):
   play_<spot>, play_<spot>_off   the gameplay camera behind Pip a step from the find, with it and without it
   parcel_play, parcel_close, parcel_open, rail_close   June's parcel on the doormat, the ribbon on the porch rail
   run_plaza, run_bench, run_hedge, seg_close, seg_unlit  the lantern string's eight segments (seven later ones)
-  wave_close, wave_street   June waving at the round window; lens   the close-shot magnifier alone
+  wave_close, wave_street   June waving at the round window
+  lc_side_00 .. lc_side_84, lc_play, lc_hand   Pip's LookCloser (frames 0, 18, 34, 48, 66, 84 from her left; the
+                      gameplay camera and the hand at frame 48) at the mushrooms, the magnifier riding her Hand_L;
+                      `pip=DIR` loads Pip.fbx (and its textures) from DIR, e.g. season_takes.py's --into folder
 Compose the sheets with season_sheet.py.
 """
 import math
@@ -68,6 +71,8 @@ RAIL_RIBBON_AT = (-1.95, 1.45, -17.45, 0.0)  # on the west porch rail's cap (Pip
 WINDOW_AT = (0.0, 4.3, 11.0, 0.0)  # the round window's frame origin on the owl house's front wall (Case01Art)
 STRING_AT = (0.0, 2.86, -16.34, 180.0)  # case 01's porch string (segment 1)
 SEG_START_X, SEG_Z = -7.6, -16.75  # the first later segment's near stake; the cord's line
+LOOK_SHOW, LOOK_HIDE = 6, 78  # the magnifier's markers in LookCloser (SeasonArt.LookCloser*, season_anims.py)
+LOOK_STAGE = (-3.0, -5.0, 90.0)  # the LookCloser review: Pip on the open lawn (Unity x, z), facing east
 
 
 def segment_place(night):
@@ -192,9 +197,9 @@ def build_world(w):
     o.data.materials.append(lane.flat("LanePath", H(0x4A4560)))
 
 
-def pip_model():
+def pip_model(folder=None):
     import witness_review as wr
-    pip = wr.import_model(lane.PIPDIR, "Pip", leaf_bones=True)
+    pip = wr.import_model(folder or lane.PIPDIR, "Pip", leaf_bones=True)
     mover = bpy.data.objects.new("Mover_Pip", None)
     el.pm.link(mover)
     top = pip["rig"]
@@ -212,6 +217,33 @@ def pip_at(pip, x, y, z, yaw, clip="Idle", frame=0):
     pip["mover"].rotation_euler = (0, 0, math.radians(-yaw + 180.0))
     f = lane.pose(pip, clip, frame)
     bpy.context.scene.frame_set(f)
+
+
+def attach_magnifier(w, pip):
+    """The held magnifier riding Pip's Hand_L bone: placed in her model space on the rest pose (as PipCostume attaches
+    a piece under the model root), then parented to the bone keeping that placement."""
+    rig = pip["rig"]
+    rig.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    hand = rig.matrix_world @ rig.data.bones["Hand_L"].head_local
+    model_hand = Vector((0.1936, -0.0144, 0.516))  # Hand_L's head in Pip's model space (Pip.fbx bind pose)
+    best = None
+    for a in (0.0, 180.0):
+        M = pip["mover"].matrix_world @ Matrix.Rotation(math.radians(a), 4, "Z")
+        err = (M @ model_hand - hand).length
+        if best is None or err < best[0]:
+            best = (err, M)
+    print("magnifier frame miss", round(best[0], 4), flush=True)
+    holder, parts = w.place(se.MAGNIFIER, best[1], "magnifier", ours=True)
+    mw = holder.matrix_world.copy()
+    holder.parent = rig
+    holder.parent_type = "BONE"
+    holder.parent_bone = "Hand_L"
+    bpy.context.view_layer.update()
+    holder.matrix_world = mw
+    rig.data.pose_position = "POSE"
+    bpy.context.view_layer.update()
+    return holder
 
 
 def pip_away(pip):
@@ -273,7 +305,7 @@ def main():
     def want(name):
         return shots is None or name in shots or any(name.startswith(s.rstrip("*")) for s in shots if s.endswith("*"))
     build_world(w)
-    pip = pip_model()
+    pip = pip_model(opts.get("pip"))
     W, Hh = int(1278 * k), int(590 * k)
 
     def render(name, eye, tgt, lens=None):
@@ -370,9 +402,37 @@ def main():
             render("wave_close2", Vector((0.0, 8.6, 4.3)), Vector((0.0, 11.0, 4.3)))
     if want("wave_street"):  # from the parcel on Pip's porch, as the child looks up when it opens
         render("wave_street", Vector((0.0, -15.0, 1.6)), Vector((0.0, 11.0, 4.3)), lens=lens_for(16.0, W, Hh))
-    if want("lens"):
-        lens_holder.matrix_world = Matrix.Translation((0, -300, 40))
-        render("lens", Vector((0, -301.2, 40)), Vector((0, -300, 40)))
+
+    # --- Pip's LookCloser on the open lawn, the mushrooms find on her spot ---------------------------------------------
+    lc = ["lc_side_%02d" % f for f in (0, 18, 34, 48, 66, 84)] + ["lc_play", "lc_hand"]
+    if any(want(n) for n in lc):
+        px, pz, face = LOOK_STAGE
+        a = math.radians(face)
+        dx, dz = math.sin(a), math.cos(a)  # her facing
+        lx, lz = -dz, dx  # her left
+        # LookCloser's spot (season_anims.LOOK_SPOT) is 0.62 m ahead of her and 0.04 m to her left
+        w.place(lf.model_name("mushrooms"), (px + dx * 0.62 + lx * 0.04, 0.0, pz + dz * 0.62 + lz * 0.04, face),
+                "lc_find", ours=True)
+        pip_at(pip, px, 0.0, pz, face, "LookCloser", 0)
+        held = attach_magnifier(w, pip)
+        side_eye = Vector((px + lx * 2.1 + dx * 0.3, pz + lz * 2.1 + dz * 0.3, 0.8))
+        side_tgt = Vector((px + dx * 0.3, pz + dz * 0.3, 0.58))
+        for f in (0, 18, 34, 48, 66, 84):
+            if want("lc_side_%02d" % f):
+                pip_at(pip, px, 0.0, pz, face, "LookCloser", f)
+                for o in [held] + list(held.children_recursive):  # shown only between the clip's markers
+                    o.hide_render = not (LOOK_SHOW <= f <= LOOK_HIDE)
+                render("lc_side_%02d" % f, side_eye, side_tgt, lens=lens_for(44.0, W, Hh))
+        for o in [held] + list(held.children_recursive):
+            o.hide_render = False
+        pip_at(pip, px, 0.0, pz, face, "LookCloser", 48)
+        if want("lc_play"):
+            eye, tgt = gameplay((px, 0.95, pz), face)
+            render("lc_play", eye, tgt)
+        if want("lc_hand"):  # from ahead and to her left, low: the fist round the handle, the glass over the spot
+            eye = Vector((px + lx * 0.7 + dx * 1.1, pz + lz * 0.7 + dz * 1.1, 0.55))
+            render("lc_hand", eye, Vector((px + dx * 0.35, pz + dz * 0.35, 0.45)), lens=lens_for(36.0, W, Hh))
+        pip_away(pip)
 
     print("done", flush=True)
 

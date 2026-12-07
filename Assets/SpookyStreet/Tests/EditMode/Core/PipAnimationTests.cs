@@ -66,7 +66,7 @@ namespace SpookyStreet.Tests.Core
             var once = new[]
             {
                 "JumpStart", "Land", "Roll", "Interact", "WallKick", "LedgeGrab", "LedgeClimb", "GlanceLeft", "GlanceRight",
-                "HandTreat", "Measure", "FoldLantern",
+                "HandTreat", "Measure", "FoldLantern", "LookCloser",
             };
             foreach (var name in loops)
             {
@@ -97,10 +97,13 @@ namespace SpookyStreet.Tests.Core
             // ... and case 01's Measure and FoldLantern after it.
             Assert.AreEqual("Measure", PipClips.All[18]);
             Assert.AreEqual("FoldLantern", PipClips.All[19]);
-            Assert.AreEqual(20, PipClips.All.Length);
+            // ... and the season's LookCloser after them.
+            Assert.AreEqual("LookCloser", PipClips.All[20]);
+            Assert.AreEqual(21, PipClips.All.Length);
             Assert.IsNull(PipClips.Fallback(PipClips.Measure), "a missing Measure is simply not played");
             Assert.IsNull(PipClips.Fallback(PipClips.FoldLantern), "a missing FoldLantern is simply not played");
             Assert.IsNull(PipClips.Fallback(PipClips.HandTreat), "a missing HandTreat is simply not played");
+            Assert.IsNull(PipClips.Fallback(PipClips.LookCloser), "a missing LookCloser is simply not played");
         }
 
         [Test]

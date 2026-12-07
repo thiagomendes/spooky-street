@@ -52,6 +52,12 @@ namespace SpookyStreet.Core.Animation
         /// her and lays it down (<c>Core.World.Case01PoseArt</c>). Starts and ends on Idle frame 0; plays once.</summary>
         public const string FoldLantern = "FoldLantern";
 
+        /// <summary>The season's "look closer" (docs/progression-art.md): June's magnifier in her left hand, she bends from
+        /// the hips and peers through the glass at the ground ahead, tilts her head one way and the other, and straightens.
+        /// It only looks; it never nods, points or concludes (D26). Staging and markers: <c>Core.World.SeasonArt</c>
+        /// (LookCloser*). Starts and ends on Idle frame 0; plays once.</summary>
+        public const string LookCloser = "LookCloser";
+
         /// <summary>How far her face turns from straight ahead in a glance clip, degrees (pip_anims.GLANCE_TURN).</summary>
         public const float GlanceTurn = 89f;
 
@@ -62,7 +68,7 @@ namespace SpookyStreet.Core.Animation
         public static readonly string[] All =
         {
             Idle, Walk, Run, JumpStart, JumpAir, Fall, Land, Glide, WallSlide, LedgeHang, Roll, Interact,
-            WallKick, LedgeGrab, LedgeClimb, GlanceLeft, GlanceRight, HandTreat, Measure, FoldLantern,
+            WallKick, LedgeGrab, LedgeClimb, GlanceLeft, GlanceRight, HandTreat, Measure, FoldLantern, LookCloser,
         };
 
         /// <summary>True for the two hint glance clips (exporter take prefixes are ignored).</summary>
