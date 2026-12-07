@@ -23,6 +23,17 @@ namespace SpookyStreet.Core.Case
         /// <summary>June faces her window (west) while she hangs it.</summary>
         public const float JuneWindowYaw = 270f;
 
+        /// <summary>
+        /// The same window seen from the street: the owl house's west wall (sill 2.5 m, apex 1.45 m over it). From the
+        /// stamp on, the bat lantern June hung shows here, hanging from the window's head just out from the glass so the
+        /// lane sees it (the loft itself is a separate place up the lane, D24.1).
+        /// </summary>
+        public static readonly StagePoint JuneWindowOutsideHook = new StagePoint(CaseRouteLayout.ExteriorWindowX - JuneWindowOutsideReach,
+            CaseRouteLayout.ExteriorSillY + Case01PoseArt.HangHookHeight, CaseRouteLayout.ExteriorWindowZ);
+
+        /// <summary>How far out from the west wall's face the street's bat lantern hangs.</summary>
+        public const float JuneWindowOutsideReach = 0.16f;
+
         /// <summary>A point <paramref name="forward"/> ahead of, <paramref name="left"/> to the left of and
         /// <paramref name="height"/> above <paramref name="root"/> turned <paramref name="yaw"/>.</summary>
         public static StagePoint Offset(StagePoint root, float yaw, float forward, float left, float height)

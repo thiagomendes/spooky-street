@@ -89,6 +89,8 @@ namespace SpookyStreet.Tests.Core
             CollectionAssert.AreEqual(new[] { "BadgeStar1", "BadgeStar2", "BadgeRibbon", "BadgeStar3", "BadgeRim" }, Case01Art.BadgeSteps);
             Assert.That(Case01Art.BadgeDiameter, Is.InRange(0.06f, 0.12f), "a toy badge that reads on the cape");
             Assert.That(Case01Art.BadgeHeight, Is.InRange(0.7f, 0.9f), "upper back of Pip's cape (Pip is 1.05 m)");
+            float shown = Case01Art.BadgeDiameter * Case01Art.BadgeShownScale;
+            Assert.That(shown, Is.InRange(0.11f, 0.14f), "big enough to read from the play camera, still a badge on her cape");
         }
 
         [Test]

@@ -288,7 +288,8 @@ namespace SpookyStreet.Core.Case
         private static Cutscene BuildStreetRemembers()
         {
             var porch = C01Cutscenes.PorchSpawn;
-            var window = LanternShots.RoundWindow;
+            var hook = LanternPoseStaging.JuneWindowOutsideHook;
+            var juneWindow = P(hook.X, hook.Y - 0.4f, hook.Z);
             var beats = new List<CutsceneBeat>
             {
                 // 1. Back on the lane: the opening's crane down over Lantern Lane.
@@ -307,9 +308,10 @@ namespace SpookyStreet.Core.Case
                     .Caption(Keys.StreetBell)
                     .World(0.1f, CutsceneWorld.PorchGroup),
 
-                // 3. Up the lane, the bat lantern June hung glows in her window.
+                // 3. Up the lane, the bat lantern June hung glows in her own window (the owl house's west wall), seen from
+                //    the side yard below it.
                 new CutsceneBeat("june_window", 3f,
-                        new CameraShot(P(1.4f, 1.5f, -6f), window, 20f).DriftTo(P(1.2f, 1.55f, -5.4f), window, 17f))
+                        new CameraShot(P(-5.3f, 2.0f, 11.6f), juneWindow, 36f).DriftTo(P(-5.1f, 2.1f, 11.9f), juneWindow, 33f))
                     .Caption(Keys.StreetJuneWindow),
 
                 // 4. On the hour: the booth's bell dings; Mr. Vale checks his watch and looks up as the owl bows (the knocks

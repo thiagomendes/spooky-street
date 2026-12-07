@@ -61,6 +61,22 @@ namespace SpookyStreet.Tests.Core
         }
 
         [Test]
+        public void TheStreetSeesJunesBatLanternInHerOwnWindow()
+        {
+            // Her own small arched window on the owl house's west wall, not the round window in the front gable.
+            var hook = LanternPoseStaging.JuneWindowOutsideHook;
+            Assert.Less(hook.X, CaseRouteLayout.ExteriorWindowX, "out from the wall, toward the lane");
+            Assert.Greater(hook.X, CaseRouteLayout.ExteriorWindowX - 0.3f, "close to the glass");
+            Assert.AreEqual(CaseRouteLayout.ExteriorWindowZ, hook.Z, 0.01f, "in the window's middle");
+            Assert.Greater(hook.Y - 0.35f, CaseRouteLayout.ExteriorSillY, "the lantern hangs above the sill");
+            Assert.LessOrEqual(hook.Y, CaseRouteLayout.ExteriorSillY + CaseRouteLayout.WindowApex, "from the window's head");
+
+            var beat = LanternCutscenes.StreetRemembers.Beats.First(b => b.Id == "june_window");
+            Assert.Less(beat.Shot.Start.Eye.X, hook.X, "seen from the side yard, west of the wall");
+            Assert.AreEqual(hook.Z, beat.Shot.Start.Aim.Z, 0.01f, "aimed at her window");
+        }
+
+        [Test]
         public void ThePrintsWalkTowardTheSideGate()
         {
             // June came up from the back yards and out through the side gate: the toes point at it.

@@ -88,6 +88,7 @@ namespace SpookyStreet.Case
         private Transform _badge;
         private bool _badgeEarned;
         private bool _badgeHeld;
+        private GameObject _juneBat;
         private Transform _pip;
         private Material _glowOn;
         private Material _glowOff;
@@ -277,6 +278,9 @@ namespace SpookyStreet.Case
 
             BuildString();
 
+            // The bat lantern June hung, seen from the lane in her window from the stamp on ("the street remembers").
+            _juneBat = BuildJuneBat();
+
             // The detective badge on Pip's cape (shown from the stamp on, and on every later visit).
             var bone = _pip != null ? ModelKit.FindDeep(_pip, Case01Art.BadgeMountBone) : null;
             var badge = _pip != null ? SpawnBadge(transform) : null;
@@ -308,6 +312,65 @@ namespace SpookyStreet.Case
 
             _badge?.gameObject.SetActive(false);
             _bootPrint.SetActive(false);
+        }
+
+        /// <summary>The bat lantern in June's window as the street sees it (her west window; hidden until the stamp).</summary>
+        public GameObject JuneWindowBat => _juneBat;
+
+        private GameObject BuildJuneBat()
+        {
+            var hook = LanternPoseStaging.JuneWindowOutsideHook;
+            var kit = UseArtKit && _materials != null ? PaperLanternArt.Kit(_materials) : null;
+            var bat = kit != null ? PaperLanternArt.SpawnLantern(kit, LanternArt.Bat, LanternArt.Orange, transform, Vector3.zero) : null;
+            if (bat != null)
+            {
+                // Hung by its ring at the window's head, its face out to the lane (west), as June hung it.
+                Quaternion prefab = bat.transform.rotation;
+                bat.transform.SetPositionAndRotation(new Vector3(hook.X, hook.Y, hook.Z),
+                    Quaternion.Euler(0f, LanternPoseStaging.JuneWindowYaw + 180f, 0f) * prefab);
+                RemoveColliders(bat);
+            }
+            else
+            {
+                bat = Shape(PrimitiveType.Sphere, transform, "JuneWindowBat_Glow", new Vector3(hook.X, hook.Y - 0.2f, hook.Z),
+                    new Vector3(0.25f, 0.2f, 0.12f), Palette.JackOrange);
+            }
+
+            bat.name = "JuneWindowBat";
+            var glow = new GameObject("JuneWindowBatLight").AddComponent<Light>();
+            glow.transform.SetParent(bat.transform, false);
+            glow.transform.position = new Vector3(hook.X - 0.15f, hook.Y - 0.2f, hook.Z);
+            glow.type = LightType.Point;
+            glow.color = new Color(1f, 0.62f, 0.3f);
+            glow.range = 1.6f;
+            glow.intensity = 1.2f;
+            glow.shadows = LightShadows.None;
+            bat.SetActive(false);
+            return bat;
+        }
+
+        /// <summary>A case 01 prop's art (<see cref="Case01Art"/>) at the origin, no colliders or shadows; null when it is
+        /// missing (the cutscenes' June star paper).</summary>
+        public GameObject SpawnProp(string model)
+        {
+            if (!Has(model))
+            {
+                return null;
+            }
+
+            var prop = KitFor(model).Spawn(model, null, Vector3.zero);
+            if (prop == null)
+            {
+                return null;
+            }
+
+            foreach (var r in prop.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            RemoveColliders(prop);
+            return prop;
         }
 
         private void BuildSidePassage()
@@ -421,6 +484,7 @@ namespace SpookyStreet.Case
             _star.gameObject.SetActive(LanternProgress.StarLanternOnHook(state));
             _bootPrint.SetActive(state.Has(LanternFact.BootCompared));
             _hat?.gameObject.SetActive(!state.Stamped);
+            _juneBat?.SetActive(state.Stamped);
             String = LanternString.For(state);
             int lit = 0;
             for (int i = 0; i < StringCount; i++)
@@ -479,6 +543,7 @@ namespace SpookyStreet.Case
             }
 
             var badge = KitFor(BadgeModel).Spawn(BadgeModel, parent, Vector3.zero);
+            badge.transform.localScale *= Case01Art.BadgeShownScale; // reads at play distance (the art is unchanged)
             for (int i = 1; i < Case01Art.BadgeSteps.Count; i++)
             {
                 var step = ModelKit.FindDeep(badge.transform, Case01Art.BadgeSteps[i]);

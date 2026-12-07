@@ -482,7 +482,7 @@ namespace SpookyStreet.Case
         }
 
         /// <summary>The street remembers the lantern case (its stamp is in the street's file and not resting in a replay).</summary>
-        private bool StreetRemembersCase => Street != null && Street.Live.Remembers(LanternCase.CaseId);
+        internal bool StreetRemembersCase => Street != null && Street.Live.Remembers(LanternCase.CaseId);
 
         /// <summary>Rebuilds every staged prop from facts (resume, new game, replay).</summary>
         private void ApplyWorld()

@@ -143,6 +143,12 @@ namespace SpookyStreet.Core.World
 
         public const float BadgeDiameter = 0.09f;
 
+        /// <summary>
+        /// The game shows the badge this much bigger than the art (about 12.6 cm across), so it reads on Pip's cape from
+        /// the play camera 4 to 5 m behind her and in Aunt Kit's hand; the model itself is unchanged.
+        /// </summary>
+        public const float BadgeShownScale = 1.4f;
+
         /// <summary>Pip's cape bone the badge rides on (the cape's back, upper middle: what the play camera behind her
         /// sees).</summary>
         public const string BadgeMountBone = "Cape_M1";

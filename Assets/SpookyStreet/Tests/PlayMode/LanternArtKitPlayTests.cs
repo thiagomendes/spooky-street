@@ -191,6 +191,12 @@ namespace SpookyStreet.Tests.PlayMode
             Assert.AreEqual(spot.FacingYaw, pip.eulerAngles.y, 0.5f, "turned so the prints are where the clip expects them");
             Assert.IsTrue(set.BootShown, "her boot print stays after it");
             Assert.IsTrue(LanternStage.InSidePassage(pip.position.x, pip.position.z));
+
+            // While she measures, no sound caption from the street drops in over her (the gate's creak, a cheer).
+            Assert.IsTrue(director.MomentHeld, "Measure is a held moment");
+            director.Captions.ShowKey(SpookyStreet.Core.Localization.LocalizationKeys.Lantern.CaptionGateCreak, () => Vector3.zero);
+            Assert.AreNotEqual(SpookyStreet.Core.Localization.LocalizationKeys.Lantern.CaptionGateCreak, director.Captions.CurrentKey,
+                "sound captions wait while a moment is held");
             if (!director.MeasurePlayed)
             {
                 Assert.Ignore("Pip's model or her Measure clip is not imported.");
@@ -292,6 +298,7 @@ namespace SpookyStreet.Tests.PlayMode
 
             // 1. The fold: Pip at the lantern table, the bat lantern in her hand, then on the table.
             yield return Until("fold", 0.2f);
+            Assert.IsFalse(set.BadgeShown, "from the stamp the badge waits for Aunt Kit's press");
             bool art = poses.Played.Contains(PipClips.FoldLantern);
             float fold = Case01PoseArt.FoldLantern.Seconds;
             yield return Until("fold", (Case01PoseArt.FoldShow + Case01PoseArt.FoldSetDown) * 0.5f * fold);
@@ -319,9 +326,10 @@ namespace SpookyStreet.Tests.PlayMode
                 Assert.Less(Vector3.Distance(new Vector3(hook.X, hook.Y, hook.Z), poses.HungBat.position), 0.01f, "the bat lantern on the hook");
             }
 
-            // 4. The badge: Aunt Kit behind Pip with the badge in her hand; the cape's badge only after the press.
+            // 4. The badge: Aunt Kit behind Pip with the badge in her hand (the first shot sees it); the cape's badge only
+            //    after the press (the second shot, from behind Pip).
             float pin = Case01PoseArt.PinBadge.Seconds;
-            yield return Until("badge", Case01PoseArt.PinShow * pin);
+            yield return Until("badge_show", Case01PoseArt.PinShow * pin);
             if (kit != null && poses.Played.Contains(CharacterClips.PinBadge))
             {
                 var pip = Game.Pip.transform;
@@ -332,9 +340,12 @@ namespace SpookyStreet.Tests.PlayMode
                 {
                     Assert.IsTrue(poses.CarriedBadge.gameObject.activeSelf, "the badge in her hand");
                     Assert.IsFalse(set.BadgeShown, "not on the cape before the press");
+                    var view = Game.CameraRig.OutputCamera.WorldToViewportPoint(poses.CarriedBadge.position);
+                    Assert.IsTrue(view.z > 0f && view.x > 0.1f && view.x < 0.9f && view.y > 0.1f && view.y < 0.9f,
+                        "the shot sees the badge in her hand: " + view);
                 }
 
-                yield return Until("badge", Case01PoseArt.PinPat1 * pin);
+                yield return Until("badge", Mathf.Max(0.05f, Case01PoseArt.PinPat1 * pin - (LanternCutscenes.BadgeShowSeconds - 0.05f)));
                 Assert.IsTrue(set.BadgeShown, "on the cape from the press");
                 if (poses.CarriedBadge != null)
                 {
@@ -372,7 +383,7 @@ namespace SpookyStreet.Tests.PlayMode
             var kit = director.Cast != null ? director.Cast.Kit : null;
             Vector3 kitWas = kit != null ? kit.transform.position : Vector3.zero;
             yield return ToTheEnding();
-            yield return Until("badge", Case01PoseArt.PinShow * Case01PoseArt.PinBadge.Seconds);
+            yield return Until("badge_show", Case01PoseArt.PinShow * Case01PoseArt.PinBadge.Seconds);
             var poses = director.Cutscenes.Poses;
             director.Cutscenes.Player.SkipNow();
             float until = Time.time + 10f;
