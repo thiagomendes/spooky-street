@@ -57,8 +57,8 @@ app e abra de novo. Confira:
   ficam; depois da 5ª, o papel laranja sai do caminho. O olhinho de algumas figurinhas mostra a lembrança de onde ela
   foi achada.
 - **Rádio (botão Dica):** cada toque sobe um nível e aponta só para um **lugar**: nível 1 uma frase sobre algo que se
-  vê ou ouve ("Um portãozinho range do lado da casa."); nível 2 morcegos de papel voam até lá; nível 3 só na subida à
-  casa da árvore (mostra o pulo). Dentro do caderno, a Pip pensa em duas figurinhas e acende o lugar de uma pista que
+  vê ou ouve ("Um portãozinho range do lado da casa."); nível 2 morcegos de papel voam até lá; nível 3 só onde um pulo
+  é o caminho, como na subida à casa da árvore (mostra o pulo). Dentro do caderno, a Pip pensa em duas figurinhas e acende o lugar de uma pista que
   falta. O "Ajudante" fica desligado (Configurações, atrás do portão dos adultos).
 - **O fim:** com as duas perguntas resolvidas e a June encontrada, a June fala ("Sua varanda estava apagada. Todo
   mundo passava reto." e "Você é a menina nova. Eu sou a June. Bem-vinda, Pip."), depois vêm a cena da revelação

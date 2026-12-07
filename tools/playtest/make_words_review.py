@@ -34,7 +34,8 @@ NOT_IN_GAME = "ainda não aparece no jogo"
 FLAGS = {
     "c01.notebook.q_way": "“A pessoa” é neutro de propósito: a pergunta não pode contar que foi uma menina.",
     "c01.line.vale.watch": "O Sr. Vale fala só do caminho da frente; é isso que deixa a criança pensar “então veio por outro lado”.",
-    "c01.line.nana.hat": "A frase mais longa que a criança ouve no caso (12 palavras em inglês). Dá para ler, mas é o limite.",
+    "c01.line.nana.hat": "A fala mais longa do caso (12 palavras em inglês; o máximo combinado é 14). As vozes são "
+                         "balbucio, então a criança lê ou vê a animação.",
     "c01.examine.small_prints_boot": "É o momento da medida: a criança compara sozinha. A frase diz o tamanho, nunca “é de criança”.",
     "ui.verb.look_up": "“Espiar” em vez de “Olhar para cima”: cabe no botão e soa como brincadeira de detetive.",
     "c01.hint.green.observe": "“The green” em inglês é o gramado da pracinha; em português ficou “pracinha”, que a criança conhece.",
@@ -43,7 +44,8 @@ FLAGS = {
     "c01.line.kit.ask": "Só aparece se a criança jogar o caso de novo, quando a Tia Kit já está no teatrinho.",
     "c01.line.june.dark": "Esta fala conta o porquê (a varanda apagada), que é a resposta da pergunta extra "
                           "“Por que ela fez isso?”. Se a criança ainda não resolveu essa pergunta, a June "
-                          "conta antes dela. Ver as perguntas no fim do relatório.",
+                          "conta antes dela. O caso foi desenhado assim (a pergunta extra nunca é obrigatória); se preferir, dá "
+                          "para guardar esta fala para depois que a criança resolver a pergunta extra.",
     "c01.cutscene.street.june_window": "“Um morcego aceso” é mais curto que “uma lanterna de "
                                        "morcego”; a imagem mostra a lanterna, então dá para entender.",
 }
@@ -97,7 +99,7 @@ MOMENTS = [
         ],
         [
             "prompt.first.move_touch", "prompt.first.move_keyboard", "prompt.first.move_gamepad",
-            "ui.verb.look", "c01.examine.star_lantern", "c01.notebook.note_star_lantern",
+            "ui.speaker.pip", "ui.verb.look", "c01.examine.star_lantern", "c01.notebook.note_star_lantern",
             "c01.notebook.tag_star_lantern", "c01.caption.doorbell", "c01.hint.porch.observe", "c01.hint.porch.locate",
         ],
     ),
@@ -212,14 +214,17 @@ MOMENTS = [
         ],
     ),
     (
-        "13. O rádio de dicas e as legendas",
+        "13. O rádio de dicas, as legendas, os movimentos e a pausa",
         "O botão de dica aponta só para um lugar (uma frase sobre o que se vê ou ouve, depois morcegos de papel "
-        "voando até lá). As legendas dizem de que lado vem um som.",
+        "voando até lá). As legendas dizem de que lado vem um som. As dicas de movimento aparecem uma vez, perto "
+        "de onde o pulo serve.",
         [("s002_5/60_hint_bats_run139.jpg", GAME, "Morcegos de papel circulando uma área (dica nível 2).")],
         [
             "ui.hud.hint", "ui.hud.jump", "ui.hud.use", "ui.caption.with_direction", "ui.caption.direction.ahead",
             "ui.caption.direction.left", "ui.caption.direction.right", "ui.caption.direction.behind",
-            "ui.dialogue.continue", "ui.dialogue.continue_button", "ui.dialogue.skip",
+            "ui.dialogue.continue", "ui.dialogue.continue_button", "ui.dialogue.skip", "tip.move.hold_jump",
+            "tip.move.chain_jump", "tip.move.glide", "tip.move.dive", "tip.move.wall_jump", "tip.move.ledge_climb",
+            "ui.pause.heading", "ui.pause.resume", "ui.pause.back_to_title",
         ],
     ),
     (
@@ -258,10 +263,12 @@ MOMENTS = [
         "a fazer lanternas para a Pip.",
         [],
         [
-            "ui.notebook.case_closed_stamp", "ui.notebook.final_heading", "ui.notebook.clues_count",
+            "ui.notebook.case_closed_stamp", "ui.notebook.final_heading",
             "ui.notebook.back_to_street", "ui.notebook.replay", "ui.notebook.replay_confirm",
             "ui.notebook.replay_confirm_yes", "ui.notebook.replay_confirm_no", "c01.line.vale.after",
-            "c01.line.kit.ask", "ui.verb.make", "ui.lantern.fold", "ui.lantern.close", "line.pip.my_lantern",
+            "c01.line.kit.ask", "ui.verb.make", "ui.lantern.shape.bat", "ui.lantern.shape.cat", "ui.lantern.shape.ghost",
+            "ui.lantern.shape.leaf", "ui.lantern.colour.orange", "ui.lantern.colour.plum", "ui.lantern.colour.green",
+            "ui.lantern.colour.yellow", "ui.lantern.fold", "ui.lantern.close", "line.pip.my_lantern",
         ],
     ),
     (
@@ -316,7 +323,10 @@ INTRO = (
     "ordem em que costumam aparecer. As palavras vêm direto das tabelas do jogo. As imagens são as que já existem "
     "no projeto: quadros tirados pelo teste automático do jogo, desenhos das peças novas e folhas de poses. Onde não "
     "existe imagem verdadeira do momento, está escrito “sem imagem”. Nos textos, {0} e {1} são trocados no jogo "
-    "por um número ou pela pergunta aberta."
+    "por um número ou pela pergunta aberta. Ficam de fora as telas que não fazem parte do caso: configurações, a "
+    "página para adultos, créditos, idiomas e as falas dos vizinhos quando dão doce. As imagens novas do caso "
+    "(caderno, conversas, final) só existem nos testes automáticos e ainda não foram guardadas no projeto, por isso "
+    "alguns momentos aparecem com desenhos das peças ou poses no lugar."
 )
 
 SUMMARY = [

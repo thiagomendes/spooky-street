@@ -1,6 +1,6 @@
 # Revisão das palavras do caso 01: “A Lanterna na Varanda da Pip”
 
-Todas as frases, legendas, dicas e botões do caso 01 que a criança encontra, em inglês e em português, na ordem em que costumam aparecer. As palavras vêm direto das tabelas do jogo. As imagens são as que já existem no projeto: quadros tirados pelo teste automático do jogo, desenhos das peças novas e folhas de poses. Onde não existe imagem verdadeira do momento, está escrito “sem imagem”. Nos textos, {0} e {1} são trocados no jogo por um número ou pela pergunta aberta.
+Todas as frases, legendas, dicas e botões do caso 01 que a criança encontra, em inglês e em português, na ordem em que costumam aparecer. As palavras vêm direto das tabelas do jogo. As imagens são as que já existem no projeto: quadros tirados pelo teste automático do jogo, desenhos das peças novas e folhas de poses. Onde não existe imagem verdadeira do momento, está escrito “sem imagem”. Nos textos, {0} e {1} são trocados no jogo por um número ou pela pergunta aberta. Ficam de fora as telas que não fazem parte do caso: configurações, a página para adultos, créditos, idiomas e as falas dos vizinhos quando dão doce. As imagens novas do caso (caderno, conversas, final) só existem nos testes automáticos e ainda não foram guardadas no projeto, por isso alguns momentos aparecem com desenhos das peças ou poses no lugar.
 
 **Resumo**
 
@@ -9,7 +9,7 @@ Todas as frases, legendas, dicas e botões do caso 01 que a criança encontra, e
 - Na revelação, a June diz por que pendurou a lanterna (“Sua varanda estava apagada”) mesmo quando a criança ainda não respondeu a pergunta extra “Por que ela fez isso?”. Isso precisa de uma escolha sua (marcado com ⚠ no momento 14).
 - Corrigi só três notas para tradutores que ainda davam exemplos do caso antigo (a criança não vê essas notas).
 
-168 textos, em 17 momentos. Legenda: ⚠ = vale a pena olhar; ✖ = ainda não aparece no jogo. A versão com imagens maiores para abrir no navegador é `c01-words-review.html`, nesta mesma pasta.
+185 textos, em 17 momentos. Legenda: ⚠ = vale a pena olhar; ✖ = ainda não aparece no jogo. A versão com imagens maiores para abrir no navegador é `c01-words-review.html`, nesta mesma pasta.
 
 ## 1. A tela de início
 
@@ -73,6 +73,7 @@ A cena termina e a criança já está com o controle, na varanda. A lanterna de 
 | Drag here to walk. | Arraste aqui para andar. |  |
 | Use W A S D or the arrow keys to walk. | Use W A S D ou as setas para andar. |  |
 | Use the left stick to walk. | Use o analógico esquerdo para andar. |  |
+| Pip | Pip |  |
 | Look | Olhar |  |
 | A paper star lantern! Silver glitter. | Uma lanterna de estrela! Purpurina prateada. |  |
 | A paper star lantern. Silver glitter. | Uma lanterna de estrela. Purpurina prateada. |  |
@@ -185,7 +186,7 @@ A criança toca a campainha da Vovó Pearl, na rua do lado leste. Da porta, ela 
 |---|---|---|
 | Nana Pearl | Vovó Pearl |  |
 | Ring | Tocar |  |
-| Oh, a little someone slipped through the garden gate. A pointy hat! | Ah, uma pessoinha passou pelo portão do jardim. De chapéu pontudo! | ⚠ A frase mais longa que a criança ouve no caso (12 palavras em inglês). Dá para ler, mas é o limite. |
+| Oh, a little someone slipped through the garden gate. A pointy hat! | Ah, uma pessoinha passou pelo portão do jardim. De chapéu pontudo! | ⚠ A fala mais longa do caso (12 palavras em inglês; o máximo combinado é 14). As vozes são balbucio, então a criança lê ou vê a animação. |
 | Quick as a mouse, that one. | Passou rapidinho, que nem um ratinho. |  |
 | Nana Pearl: a pointy hat at the garden gate. | Vovó Pearl: um chapéu pontudo no portão do jardim. |  |
 | Hat by the gate | Chapéu no portão |  |
@@ -269,9 +270,9 @@ No caderno, a criança arrasta as figurinhas que achou para os espaços de cada 
 | Your stickers are waiting in your notebook. | Suas figurinhas esperam no caderno. |  |
 | Open your notebook. Look at your stickers again. | Abra o caderno. Olhe de novo suas figurinhas. |  |
 
-## 13. O rádio de dicas e as legendas
+## 13. O rádio de dicas, as legendas, os movimentos e a pausa
 
-O botão de dica aponta só para um lugar (uma frase sobre o que se vê ou ouve, depois morcegos de papel voando até lá). As legendas dizem de que lado vem um som.
+O botão de dica aponta só para um lugar (uma frase sobre o que se vê ou ouve, depois morcegos de papel voando até lá). As legendas dizem de que lado vem um som. As dicas de movimento aparecem uma vez, perto de onde o pulo serve.
 
 ![Morcegos de papel circulando uma área (dica nível 2).](../evidence/s002_5/60_hint_bats_run139.jpg)
 *Morcegos de papel circulando uma área (dica nível 2). (quadro do jogo, do teste automático)*
@@ -289,6 +290,15 @@ O botão de dica aponta só para um lugar (uma frase sobre o que se vê ou ouve,
 | Tap to continue | Toque para continuar |  |
 | Press to continue | Aperte para continuar |  |
 | Skip | Passar |  |
+| Keep holding Jump to go much higher | Segure Pular para ir bem mais alto |  |
+| Jump again as you land! | Pule de novo ao tocar o chão! |  |
+| Hold Jump while falling to glide | Segure Pular ao cair para planar |  |
+| Use in the air to dive | Aperte no ar para mergulhar |  |
+| Jump to bounce off the wall! | Pule para quicar na parede! |  |
+| Jump to climb up! | Pule para subir! |  |
+| Paused | Pausa |  |
+| Resume | Continuar |  |
+| Back to title | Voltar ao início |  |
 
 ## 14. A revelação (cena)
 
@@ -299,7 +309,7 @@ Depois das duas respostas e do encontro com a June: a June fala, depois a cena m
 
 | Inglês | Português | Nota |
 |---|---|---|
-| Your porch was dark. Everyone walked past. | Sua varanda estava apagada. Todo mundo passava reto. | ⚠ Esta fala conta o porquê (a varanda apagada), que é a resposta da pergunta extra “Por que ela fez isso?”. Se a criança ainda não resolveu essa pergunta, a June conta antes dela. Ver as perguntas no fim do relatório. |
+| Your porch was dark. Everyone walked past. | Sua varanda estava apagada. Todo mundo passava reto. | ⚠ Esta fala conta o porquê (a varanda apagada), que é a resposta da pergunta extra “Por que ela fez isso?”. Se a criança ainda não resolveu essa pergunta, a June conta antes dela. O caso foi desenhado assim (a pergunta extra nunca é obrigatória); se preferir, dá para guardar esta fala para depois que a criança resolver a pergunta extra. |
 | You're the new girl. I'm June. Welcome, Pip. | Você é a menina nova. Eu sou a June. Bem-vinda, Pip. |  |
 | Star paper at the lantern table. | Papel de estrela na mesa das lanternas. |  |
 | Through the garden gate, past Nana Pearl's lamp. | Pelo portão do jardim, perto da luz da Vovó Pearl. |  |
@@ -352,7 +362,6 @@ O caderno mostra a página do caso encerrado. Os amigos falam de outro jeito, e 
 |---|---|---|
 | Case closed | Caso encerrado |  |
 | What you found | O que você achou |  |
-| {0} of {1} clues | {0} de {1} pistas |  |
 | Back to the street | Voltar para a rua |  |
 | Replay case | Jogar de novo |  |
 | Replay the case from the start? Your notebook will be cleared. | Jogar o caso desde o começo? Seu caderno vai ficar em branco. |  |
@@ -361,6 +370,14 @@ O caderno mostra a página do caso encerrado. Os amigos falam de outro jeito, e 
 | A lantern suits your porch, detective. | A lanterna combina com a sua varanda, detetive. |  |
 | So, detective, what happened here? | E então, detetive, o que aconteceu aqui? | ⚠ Só aparece se a criança jogar o caso de novo, quando a Tia Kit já está no teatrinho. |
 | Make | Fazer |  |
+| Bat | Morcego |  |
+| Cat | Gato |  |
+| Little ghost | Fantasminha |  |
+| Leaf | Folha |  |
+| Orange | Laranja |  |
+| Purple | Roxo |  |
+| Green | Verde |  |
+| Yellow | Amarelo |  |
 | Fold it! | Dobrar! |  |
 | Close | Fechar |  |
 | My own lantern! | Minha própria lanterna! |  |
