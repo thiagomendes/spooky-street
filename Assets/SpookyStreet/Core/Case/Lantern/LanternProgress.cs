@@ -1,13 +1,21 @@
 using System;
 using SpookyStreet.Core.Localization;
+using SpookyStreet.Core.Season;
 
 namespace SpookyStreet.Core.Case
 {
-    /// <summary>The detective badge's steps (D38). Case 01 pins the first; later cases add the rest. Never shown as a number.</summary>
+    /// <summary>
+    /// The detective badge's title steps (D38), in the order the season reaches them. Case 01 gives Junior Detective;
+    /// the milestones of D44.4 give the rest (night 2, night 4, the finale). Never shown as a number; the season table
+    /// (<see cref="SeasonNights"/>) says which night reaches which step.
+    /// </summary>
     public enum BadgeStep
     {
         NewKid,
         JuniorDetective,
+        StreetDetective,
+        LaneDetective,
+        CandlebrookDetective,
     }
 
     /// <summary>
@@ -40,11 +48,12 @@ namespace SpookyStreet.Core.Case
         /// <summary>Whether small lantern <paramref name="slot"/> (0 who, 1 way, 2 why) glows.</summary>
         public bool SmallLit(int slot) => slot == 0 ? WhoLit : slot == 1 ? WayLit : slot == 2 && WhyLit;
 
+        /// <summary>Night 1's segment of the season string (<see cref="SeasonProgress.Segment"/>), as the lantern case sees it.</summary>
         public static LanternString For(LanternState state)
         {
-            state = state ?? LanternState.Empty;
-            return new LanternString(state.Has(LanternFact.SolvedWho), state.Has(LanternFact.SolvedWay),
-                state.Has(LanternFact.SolvedWhy), state.Stamped);
+            var segment = SeasonProgress.Segment(SeasonNights.Case01, SeasonPlay.FromLantern(state), false, true);
+            return new LanternString(segment.SmallLit(LanternNotebook.QuestionWho), segment.SmallLit(LanternNotebook.QuestionWay),
+                segment.SmallLit(LanternNotebook.QuestionWhy), segment.BigLit);
         }
 
         public bool Equals(LanternString other) =>
@@ -66,11 +75,26 @@ namespace SpookyStreet.Core.Case
         /// carries its stamp. A replay keeps the badge (the street keeps it); only a New game takes it away.
         /// </summary>
         public static BadgeStep Badge(bool streetRemembersCase, LanternState current) =>
-            streetRemembersCase || (current != null && current.Stamped) ? BadgeStep.JuniorDetective : BadgeStep.NewKid;
+            SeasonProgress.BadgeFor(SeasonNights.Season,
+                streetRemembersCase || (current != null && current.Stamped) ? new[] { LanternCase.CaseId } : Array.Empty<string>());
 
-        /// <summary>The badge's title key (notebook cover, greetings after the stamp).</summary>
-        public static string BadgeTitleKey(BadgeStep step) =>
-            step == BadgeStep.JuniorDetective ? LocalizationKeys.Lantern.BadgeJuniorDetective : LocalizationKeys.Lantern.BadgeNewKid;
+        /// <summary>The badge's title key (notebook cover, title screen, greetings after the stamp).</summary>
+        public static string BadgeTitleKey(BadgeStep step)
+        {
+            switch (step)
+            {
+                case BadgeStep.JuniorDetective:
+                    return LocalizationKeys.Lantern.BadgeJuniorDetective;
+                case BadgeStep.StreetDetective:
+                    return SeasonKeyNames.BadgeStreetDetective;
+                case BadgeStep.LaneDetective:
+                    return SeasonKeyNames.BadgeLaneDetective;
+                case BadgeStep.CandlebrookDetective:
+                    return SeasonKeyNames.BadgeCandlebrookDetective;
+                default:
+                    return LocalizationKeys.Lantern.BadgeNewKid;
+            }
+        }
 
         /// <summary>
         /// Pip's own lantern (the one she folded in the Lantern Walk) rests "packed in a box" while case 01 is open, so
