@@ -167,8 +167,8 @@ namespace SpookyStreet.Core.Case
             var june = LanternPoseStaging.HangStand(LanternPoseStaging.JuneWindowHook, LanternPoseStaging.JuneWindowYaw);
             var hangAim = LanternPoseStaging.Offset(june.Position, june.FacingYaw, 0.12f, -0.12f, 0.95f);
             beats.Add(new CutsceneBeat("window", 4f,
-                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.25f, -1.95f, 1.1f), hangAim, 44f)
-                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.2f, -1.8f, 1.05f), hangAim, 42f))
+                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.6f, -2.0f, 1.1f), hangAim, 44f)
+                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.55f, -1.85f, 1.05f), hangAim, 42f))
                 .Caption(Keys.EndingWindow)
                 .World(0f, CutsceneWorld.HangBatLantern));
 
@@ -179,14 +179,14 @@ namespace SpookyStreet.Core.Case
                 .Caption(Keys.EndingBooth));
 
             // 4. The badge on Pip's cape, on her porch: Aunt Kit kneels behind her and pins it (PinBadge, 5 s), seen from
-            //    Pip's left and a little behind, so the cape and the badge show.
+            //    behind Pip on her left, past Aunt Kit's shoulder, so the badge on the cape faces the camera.
             var pip = new CastSpot(porch.X, porch.Y, porch.Z, 0f);
             var kit = LanternPoseStaging.KitPin(pip);
             var badge = LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, Case01PoseArt.KitBehindPip - Case01Art.BadgeBehind,
                 Case01PoseArt.KitRightOfPip, Case01Art.BadgeHeight);
             beats.Add(new CutsceneBeat("badge", BadgeSeconds,
-                    new CameraShot(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, -0.2f, 1.9f, 1.1f), badge, 40f)
-                        .DriftTo(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, -0.1f, 1.8f, 1.08f), badge, 38f))
+                    new CameraShot(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, -0.7f, 1.4f, 1.2f), badge, 40f)
+                        .DriftTo(LanternPoseStaging.Offset(kit.Position, kit.FacingYaw, -0.6f, 1.35f, 1.18f), badge, 38f))
                 .Caption(Keys.EndingBadge)
                 .Cue(CastCue.Place(0f, CastActor.Pip, porch, 0f))
                 .World(0.05f, CutsceneWorld.PinBadge));
