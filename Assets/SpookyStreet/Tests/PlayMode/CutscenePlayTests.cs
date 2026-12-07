@@ -332,8 +332,7 @@ namespace SpookyStreet.Tests.PlayMode
 
             // The rewatch: the porch as on her first evening until the lantern beat, then the lantern again; afterwards the
             // facts as they were, and Pip where the child left her.
-            Game.Pip.Teleport(new Vector3(1.2f, 0.65f, -12.6f));
-            yield return Frames(2);
+            yield return Wait(0.5f);
             var before = Game.Pip.transform.position;
             Assert.IsTrue(Cutscenes.WatchAgain(C01Cutscenes.OpeningId));
             bool dark = false;
@@ -361,7 +360,7 @@ namespace SpookyStreet.Tests.PlayMode
             yield return Frames(3);
             Assert.IsTrue(props.StarLanternShown && props.StarLightOn, "after the rewatch the lantern is on its hook again");
             Assert.IsTrue(Director.Lantern.Has(LanternFact.LanternGift));
-            Assert.Less(Vector3.Distance(before, Game.Pip.transform.position), 0.2f, "a rewatch never moves Pip");
+            Assert.Less(Vector3.Distance(before, Game.Pip.transform.position), 0.05f, "a rewatch never moves Pip");
         }
 
         [UnityTest]

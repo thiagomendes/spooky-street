@@ -567,6 +567,9 @@ namespace SpookyStreet.Case
                 case CutsceneWorld.PipBox:
                     Poses.PipBox(C01Cutscenes.CarryInHideAt);
                     break;
+                case CutsceneWorld.JuneThanks:
+                    Poses.JuneTurnsToThank();
+                    break;
                 case CutsceneWorld.JuneDrawing:
                     if (_director.Cast != null && _director.Cast.June != null)
                     {
@@ -574,6 +577,7 @@ namespace SpookyStreet.Case
                     }
 
                     Poses.JuneDrawing(LanternCutscenes.DrawingLookUpAt, LanternCutscenes.DrawingSeconds);
+                    _drawingBeat = Player.Playback != null ? Player.Playback.BeatIndex : -1;
                     break;
                 default:
                     if (CutsceneWorld.TryParseGlint(id, out string puppet, out bool soft))
@@ -586,6 +590,7 @@ namespace SpookyStreet.Case
         }
 
         private int _walkingBeat = -1;
+        private int _drawingBeat = -1;
         private string _glintPart;
         private bool _glintSoft;
 
@@ -611,6 +616,13 @@ namespace SpookyStreet.Case
             {
                 _walkingBeat = -1;
                 Poses.EndWalking();
+            }
+
+            // June's old drawing belongs to its beat too (the crest shot that follows is the booth's).
+            if (_drawingBeat >= 0 && (player.Playback == null || player.Playback.BeatIndex != _drawingBeat || !player.Playback.Playing))
+            {
+                _drawingBeat = -1;
+                Poses.EndDrawing();
             }
 
             StepPipWalk(player);

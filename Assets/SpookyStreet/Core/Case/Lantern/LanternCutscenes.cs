@@ -234,11 +234,14 @@ namespace SpookyStreet.Core.Case
                 .Caption(Keys.EndingWindow)
                 .World(0f, CutsceneWorld.HangBatLantern));
 
-            //    June, the bat lantern hung: "For me? A bat! I love it." (the same frame, a little closer).
+            //    June, the bat lantern hung, turns round to the room: "For me? A bat! I love it." From inside the loft, in
+            //    front of her, the lantern in the window behind her.
+            var thanksAim = LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.1f, 0f, 0.95f);
             beats.Add(new CutsceneBeat("thanks", 2.8f,
-                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.55f, -1.85f, 1.05f), hangAim, 42f)
-                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -0.5f, -1.6f, 1.05f), hangAim, 40f))
+                    new CameraShot(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -1.5f, -0.7f, 1.05f), thanksAim, 42f)
+                        .DriftTo(LanternPoseStaging.Offset(june.Position, june.FacingYaw, -1.35f, -0.6f, 1.05f), thanksAim, 40f))
                 .Caption(Keys.JuneThanks)
+                .World(0f, CutsceneWorld.JuneThanks)
                 .Babble(0.2f, CutsceneAudio.Babble(CastActor.June, BabbleEmotion.Happy)));
 
             // 3. Aunt Kit opens her booth; the owl crest over it.

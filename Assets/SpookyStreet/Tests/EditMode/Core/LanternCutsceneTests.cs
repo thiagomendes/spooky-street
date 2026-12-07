@@ -178,6 +178,8 @@ namespace SpookyStreet.Tests.Core
             Assert.AreEqual(ids.IndexOf("window") + 1, ids.IndexOf("thanks"));
             Assert.AreEqual(Keys.JuneThanks, ending.Beats[ids.IndexOf("thanks")].CaptionKey);
             Assert.AreEqual("june.happy", ending.Beats[ids.IndexOf("thanks")].Signals.Single(s => s.Channel == CueChannel.Babble).Id);
+            Assert.IsTrue(ending.Beats[ids.IndexOf("thanks")].Signals.Any(s => s.Channel == CueChannel.World && s.Id == CutsceneWorld.JuneThanks),
+                "she turns round to say it");
             var drawing = ending.Beats[ids.IndexOf("june_drawing")];
             Assert.AreEqual(ids.IndexOf("drawing") - 1, ids.IndexOf("june_drawing"));
             Assert.AreEqual(Keys.JuneSeed, drawing.CaptionKey);

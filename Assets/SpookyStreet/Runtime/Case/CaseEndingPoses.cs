@@ -412,6 +412,39 @@ namespace SpookyStreet.Case
             }
         }
 
+        /// <summary>The drawing's beat has ended: the drawing is put away.</summary>
+        public void EndDrawing()
+        {
+            if (OldDrawing != null)
+            {
+                _spawned.Remove(OldDrawing.gameObject);
+                Object.Destroy(OldDrawing.gameObject);
+                OldDrawing = null;
+            }
+        }
+
+        /// <summary>
+        /// The ending's thanks: June, the bat lantern hung, turns round from her window to face into the loft and says
+        /// her thanks shyly (ShyHello).
+        /// </summary>
+        public void JuneTurnsToThank()
+        {
+            var june = _director.Cast != null ? _director.Cast.June : null;
+            if (june == null)
+            {
+                return;
+            }
+
+            var spot = LanternPoseStaging.HangStand(LanternPoseStaging.JuneWindowHook, LanternPoseStaging.JuneWindowYaw);
+            june.enabled = false;
+            june.StopLooking();
+            june.transform.SetPositionAndRotation(V(spot.Position), Quaternion.Euler(0f, spot.FacingYaw + 180f, 0f));
+            if (june.Avatar != null && june.Avatar.PlayOneShot(CharacterClips.ShyHello))
+            {
+                Played.Add(CharacterClips.ShyHello);
+            }
+        }
+
         /// <summary>The walk-past group's beat has ended: the group is gone from the lane.</summary>
         public void EndWalking() => ClearWalking();
 
@@ -440,7 +473,8 @@ namespace SpookyStreet.Case
             var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = "PipMovingBox";
             Object.Destroy(box.GetComponent<Collider>());
-            box.transform.localScale = new Vector3(0.36f, 0.27f, 0.3f);
+            // Wider than she is, so it reads from behind as she carries it in.
+            box.transform.localScale = new Vector3(0.56f, 0.36f, 0.36f);
             var tape = GameObject.CreatePrimitive(PrimitiveType.Cube);
             tape.name = "PipMovingBoxTape";
             Object.Destroy(tape.GetComponent<Collider>());
@@ -477,7 +511,7 @@ namespace SpookyStreet.Case
                 }
 
                 var t = pip.transform;
-                box.transform.SetPositionAndRotation(t.position + Vector3.up * (height * 0.52f) + t.forward * 0.24f, t.rotation);
+                box.transform.SetPositionAndRotation(t.position + Vector3.up * (height * 0.55f) + t.forward * 0.26f, t.rotation);
                 return true;
             }, seconds));
         }

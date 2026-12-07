@@ -76,6 +76,10 @@ namespace SpookyStreet.Core.Cutscenes
         /// (<see cref="C01Cutscenes.CarryInHideAt"/>).</summary>
         public const string PipBox = "world.c01_pip_box";
 
+        /// <summary>Case 01's ending: June turns from her window, the bat lantern hung behind her, and says her thanks
+        /// (ShyHello, facing into the loft).</summary>
+        public const string JuneThanks = "world.c01_june_thanks";
+
         /// <summary>Case 01's ending: June on her stool in the loft unfolds her old drawing with the owl crest (the StarPaper
         /// pose with <c>Case01Art.JuneOldDrawing</c>), then looks up.</summary>
         public const string JuneDrawing = "world.c01_june_drawing";
@@ -185,7 +189,7 @@ namespace SpookyStreet.Core.Cutscenes
         public const float WalkPastSeconds = 4.5f;
 
         /// <summary>Where Pip picks up her box (beside the moving boxes) and the door she carries it through.</summary>
-        public static readonly StagePoint CarryFrom = new StagePoint(0.75f, 0.62f, -14.6f);
+        public static readonly StagePoint CarryFrom = new StagePoint(-0.2f, 0.62f, -14.0f);
 
         public static readonly StagePoint FrontDoor = new StagePoint(0.1f, 0.62f, -17.75f);
 
@@ -226,8 +230,8 @@ namespace SpookyStreet.Core.Cutscenes
 
                 // 3. Over Pip's shoulder, a trick-or-treat group walks along the lane, glances at her dark porch and walks on.
                 new CutsceneBeat("walk_past", WalkPastSeconds,
-                        new CameraShot(P(-1.1f, 1.75f, -15.2f), P(0.8f, 0.95f, -2.3f), 32f)
-                            .DriftTo(P(-1.05f, 1.75f, -15.0f), P(1.4f, 0.95f, -2.3f), 31f))
+                        new CameraShot(P(0.9f, 1.95f, -15.3f), P(0.1f, 0.95f, -2.3f), 28f)
+                            .DriftTo(P(0.9f, 1.95f, -15.1f), P(0.6f, 0.95f, -2.3f), 27f))
                     .Caption(LKeys.OpeningWalkPast)
                     .World(0f, CutsceneWorld.WalkingGroup)
                     .Babble(3.2f, CutsceneAudio.Babble(CastActor.Pip, BabbleEmotion.Thinking)),
