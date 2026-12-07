@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Draw the printable case 01 observation sheet (pt-BR, A4 landscape, one page per child).
+"""Draw the printable case 01 observation sheet, "The Lantern on Pip's Porch" (pt-BR, A4 landscape, one page per child).
 
-The content follows docs/playtest/c01-playtest-kit.pt-BR.md section 9 and 10, condensed so it fits one page: moments
+The content follows docs/playtest/c01-playtest-kit.pt-BR.md sections 9 to 11, condensed so it fits one page: moments
 that usually happen together share a row. Uses only reportlab's built-in Helvetica (no network, no font files).
 
     pip install -r tools/playtest/requirements.txt
@@ -35,31 +35,29 @@ RETURN = colors.HexColor("#e6f2e1")
 # (row id, moment, kind) — kind: "q" notebook question (deduction column open), "t" theory prompt,
 # "h" radio log (hint column holds the tier), "v" coming back after reopening the app, "" ordinary moment (deduction column shaded).
 ROWS = [
-    ("1", "Abertura (cena): assistiu / pulou? \u00b7 chegada: 1\u00ba movimento para onde?", ""),
-    ("2", "Três batidas: reage, olha a casa? \u00b7 disco do caderno balança: viu? abriu?", ""),
-    ("3", "Fala com a Bea (brilho) \u00b7 fala com o Sr. Vale (porta do Vale)", ""),
-    ("4", "Pergunte 1 vez: \u201cO que você acha que aconteceu?\u201d (anote a teoria)", "t"),
-    ("5", "Banco (vista) \u00b7 porta emperrada \u00b7 coruja de madeira acima da porta", ""),
-    ("6", "Fita cintilando na bicicleta (pista falsa) \u00b7 acha o quintal lateral (tempo)", ""),
-    ("7", "Pano tremulando na rampa: achou sem rádio? \u00b7 ponte: dicas de pulo?", ""),
-    ("8", "Fio no peitoril \u00b7 janela do sótão (virada de página) \u00b7 encontra a June", ""),
-    ("9", "1\u00ba uso do caderno (2+ figurinhas): arrasta sem ajuda? \u00b7 olho da lembrança?", ""),
-    ("10", "Como a June entrou? \u2014 tentativas ___ \u00b7 usou a fita? \u00b7 rosto no balanço", "q"),
-    ("11", "Trinco com a June, porta abre \u00b7 corredor: poeira pula, o chão treme", ""),
-    ("12", "Grade: luz pisca, peça de madeira \u00b7 painel da coruja chacoalha", ""),
-    ("13", "De onde vêm as batidas? \u2014 tentativas ___ \u00b7 rosto no balanço", "q"),
-    ("14", "Braço solto balança: manivela antes de encaixar? \u00b7 encaixa \u00b7 coruja se curva", ""),
-    ("15", "O que as batidas deveriam mover? \u2014 tentativas ___ \u00b7 rosto", "q"),
-    ("16", "Varanda: show da Kit \u00b7 \u201cSo, detective?\u201d \u00b7 carimbo Case closed", ""),
-    ("17", "Revelação: assistiu/pulou? reação às figurinhas dela? \u00b7 \u201c__ of __ clues\u201d", ""),
-    ("18", "Exploração livre: pede para continuar sem ninguém perguntar? \u00b7 doce do Sr. Vale", ""),
-    ("V1", "Volta (app reaberto): cartão \u201cLast time\u201d: olha? toca Continue sozinha?", "v"),
-    ("V2", "Volta: nota a rua mudada sem perguntarem? (Kit, coruja, bicicleta, June)", "v"),
-    ("D1", "Rádio nível 1 (folhas + brilho na área): cada toque, tempo \u00b7 foi à área?", "h1"),
-    ("D2", "Rádio nível 2 (morcegos circulam a área): cada toque, tempo e passo", "h2"),
-    ("D3", "Rádio nível 3 (mão no Jump, só na subida ao sótão): toque, movimento", "h3"),
-    ("D4", "Rádio no caderno (Pip pensando + \u201c?\u201d com lugar): cada toque, qual pergunta", "hM"),
-    ("X", "Perdeu câmera/controle, caiu, se assustou, quis parar", ""),
+    ("1", "Abertura (cena): assistiu / passou? \u00b7 1\u00ba movimento: para onde?", ""),
+    ("2", "Repara na lanterna acesa no gancho? Olha? Acha estranho? (palavras dela)", ""),
+    ("3", "Espiar a janela redonda (chapéu se abaixa) \u00b7 papel laranja no caminho", ""),
+    ("4", "Fala com o Sr. Vale \u00b7 senta no banco", ""),
+    ("5", "Pergunte 1 vez: \u201cO que você acha que aconteceu?\u201d (anote a teoria)", "t"),
+    ("6", "Fala com a Bea (varanda apagada)", ""),
+    ("7", "Portãozinho que range: achou sem rádio? \u00b7 pegadas no canteiro \u00b7 usou Medir?", ""),
+    ("8", "Vovó Pearl (campainha) \u00b7 mesa das lanternas na pracinha (recortes de estrela)", ""),
+    ("9", "1\u00ba uso do caderno: arrasta ou toca sem ajuda? \u00b7 olhinho da lembrança?", ""),
+    ("10", "Por onde a pessoa veio? \u2014 tentativas ___ \u00b7 rosto no balanço", "q"),
+    ("11", "Quem pendurou a lanterna? \u2014 tentativas ___ \u00b7 usou o papel laranja?", "q"),
+    ("12", "Rampa, casa da árvore, ponte: dica de pulo? \u00b7 encontra a June no sótão", ""),
+    ("13", "Extra: Por que ela fez isso? \u2014 tentativas ___ \u00b7 antes ou depois da June?", "q"),
+    ("14", "Fala da June e revelação: assistiu / passou? reage às figurinhas dela?", ""),
+    ("15", "Cena final: lanterna de morcego, distintivo, cordão aceso: como reagiu?", ""),
+    ("16", "Exploração livre: pede para continuar sem perguntarem? \u00b7 volta à mesa das lanternas?", ""),
+    ("V1", "Volta (app reaberto): cartão \u201cDa última vez\u201d: olha? toca Continuar sozinha?", "v"),
+    ("V2", "Volta: nota a rua mudada sem perguntarem? (lanternas, janela da June, Bea)", "v"),
+    ("D1", "Rádio nível 1 (frase sobre um lugar): cada toque, tempo \u00b7 foi até lá?", "h1"),
+    ("D2", "Rádio nível 2 (morcegos voam até o lugar): cada toque, tempo", "h2"),
+    ("D3", "Rádio nível 3 (mostra o pulo, só onde um pulo é o caminho): toque, onde", "h3"),
+    ("D4", "Rádio no caderno (Pip pensando, lugar aceso): cada toque, qual pergunta", "hC"),
+    ("X", "Perdeu câmera ou controle, caiu, se assustou, quis parar", ""),
 ]
 
 # Column titles and widths (mm). Total = 281 mm (A4 landscape 297 mm minus 8 mm margins).
@@ -69,36 +67,40 @@ COLUMNS = [
     ("Tempo", 13),
     ("O que a criança fez", 56),
     ("Empacou?\n(min) P/P2", 15),
-    ("Dica\n1 2 3 M", 14),
-    ("Falou em voz alta (R = lido)", 47),
+    ("Dica\n1 2 3 C", 14),
+    ("Falou em voz alta (L = lido)", 47),
     ("Emoção", 20),
     ("Deduziu\nsozinha?", 16),
 ]
 
+# The child-sense questions (proposal \u00a71, T1\u2013T7) as things the facilitator watches for.
+SENSE_QUESTIONS = [
+    "Pergunta faz sentido: pergunta sozinha quem pôs a lanterna?",
+    "Resposta do dia a dia: acha natural quando a June aparece?",
+    "Pistas à vista: acha a maioria olhando em volta?",
+    "Ligação em voz alta (\u201cé pequena, é de criança\u201d)?",
+    "Reconta quem, por onde e por quê, em uma ou duas frases?",
+    "Se importa: trata a lanterna como coisa da Pip?",
+    "O fim agrada: reage à amizade, ao morcego, ao distintivo?",
+]
+
 CHILD_CRITERIA = [
     "Terminou (carimbo) com até 1 dica pedida",
-    "\u201cComo a June entrou?\u201d com até 1 toque no rádio",
-    "Não desistiu no caderno",
-    "70 % das pistas de uma pergunta antes do rádio",
-    "\u201cAha!\u201d numa colocação certa",
-    "Errou com curiosidade, sem frustração",
-    "Explica a entrada pelo lado ou a origem das batidas",
+    "\u201cPor onde?\u201d com até 1 toque no rádio",
+    "Não desistiu no caderno; errou sem frustração",
     "Pediu para continuar jogando",
-    "Teoria própria depois da Bea e do Sr. Vale",
-    "Dia seguinte: reconta o que houve e quem ajudou",
-    "Na volta: notou a rua mudada sem perguntarem",
 ]
 
 GROUP_GATE = (
-    "Meta do grupo: 4 de 5 terminam com até 1 dica e explicam \u00b7 3 de 5 resolvem \u201cComo a June entrou?\u201d "
-    "com até 1 rádio \u00b7 ninguém desiste no caderno \u00b7 4 de 5 pedem para continuar \u00b7 confusão vista em 2 "
-    "sessões vai para revisão."
+    "Meta do grupo: 4 de 5 terminam com até 1 dica e recontam \u00b7 3 de 5 resolvem \u201cPor onde a pessoa veio?\u201d "
+    "com até 1 rádio \u00b7 ninguém desiste no caderno \u00b7 4 de 5 pedem para continuar \u00b7 a maioria passa nas 7 "
+    "perguntas \u00b7 confusão vista em 2 sessões vai para a lista de mudanças."
 )
 
 LEGEND = (
-    "Tempo mm:ss desde que pegou o celular \u00b7 P/P2 = você fez pergunta neutra \u00b7 Dica: 1 folhas, 2 morcegos, "
-    "3 mão no Jump, M Pip pensando \u00b7 R = você leu a fala (apêndice A) \u00b7 Emoção: A alegria, C confusão, "
-    "F frustração, T tédio \u00b7 Deduziu: S sozinha, M após Pip pensando, T tentativa e erro, N não resolveu"
+    "Tempo mm:ss desde que pegou o celular \u00b7 P/P2 = você fez pergunta neutra \u00b7 Dica: 1 frase, 2 morcegos, "
+    "3 pulo, C no caderno \u00b7 L = você leu a frase da tela \u00b7 Emoção: A alegria, C confusão, F frustração, "
+    "T tédio \u00b7 Deduziu: S sozinha, A após a Pip pensando, T tentativa e erro, N não resolveu"
 )
 
 MIN_SIZE = 5.6
@@ -157,15 +159,15 @@ def draw(out: Path) -> None:
 
     top = height - margin
     # Title line.
-    text(c, margin, top - 4.2 * mm, "Spooky Street \u00b7 Caso 01 \u00b7 Ficha de observação", 12, BOLD)
-    note_x = margin + 108 * mm
+    text(c, margin, top - 4.2 * mm, "Spooky Street \u00b7 A Lanterna na Varanda da Pip \u00b7 Ficha", 12, BOLD)
+    note_x = margin + 112 * mm
     text(c, note_x, top - 4.2 * mm,
          "Não mostre à criança. Neutro: \u201cO que você está pensando?\u201d \u00b7 \u201cNão sei, o que você acha?\u201d "
          "\u00b7 nunca dica, resposta, lugar ou toque na tela.", 7.2, FONT, SOFT, max_w=right - note_x)
 
     # Header fields, two lines.
     y1 = top - 10 * mm
-    fields1 = [("Criança (código):", 40), ("Idade:", 20), ("Lê inglês:  sim / pouco / não", 52),
+    fields1 = [("Criança (código):", 40), ("Idade:", 20), ("Lê:  sim / pouco / não", 52),
                ("Só figuras?  sim / não", 38), ("Dupla?  sim / não", 32), ("Data:", 52), ("Início:", 47)]
     y2 = top - 15.5 * mm
     fields2 = [("Build (versão \u00b7 build):", 80), ("Responsável presente:", 60), ("Mudanças na preparação:", 141)]
@@ -219,7 +221,7 @@ def draw(out: Path) -> None:
             text(c, xs[1] + 1.2 * mm, y_bot + 1.0 * mm, lines[1], 6.3, font)
         text(c, xs[7] + 1.6 * mm, base, "A   C   F   T", 7, FONT, SOFT)
         if kind == "q":
-            text(c, xs[8] + 1.4 * mm, base, "S  M  T  N", 7, FONT, SOFT)
+            text(c, xs[8] + 1.4 * mm, base, "S  A  T  N", 7, FONT, SOFT)
         elif kind == "t":
             text(c, xs[8] + 1.4 * mm, base, "teoria S / N", 6.5, FONT, SOFT)
         if kind.startswith("h"):
@@ -243,28 +245,36 @@ def draw(out: Path) -> None:
 
     # Counts line.
     cy = ly - 4.6 * mm
-    counts = [("Pistas antes do 1º rádio: ___ de 12", 54), ("Toques no rádio: ___", 33),
-              ("Erros: entrada ___ batidas ___ mover ___", 62),
-              ("Fita enganou?  sim / não  \u00b7  se corrigiu?  sim / não", 76),
+    counts = [("Pistas antes do 1º rádio: ___ de 11", 54), ("Toques no rádio: ___", 33),
+              ("Erros: por onde ___ quem ___ por quê ___", 56),
+              ("Papel laranja enganou?  sim / não  \u00b7  se corrigiu?  sim / não", 82),
               ("Pedidos de leitura: ___", 34), ("Tempo: ___ min", 22)]
     x = margin
     for label, w in counts:
         text(c, x, cy, label, 7.5, BOLD, max_w=(w - 2) * mm)
         x += w * mm
 
-    # Criteria checklist: three columns of four, then a notes box.
-    cy -= 4.8 * mm
-    text(c, margin, cy, "Critérios", 7.5, BOLD)
-    text(c, margin, cy - 3.5 * mm, "(por criança):", 7, FONT, SOFT)
-    col_w = 72 * mm
-    start_x = margin + 19 * mm
+    # The seven questions to watch (two columns), the per-child criteria, then a notes box.
+    cy -= 8.4 * mm
+    text(c, margin, cy, "As 7", 7.5, BOLD)
+    text(c, margin, cy - 3.5 * mm, "perguntas", 7.5, BOLD)
+    text(c, margin, cy - 7 * mm, "S / P / N", 7, FONT, SOFT)
     step = 3.75 * mm
-    for i, crit in enumerate(CHILD_CRITERIA):
-        bx = start_x + (i // 4) * col_w
+    start_x = margin + 15 * mm
+    q_w = 86 * mm
+    for i, q in enumerate(SENSE_QUESTIONS):
+        bx = start_x + (i // 4) * q_w
         by = cy - (i % 4) * step
-        checkbox(c, bx, by - 0.6 * mm)
-        text(c, bx + 3.8 * mm, by, crit, 7, max_w=col_w - 5 * mm)
-    box_x = start_x + 3 * col_w + 1 * mm
+        text(c, bx, by, f"{i + 1}. {q}", 6.8, max_w=q_w - 15 * mm)
+        text(c, bx + q_w - 13 * mm, by, "S  P  N", 6.8, FONT, SOFT)
+    crit_x = start_x + 2 * q_w + 2 * mm
+    text(c, crit_x, cy + 3.6 * mm, "Por criança:", 6.8, BOLD, SOFT)
+    crit_w = 62 * mm
+    for i, crit in enumerate(CHILD_CRITERIA):
+        by = cy - i * step
+        checkbox(c, crit_x, by - 0.6 * mm)
+        text(c, crit_x + 3.8 * mm, by, crit, 6.8, max_w=crit_w - 5 * mm)
+    box_x = crit_x + crit_w
     box_top = cy + 3.2 * mm
     box_bottom = cy - 3 * step - 1.6 * mm
     c.setStrokeColor(RULE)

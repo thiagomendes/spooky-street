@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palavras do caso 01</title>
+<style>
+:root { --ink:#24203a; --soft:#625c7a; --paper:#fbf8f2; --card:#ffffff; --rule:#ddd6ea; --flag:#fff3d6;
+        --off:#fde3e1; --accent:#5b3fa0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ink:#ece8f7; --soft:#b2abc9; --paper:#17142a; --card:#221e38;
+        --rule:#3a3458; --flag:#4a3d16; --off:#4d2224; --accent:#c7b2ff; }
+}
+:root[data-theme="dark"] { --ink:#ece8f7; --soft:#b2abc9; --paper:#17142a; --card:#221e38; --rule:#3a3458;
+        --flag:#4a3d16; --off:#4d2224; --accent:#c7b2ff; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; line-height:1.25; margin: 0 0 12px; }
+h2 { font-size: 1.2rem; margin: 40px 0 8px; color: var(--accent); }
+p { margin: 0 0 12px; }
+.summary { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 16px; }
+.summary li { margin: 6px 0; }
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+figure { margin: 0; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+figure img { width: 100%; display: block; }
+figcaption { padding: 6px 10px; font-size: .85rem; color: var(--soft); }
+.none { color: var(--soft); font-style: italic; }
+.lines { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; }
+.lines th, .lines td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--rule); }
+.lines th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--soft); border-top: 0; }
+.lines td.pt { font-weight: 600; }
+.lines tr.off td { background: var(--off); }
+.note { display:block; font-size: .85rem; font-weight: 400; color: var(--soft); margin-top: 4px; }
+.flag { background: var(--flag); border-radius: 4px; padding: 0 4px; }
+@media (max-width: 640px) {
+  .lines thead { display: none; }
+  .lines tr { display: block; border-top: 1px solid var(--rule); }
+  .lines td { display: block; border-top: 0; padding: 4px 10px; }
+  .lines td.en { color: var(--soft); padding-top: 8px; }
+}
+</style>
+</head>
+<body><main>
+<h1>Revisão das palavras do caso 01: “A Lanterna na Varanda da Pip”</h1>
+<p>Todas as frases, legendas, dicas e botões do caso 01 que a criança encontra, em inglês e em português, na ordem em que costumam aparecer. As palavras vêm direto das tabelas do jogo. As imagens são as que já existem no projeto: quadros tirados pelo teste automático do jogo, desenhos das peças novas e folhas de poses. Onde não existe imagem verdadeira do momento, está escrito “sem imagem”. Nos textos, {0} e {1} são trocados no jogo por um número ou pela pergunta aberta. Ficam de fora as telas que não fazem parte do caso: configurações, a página para adultos, créditos, idiomas e as falas dos vizinhos quando dão doce. As imagens novas do caso (caderno, conversas, final) só existem nos testes automáticos e ainda não foram guardadas no projeto, por isso alguns momentos aparecem com desenhos das peças ou poses no lugar.</p>
+<div class="summary"><strong>Resumo</strong><ul>
+<li>Nenhuma frase que a criança vê precisou de correção: todas são curtas, gentis e sem palavras de medo, a Pip e a June aparecem no feminino em português, e nenhuma dica ou depoimento conta a resposta.</li>
+<li>Seis frases já estão escritas mas ainda não aparecem no jogo (marcadas abaixo): três legendas da abertura (os grupos passando reto, a Pip levando a caixa, a lanterna aparecendo), a legenda da campainha, e as duas falas da June no final (“Pra mim? Um morcego! Amei.” e “Copiei a estrela daqui. Quem são esses amigos?”). Hoje a abertura não mostra a lanterna aparecendo: quando a criança pega o controle, ela já está acesa.</li>
+<li>Na revelação, a June diz por que pendurou a lanterna (“Sua varanda estava apagada”) mesmo quando a criança ainda não respondeu a pergunta extra “Por que ela fez isso?”. Isso precisa de uma escolha sua (marcado com ⚠ no momento 14).</li>
+<li>Corrigi só três notas para tradutores que ainda davam exemplos do caso antigo (a criança não vê essas notas).</li>
+</ul></div>
+<p>185 textos, em 17 momentos. ⚠ = vale a pena olhar; ✖ = ainda não aparece no jogo (linha em vermelho claro).</p>
+<h2>1. A tela de início</h2>
+<p>O nome do caso, os botões e o cartão “Da última vez” que ajuda a criança a lembrar onde parou.</p>
+<p class="none">Sem imagem.</p>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">The Lantern on Pip&#x27;s Porch</td><td class="pt">A Lanterna na Varanda da Pip</td></tr>
+<tr><td class="en">New game</td><td class="pt">Novo jogo</td></tr>
+<tr><td class="en">Continue</td><td class="pt">Continuar</td></tr>
+<tr><td class="en">{0} · {1} paper bat / {0} · {1} paper bats</td><td class="pt">{0} · {1} morcego de papel / {0} · {1} morcegos de papel</td></tr>
+<tr><td class="en">Last time</td><td class="pt">Da última vez</td></tr>
+<tr><td class="en">{0} sticker / {0} stickers</td><td class="pt">{0} figurinha / {0} figurinhas</td></tr>
+<tr><td class="en">A new mystery is waiting on Lantern Lane!</td><td class="pt">Um mistério novo espera na Rua das Lanternas!</td></tr>
+<tr><td class="en">Start a new game? Your notebook and the street&#x27;s changes will be cleared.</td><td class="pt">Começar um jogo novo? Seu caderno e as mudanças da rua vão ser apagados.</td></tr>
+<tr><td class="en">Start new</td><td class="pt">Começar novo</td></tr>
+<tr><td class="en">Keep my case</td><td class="pt">Manter meu caso</td></tr>
+</tbody></table>
+<h2>2. A abertura (cena curta)</h2>
+<p>Anoitece na rua, caixas de mudança na varanda nova da Pip, a janela redonda acesa lá longe, a Bea acena. Hoje a cena tem só essas quatro partes; as três frases marcadas abaixo foram escritas para a parte em que os grupos passam reto, a Pip leva a caixa para dentro e a lanterna aparece, mas essa parte ainda não está na cena.</p>
+<div class="pics">
+<figure><img src="../evidence/living-street/pip-house/ci_52_opening_town.jpg" alt="Anoitece na Rua das Lanternas." loading="lazy"><figcaption>Anoitece na Rua das Lanternas. (quadro do jogo, do teste automático)</figcaption></figure>
+<figure><img src="../evidence/living-street/pip-house/ci_53_opening_boxes.jpg" alt="As caixas de mudança na varanda da Pip." loading="lazy"><figcaption>As caixas de mudança na varanda da Pip. (quadro do jogo, do teste automático)</figcaption></figure>
+<figure><img src="../evidence/s002_5/54_opening_window_run121.jpg" alt="A janela redonda acesa, rua acima." loading="lazy"><figcaption>A janela redonda acesa, rua acima. (quadro do jogo, do teste automático)</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Evening in Candlebrook, on Lantern Lane.</td><td class="pt">Anoitece em Candlebrook, na Rua das Lanternas.</td></tr>
+<tr><td class="en">Moving boxes on a brand-new porch.</td><td class="pt">Caixas de mudança numa varanda novinha.</td></tr>
+<tr><td class="en">Up the lane, a round window glows.</td><td class="pt">Rua acima, uma janela redonda acesa.</td></tr>
+<tr><td class="en">Someone waves hello.</td><td class="pt">Alguém acena um oi.</td></tr>
+<tr class="off"><td class="en">A group walks up the lane… and right past.</td><td class="pt">Um grupo sobe a rua… e passa reto.<span class="note">✖ ainda não aparece no jogo</span></td></tr>
+<tr class="off"><td class="en">Pip carries a box inside.</td><td class="pt">A Pip leva uma caixa para dentro.<span class="note">✖ ainda não aparece no jogo</span></td></tr>
+<tr class="off"><td class="en">A star lantern on the hook! Ding-dong!</td><td class="pt">Uma lanterna de estrela no gancho! Dim-dom!<span class="note">✖ ainda não aparece no jogo</span></td></tr>
+<tr><td class="en">Skip</td><td class="pt">Passar</td></tr>
+<tr><td class="en">Press again to skip</td><td class="pt">Aperte de novo para passar</td></tr>
+</tbody></table>
+<h2>3. Na varanda: a lanterna de estrela</h2>
+<p>A cena termina e a criança já está com o controle, na varanda. A lanterna de estrela brilha no gancho e gira devagar. A primeira pergunta aparece no caderno.</p>
+<div class="pics">
+<figure><img src="../evidence/living-street/pip-house/ci_r_opening_porch.jpg" alt="Onde o jogo começa: a varanda da Pip." loading="lazy"><figcaption>Onde o jogo começa: a varanda da Pip. (quadro do jogo, do teste automático)</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-art/case01_review_porch_play.png" alt="A lanterna de estrela no gancho, vista da varanda." loading="lazy"><figcaption>A lanterna de estrela no gancho, vista da varanda. (desenho da peça (render da arte))</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-art/case01_review_star_trio.png" alt="A lanterna de perto: papel azul-noite, purpurina prateada." loading="lazy"><figcaption>A lanterna de perto: papel azul-noite, purpurina prateada. (desenho da peça (render da arte))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Drag here to walk.</td><td class="pt">Arraste aqui para andar.</td></tr>
+<tr><td class="en">Use W A S D or the arrow keys to walk.</td><td class="pt">Use W A S D ou as setas para andar.</td></tr>
+<tr><td class="en">Use the left stick to walk.</td><td class="pt">Use o analógico esquerdo para andar.</td></tr>
+<tr><td class="en">Pip</td><td class="pt">Pip</td></tr>
+<tr><td class="en">Look</td><td class="pt">Olhar</td></tr>
+<tr><td class="en">A paper star lantern! Silver glitter.</td><td class="pt">Uma lanterna de estrela! Purpurina prateada.</td></tr>
+<tr><td class="en">A paper star lantern. Silver glitter.</td><td class="pt">Uma lanterna de estrela. Purpurina prateada.</td></tr>
+<tr><td class="en">The star lantern</td><td class="pt">Lanterna de estrela</td></tr>
+<tr class="off"><td class="en">[Ding-dong! A group rings Pip&#x27;s bell.]</td><td class="pt">[Dim-dom! Um grupo toca a campainha da Pip.]<span class="note">✖ ainda não aparece no jogo</span></td></tr>
+<tr><td class="en">Something glows on your porch.</td><td class="pt">Uma coisa brilha na sua varanda.</td></tr>
+<tr><td class="en">Follow the bats back to your porch.</td><td class="pt">Siga os morcegos até a sua varanda.</td></tr>
+</tbody></table>
+<h2>4. Espiar a janela redonda</h2>
+<p>Da grade da varanda, a Pip espia a janela redonda lá no fim da rua: um chapéu pontudo se abaixa.</p>
+<div class="pics">
+<figure><img src="../evidence/case01-lantern-art/case01_review_window_tele.png" alt="A janela redonda com a luzinha que pisca." loading="lazy"><figcaption>A janela redonda com a luzinha que pisca. (desenho da peça (render da arte))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Look up</td><td class="pt">Espiar<span class="note"><span class="flag">⚠</span> “Espiar” em vez de “Olhar para cima”: cabe no botão e soa como brincadeira de detetive.</span></td></tr>
+<tr><td class="en">A pointy hat, at the round window. It ducked!</td><td class="pt">Um chapéu pontudo, na janela redonda. Abaixou!</td></tr>
+<tr><td class="en">A pointy hat at the round window. It ducked!</td><td class="pt">Um chapéu pontudo na janela redonda. Abaixou!</td></tr>
+<tr><td class="en">Hat at the window</td><td class="pt">Chapéu na janela</td></tr>
+<tr><td class="en">A little lamp flickers, far up the lane.</td><td class="pt">Uma luzinha pisca lá longe, rua acima.</td></tr>
+<tr><td class="en">Follow the bats to your porch rail.</td><td class="pt">Siga os morcegos até a grade da varanda.</td></tr>
+</tbody></table>
+<h2>5. O papel laranja no caminho (a pista falsa)</h2>
+<p>Um pedaço de papel laranja cintila no caminho. É da lanterna de abóbora da Bea: laranja, amassado e redondo, bem diferente da estrela azul e lisa. Nada no jogo diz que é falso; a criança compara.</p>
+<div class="pics">
+<figure><img src="../evidence/case01-lantern-art/case01_review_props.png" alt="O papel laranja (embaixo, à direita), entre as outras peças do caso." loading="lazy"><figcaption>O papel laranja (embaixo, à direita), entre as outras peças do caso. (desenho da peça (render da arte))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">A scrap of orange paper. All crinkly.</td><td class="pt">Um pedaço de papel laranja. Todo amassado.</td></tr>
+<tr><td class="en">A scrap of orange paper. Crinkly.</td><td class="pt">Um pedaço de papel laranja. Amassado.</td></tr>
+<tr><td class="en">Orange scrap</td><td class="pt">Papel laranja</td></tr>
+</tbody></table>
+<h2>6. O Sr. Vale e o banco</h2>
+<p>O Sr. Vale ficou a noite toda no banco olhando o caminho da Pip. Ele fala, e a segunda pergunta aparece. Sentando no banco, a Pip vê o caminho inteiro.</p>
+<div class="pics">
+<figure><img src="../evidence/s000.5/09_vale_run35.jpg" alt="O Sr. Vale no banco dele." loading="lazy"><figcaption>O Sr. Vale no banco dele. (quadro do jogo, do teste automático)</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Mr. Vale</td><td class="pt">Sr. Vale</td></tr>
+<tr><td class="en">Talk</td><td class="pt">Falar</td></tr>
+<tr><td class="en">Nobody came up your path, my dear. I watched all evening.</td><td class="pt">Ninguém subiu o seu caminho, querida. Fiquei de olho a noite toda.<span class="note"><span class="flag">⚠</span> O Sr. Vale fala só do caminho da frente; é isso que deixa a criança pensar “então veio por outro lado”.</span></td></tr>
+<tr><td class="en">Only the groups, out on the lane.</td><td class="pt">Só os grupos, lá na rua.</td></tr>
+<tr><td class="en">Mr. Vale: nobody came up the front path.</td><td class="pt">Sr. Vale: ninguém subiu o caminho da frente.</td></tr>
+<tr><td class="en">Mr. Vale watched</td><td class="pt">Sr. Vale de olho</td></tr>
+<tr><td class="en">Sit</td><td class="pt">Sentar</td></tr>
+<tr><td class="en">From here I can see my whole front path.</td><td class="pt">Daqui eu vejo o meu caminho inteirinho.</td></tr>
+<tr><td class="en">From the bench: Pip&#x27;s front path, all of it.</td><td class="pt">Do banco: o caminho da Pip, inteirinho.</td></tr>
+<tr><td class="en">Bench view</td><td class="pt">Vista do banco</td></tr>
+<tr><td class="en">Mr. Vale has a good seat for watching.</td><td class="pt">O Sr. Vale tem um ótimo lugar para olhar.</td></tr>
+<tr><td class="en">Follow the bats to Mr. Vale&#x27;s bench.</td><td class="pt">Siga os morcegos até o banco do Sr. Vale.</td></tr>
+</tbody></table>
+<h2>7. A Bea e a bicicleta</h2>
+<p>A Bea passou de bicicleta e viu a varanda apagada. Na segunda conversa ela já está animada com a lanterna.</p>
+<div class="pics">
+<figure><img src="../evidence/s000.5/08_bea_run35.jpg" alt="A Bea, de abóbora, ao lado da bicicleta." loading="lazy"><figcaption>A Bea, de abóbora, ao lado da bicicleta. (quadro do jogo, do teste automático)</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Bea</td><td class="pt">Bea</td></tr>
+<tr><td class="en">Your porch was all dark! The groups went right past!</td><td class="pt">Sua varanda estava toda apagada! Os grupos passavam reto!</td></tr>
+<tr><td class="en">A lantern now! Lucky you! I want one too!</td><td class="pt">Agora tem lanterna! Que sorte! Também quero uma!</td></tr>
+<tr><td class="en">Bea: Pip&#x27;s porch was dark. Groups walked past.</td><td class="pt">Bea: a varanda da Pip estava apagada. Grupos passavam reto.</td></tr>
+<tr><td class="en">A dark porch</td><td class="pt">Varanda apagada</td></tr>
+</tbody></table>
+<h2>8. O portãozinho e as pegadas</h2>
+<p>Do lado da casa da Pip, um portãozinho range e balança. Logo depois, no canteiro de abóboras, pegadas pequenas e pontudas. Com “Medir”, a Pip põe a bota do lado.</p>
+<div class="pics">
+<figure><img src="../evidence/case01-lantern-art/case01_review_gate_phone.png" alt="O portãozinho aberto do lado da casa." loading="lazy"><figcaption>O portãozinho aberto do lado da casa. (desenho da peça (render da arte))</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-art/case01_review_measure.png" alt="A bota da Pip do lado das pegadas pequenas." loading="lazy"><figcaption>A bota da Pip do lado das pegadas pequenas. (desenho da peça (render da arte))</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-poses/Pip_Measure.jpg" alt="A Pip medindo a pegada com a bota." loading="lazy"><figcaption>A Pip medindo a pegada com a bota. (folha de poses (render da animação))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">[Creak… a little gate swings.]</td><td class="pt">[Nhec… um portãozinho balança.]</td></tr>
+<tr><td class="en">This little gate is open. The latch is up.</td><td class="pt">Este portãozinho está aberto. O trinco está pra cima.</td></tr>
+<tr><td class="en">The little gate is open. The latch is up.</td><td class="pt">O portãozinho está aberto, de trinco pra cima.</td></tr>
+<tr><td class="en">Little side gate</td><td class="pt">Portãozinho</td></tr>
+<tr><td class="en">Measure</td><td class="pt">Medir</td></tr>
+<tr><td class="en">Small prints in the soft soil. Pointy!</td><td class="pt">Pegadas pequenas na terra fofa. Pontudas!</td></tr>
+<tr><td class="en">Smaller than my boot. And pointy!</td><td class="pt">Menores que a minha bota. E pontudas!<span class="note"><span class="flag">⚠</span> É o momento da medida: a criança compara sozinha. A frase diz o tamanho, nunca “é de criança”.</span></td></tr>
+<tr><td class="en">Small pointy prints in the soft soil.</td><td class="pt">Pegadas pequenas e pontudas na terra fofa.</td></tr>
+<tr><td class="en">Small prints</td><td class="pt">Pegadas pequenas</td></tr>
+<tr><td class="en">A little gate creaks beside the house.</td><td class="pt">Um portãozinho range do lado da casa.</td></tr>
+<tr><td class="en">Follow the bats along the side of your house.</td><td class="pt">Siga os morcegos pelo lado da sua casa.</td></tr>
+</tbody></table>
+<h2>9. A Vovó Pearl</h2>
+<p>A criança toca a campainha da Vovó Pearl, na rua do lado leste. Da porta, ela vê o portão do jardim.</p>
+<div class="pics">
+<figure><img src="../evidence/living-street/houses/ci_105_pearl_door_ingame.jpg" alt="A porta da Vovó Pearl." loading="lazy"><figcaption>A porta da Vovó Pearl. (quadro do jogo, do teste automático)</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Nana Pearl</td><td class="pt">Vovó Pearl</td></tr>
+<tr><td class="en">Ring</td><td class="pt">Tocar</td></tr>
+<tr><td class="en">Oh, a little someone slipped through the garden gate. A pointy hat!</td><td class="pt">Ah, uma pessoinha passou pelo portão do jardim. De chapéu pontudo!<span class="note"><span class="flag">⚠</span> A fala mais longa do caso (12 palavras em inglês; o máximo combinado é 14). As vozes são balbucio, então a criança lê ou vê a animação.</span></td></tr>
+<tr><td class="en">Quick as a mouse, that one.</td><td class="pt">Passou rapidinho, que nem um ratinho.</td></tr>
+<tr><td class="en">Nana Pearl: a pointy hat at the garden gate.</td><td class="pt">Vovó Pearl: um chapéu pontudo no portão do jardim.</td></tr>
+<tr><td class="en">Hat by the gate</td><td class="pt">Chapéu no portão</td></tr>
+<tr><td class="en">A porch lamp glows warm, down the lane.</td><td class="pt">Uma luz quentinha brilha numa varanda, rua abaixo.</td></tr>
+<tr><td class="en">Follow the bats to Nana Pearl&#x27;s door.</td><td class="pt">Siga os morcegos até a porta da Vovó Pearl.</td></tr>
+</tbody></table>
+<h2>10. A mesa das lanternas, na pracinha</h2>
+<p>Na mesa sobraram recortes de estrela e purpurina prateada.</p>
+<div class="pics">
+<figure><img src="../evidence/living-street/ci_95b_lantern_table.jpg" alt="A mesa das lanternas na pracinha (antes dos recortes novos)." loading="lazy"><figcaption>A mesa das lanternas na pracinha (antes dos recortes novos). (quadro do jogo, do teste automático)</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-art/case01_review_table_close.png" alt="Os recortes de estrela e a purpurina na mesa." loading="lazy"><figcaption>Os recortes de estrela e a purpurina na mesa. (desenho da peça (render da arte))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Star shapes, cut out. Silver glitter everywhere.</td><td class="pt">Estrelas recortadas. Purpurina prateada por todo lado.</td></tr>
+<tr><td class="en">Star shapes, cut out. Silver glitter.</td><td class="pt">Estrelas recortadas. Purpurina prateada.</td></tr>
+<tr><td class="en">Star-shaped scraps</td><td class="pt">Recortes de estrela</td></tr>
+<tr><td class="en">String lights twinkle by the green.</td><td class="pt">Luzinhas piscam lá na pracinha.<span class="note"><span class="flag">⚠</span> “The green” em inglês é o gramado da pracinha; em português ficou “pracinha”, que a criança conhece.</span></td></tr>
+<tr><td class="en">Follow the bats to the lantern table.</td><td class="pt">Siga os morcegos até a mesa das lanternas.</td></tr>
+</tbody></table>
+<h2>11. A casa da árvore e o sótão: a June</h2>
+<p>Pelo quintal, a rampa, a casa da árvore e a ponte, a Pip chega ao sótão. Lá está a June, tímida. Se as duas perguntas ainda não foram resolvidas, ela só diz um oi. Da janela redonda dá para ver a rua inteira.</p>
+<div class="pics">
+<figure><img src="../evidence/s002/37_dormer_arrival_run110.jpg" alt="O sótão, com a June perto da janela." loading="lazy"><figcaption>O sótão, com a June perto da janela. (quadro do jogo, do teste automático)</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-poses/June_ShyHello.jpg" alt="O “oi” tímido da June." loading="lazy"><figcaption>O “oi” tímido da June. (folha de poses (render da animação))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">June</td><td class="pt">June</td></tr>
+<tr><td class="en">The treehouse ramp creaks in the wind.</td><td class="pt">A rampa da casa da árvore range com o vento.</td></tr>
+<tr><td class="en">Follow the bats up the ramp and over the bridge.</td><td class="pt">Siga os morcegos rampa acima e pela ponte.</td></tr>
+<tr><td class="en">Press Jump quickly to hop up!</td><td class="pt">Aperte Pular rapidinho para subir!</td></tr>
+<tr><td class="en">Hold Jump to jump higher!</td><td class="pt">Segure Pular para ir mais alto!</td></tr>
+<tr><td class="en">Hold Jump while falling to glide!</td><td class="pt">Segure Pular ao cair para planar!</td></tr>
+<tr><td class="en">Oh! Hello…</td><td class="pt">Ah! Oi…</td></tr>
+<tr><td class="en">From up here: the whole lane. And my porch!</td><td class="pt">Daqui de cima: a rua inteira. E a minha varanda!</td></tr>
+<tr><td class="en">From the round window: the lane, and Pip&#x27;s porch.</td><td class="pt">Da janela redonda: a rua e a varanda da Pip.</td></tr>
+<tr><td class="en">Window view</td><td class="pt">Vista da janela</td></tr>
+</tbody></table>
+<h2>12. O caderno: perguntas, figurinhas e respostas</h2>
+<p>No caderno, a criança arrasta as figurinhas que achou para os espaços de cada pergunta. Errou: as figurinhas balançam e voltam. Acertou: a resposta aparece, desenhada com as figurinhas dela. Sem imagem: as fotos do caderno que temos ainda são do caso antigo.</p>
+<p class="none">Sem imagem.</p>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Notebook</td><td class="pt">Caderno</td></tr>
+<tr><td class="en">Notebook</td><td class="pt">Caderno</td></tr>
+<tr><td class="en">Who hung the lantern?</td><td class="pt">Quem pendurou a lanterna?</td></tr>
+<tr><td class="en">Which way did they come?</td><td class="pt">Por onde a pessoa veio?<span class="note"><span class="flag">⚠</span> “A pessoa” é neutro de propósito: a pergunta não pode contar que foi uma menina.</span></td></tr>
+<tr><td class="en">Why did she do it?</td><td class="pt">Por que ela fez isso?</td></tr>
+<tr><td class="en">Empty slot</td><td class="pt">Espaço vazio</td></tr>
+<tr><td class="en">Found it!</td><td class="pt">Achei!</td></tr>
+<tr><td class="en">The girl at the round window, in the pointy hat!</td><td class="pt">A menina da janela redonda, de chapéu pontudo!</td></tr>
+<tr><td class="en">Not up the front path: round the side, through the little gate.</td><td class="pt">Não pelo caminho da frente: pelo lado, pelo portãozinho.</td></tr>
+<tr><td class="en">My porch was dark. She wanted the groups to come to me!</td><td class="pt">Minha varanda estava apagada. Ela quis chamar os grupos pra mim!</td></tr>
+<tr><td class="en">Not found yet</td><td class="pt">Ainda não encontrado</td></tr>
+<tr><td class="en">A clue still out there</td><td class="pt">Uma pista ainda por aí</td></tr>
+<tr><td class="en">Where to look</td><td class="pt">Onde procurar</td></tr>
+<tr><td class="en">Not this time</td><td class="pt">Desta vez não</td></tr>
+<tr><td class="en">Pip is thinking</td><td class="pt">Pip está pensando</td></tr>
+<tr><td class="en">Someone… but who?</td><td class="pt">Alguém… mas quem?</td></tr>
+<tr><td class="en">A footprint and a boot.</td><td class="pt">Uma pegada e uma bota.</td></tr>
+<tr><td class="en">The front path.</td><td class="pt">O caminho da frente.</td></tr>
+<tr><td class="en">The side of the house.</td><td class="pt">O lado da casa.</td></tr>
+<tr><td class="en">A dark porch.</td><td class="pt">Uma varanda apagada.</td></tr>
+<tr><td class="en">The round window.</td><td class="pt">A janela redonda.</td></tr>
+<tr><td class="en">Memory of this sticker</td><td class="pt">Lembrança desta figurinha</td></tr>
+<tr><td class="en">Watch the memory again</td><td class="pt">Ver a lembrança de novo</td></tr>
+<tr><td class="en">Skip memory</td><td class="pt">Passar lembrança</td></tr>
+<tr><td class="en">Close</td><td class="pt">Fechar</td></tr>
+<tr><td class="en">Your stickers are waiting in your notebook.</td><td class="pt">Suas figurinhas esperam no caderno.</td></tr>
+<tr><td class="en">Open your notebook. Look at your stickers again.</td><td class="pt">Abra o caderno. Olhe de novo suas figurinhas.</td></tr>
+</tbody></table>
+<h2>13. O rádio de dicas, as legendas, os movimentos e a pausa</h2>
+<p>O botão de dica aponta só para um lugar (uma frase sobre o que se vê ou ouve, depois morcegos de papel voando até lá). As legendas dizem de que lado vem um som. As dicas de movimento aparecem uma vez, perto de onde o pulo serve.</p>
+<div class="pics">
+<figure><img src="../evidence/s002_5/60_hint_bats_run139.jpg" alt="Morcegos de papel circulando uma área (dica nível 2)." loading="lazy"><figcaption>Morcegos de papel circulando uma área (dica nível 2). (quadro do jogo, do teste automático)</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Hint</td><td class="pt">Dica</td></tr>
+<tr><td class="en">Jump</td><td class="pt">Pular</td></tr>
+<tr><td class="en">Use</td><td class="pt">Usar</td></tr>
+<tr><td class="en">{0} ({1})</td><td class="pt">{0} ({1})</td></tr>
+<tr><td class="en">ahead</td><td class="pt">à frente</td></tr>
+<tr><td class="en">to the left</td><td class="pt">à esquerda</td></tr>
+<tr><td class="en">to the right</td><td class="pt">à direita</td></tr>
+<tr><td class="en">behind you</td><td class="pt">atrás de você</td></tr>
+<tr><td class="en">Tap to continue</td><td class="pt">Toque para continuar</td></tr>
+<tr><td class="en">Press to continue</td><td class="pt">Aperte para continuar</td></tr>
+<tr><td class="en">Skip</td><td class="pt">Passar</td></tr>
+<tr><td class="en">Keep holding Jump to go much higher</td><td class="pt">Segure Pular para ir bem mais alto</td></tr>
+<tr><td class="en">Jump again as you land!</td><td class="pt">Pule de novo ao tocar o chão!</td></tr>
+<tr><td class="en">Hold Jump while falling to glide</td><td class="pt">Segure Pular ao cair para planar</td></tr>
+<tr><td class="en">Use in the air to dive</td><td class="pt">Aperte no ar para mergulhar</td></tr>
+<tr><td class="en">Jump to bounce off the wall!</td><td class="pt">Pule para quicar na parede!</td></tr>
+<tr><td class="en">Jump to climb up!</td><td class="pt">Pule para subir!</td></tr>
+<tr><td class="en">Paused</td><td class="pt">Pausa</td></tr>
+<tr><td class="en">Resume</td><td class="pt">Continuar</td></tr>
+<tr><td class="en">Back to title</td><td class="pt">Voltar ao início</td></tr>
+</tbody></table>
+<h2>14. A revelação (cena)</h2>
+<p>Depois das duas respostas e do encontro com a June: a June fala, depois a cena mostra a janela, as figurinhas que a criança usou e o caminho que a June fez.</p>
+<div class="pics">
+<figure><img src="../evidence/case01-lantern-poses/June_StarPaperLookUp.jpg" alt="A June com o papel de estrela, levantando os olhos." loading="lazy"><figcaption>A June com o papel de estrela, levantando os olhos. (folha de poses (render da animação))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Your porch was dark. Everyone walked past.</td><td class="pt">Sua varanda estava apagada. Todo mundo passava reto.<span class="note"><span class="flag">⚠</span> Esta fala conta o porquê (a varanda apagada), que é a resposta da pergunta extra “Por que ela fez isso?”. Se a criança ainda não resolveu essa pergunta, a June conta antes dela. O caso foi desenhado assim (a pergunta extra nunca é obrigatória); se preferir, dá para guardar esta fala para depois que a criança resolver a pergunta extra.</span></td></tr>
+<tr><td class="en">You&#x27;re the new girl. I&#x27;m June. Welcome, Pip.</td><td class="pt">Você é a menina nova. Eu sou a June. Bem-vinda, Pip.</td></tr>
+<tr><td class="en">Star paper at the lantern table.</td><td class="pt">Papel de estrela na mesa das lanternas.</td></tr>
+<tr><td class="en">Through the garden gate, past Nana Pearl&#x27;s lamp.</td><td class="pt">Pelo portão do jardim, perto da luz da Vovó Pearl.</td></tr>
+<tr><td class="en">Along the stepping stones, to the little gate.</td><td class="pt">Pelas pedrinhas do quintal, até o portãozinho.</td></tr>
+<tr><td class="en">A star lantern, up on the hook.</td><td class="pt">Uma lanterna de estrela, lá no gancho.</td></tr>
+<tr><td class="en">Watch: what happened</td><td class="pt">Ver: o que aconteceu</td></tr>
+</tbody></table>
+<h2>15. O final e o distintivo (cena)</h2>
+<p>A Pip faz uma lanterna de morcego para a June, a June pendura na janela dela, a Tia Kit abre o teatrinho e prende o distintivo na capa da Pip, o cordão de lanternas acende, e a June mostra um desenho antigo. As duas falas da June marcadas abaixo estão escritas, mas a cena hoje mostra só as legendas.</p>
+<div class="pics">
+<figure><img src="../evidence/case01-lantern-poses/Pip_FoldLantern.jpg" alt="A Pip dobrando a lanterna de morcego." loading="lazy"><figcaption>A Pip dobrando a lanterna de morcego. (folha de poses (render da animação))</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-poses/June_HangLantern.jpg" alt="A June pendurando a lanterna na janela." loading="lazy"><figcaption>A June pendurando a lanterna na janela. (folha de poses (render da animação))</figcaption></figure>
+<figure><img src="../evidence/s002_5/62_street_booth_open_run140.jpg" alt="O teatrinho da Tia Kit aberto." loading="lazy"><figcaption>O teatrinho da Tia Kit aberto. (quadro do jogo, do teste automático)</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-poses/Kit_PinBadge.jpg" alt="A Tia Kit prendendo o distintivo." loading="lazy"><figcaption>A Tia Kit prendendo o distintivo. (folha de poses (render da animação))</figcaption></figure>
+<figure><img src="../evidence/case01-lantern-art/case01_review_string_pair.png" alt="O cordão de lanternas, apagado e aceso." loading="lazy"><figcaption>O cordão de lanternas, apagado e aceso. (desenho da peça (render da arte))</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Aunt Kit</td><td class="pt">Tia Kit</td></tr>
+<tr><td class="en">Pip folds a bat lantern.</td><td class="pt">A Pip faz uma lanterna de morcego.</td></tr>
+<tr><td class="en">A bat lantern for June&#x27;s window.</td><td class="pt">Uma lanterna de morcego na janela da June.</td></tr>
+<tr class="off"><td class="en">For me? A bat! I love it.</td><td class="pt">Pra mim? Um morcego! Amei.<span class="note">✖ ainda não aparece no jogo</span></td></tr>
+<tr><td class="en">Aunt Kit opens her booth. The owl bows!</td><td class="pt">A Tia Kit abre o teatrinho. A coruja se curva!<span class="note"><span class="flag">⚠</span> “Booth” virou “teatrinho”, como no resto do jogo (é a cabine do show da coruja).</span></td></tr>
+<tr><td class="en">A badge for Pip&#x27;s cape.</td><td class="pt">Um distintivo na capa da Pip.</td></tr>
+<tr><td class="en">Ta-da! A real detective on Lantern Lane!</td><td class="pt">Tcharam! Uma detetive de verdade na Rua das Lanternas!</td></tr>
+<tr><td class="en">Lanterns light up over Pip&#x27;s porch.</td><td class="pt">Lanternas acendem sobre a varanda da Pip.</td></tr>
+<tr><td class="en">An old drawing, with an owl crest.</td><td class="pt">Um desenho antigo, com um brasão de coruja.</td></tr>
+<tr class="off"><td class="en">I copied the star from this. Who are these friends?</td><td class="pt">Copiei a estrela daqui. Quem são esses amigos?<span class="note">✖ ainda não aparece no jogo</span></td></tr>
+<tr><td class="en">New Kid</td><td class="pt">Novata<span class="note"><span class="flag">⚠</span> O distintivo antes do caso: “Novata” (feminino, a Pip é menina).</span></td></tr>
+<tr><td class="en">Junior Detective</td><td class="pt">Detetive Júnior</td></tr>
+<tr><td class="en">Watch: the badge</td><td class="pt">Ver: o distintivo</td></tr>
+</tbody></table>
+<h2>16. Depois do caso</h2>
+<p>O caderno mostra a página do caso encerrado. Os amigos falam de outro jeito, e a mesa das lanternas volta a fazer lanternas para a Pip.</p>
+<p class="none">Sem imagem.</p>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Case closed</td><td class="pt">Caso encerrado</td></tr>
+<tr><td class="en">What you found</td><td class="pt">O que você achou</td></tr>
+<tr><td class="en">Back to the street</td><td class="pt">Voltar para a rua</td></tr>
+<tr><td class="en">Replay case</td><td class="pt">Jogar de novo</td></tr>
+<tr><td class="en">Replay the case from the start? Your notebook will be cleared.</td><td class="pt">Jogar o caso desde o começo? Seu caderno vai ficar em branco.</td></tr>
+<tr><td class="en">Replay</td><td class="pt">Recomeçar</td></tr>
+<tr><td class="en">Keep playing</td><td class="pt">Continuar jogando</td></tr>
+<tr><td class="en">A lantern suits your porch, detective.</td><td class="pt">A lanterna combina com a sua varanda, detetive.</td></tr>
+<tr><td class="en">So, detective, what happened here?</td><td class="pt">E então, detetive, o que aconteceu aqui?<span class="note"><span class="flag">⚠</span> Só aparece se a criança jogar o caso de novo, quando a Tia Kit já está no teatrinho.</span></td></tr>
+<tr><td class="en">Make</td><td class="pt">Fazer</td></tr>
+<tr><td class="en">Bat</td><td class="pt">Morcego</td></tr>
+<tr><td class="en">Cat</td><td class="pt">Gato</td></tr>
+<tr><td class="en">Little ghost</td><td class="pt">Fantasminha</td></tr>
+<tr><td class="en">Leaf</td><td class="pt">Folha</td></tr>
+<tr><td class="en">Orange</td><td class="pt">Laranja</td></tr>
+<tr><td class="en">Purple</td><td class="pt">Roxo</td></tr>
+<tr><td class="en">Green</td><td class="pt">Verde</td></tr>
+<tr><td class="en">Yellow</td><td class="pt">Amarelo</td></tr>
+<tr><td class="en">Fold it!</td><td class="pt">Dobrar!</td></tr>
+<tr><td class="en">Close</td><td class="pt">Fechar</td></tr>
+<tr><td class="en">My own lantern!</td><td class="pt">Minha própria lanterna!</td></tr>
+</tbody></table>
+<h2>17. A rua se lembra (cena, na próxima vez que o jogo abre)</h2>
+<p>Grupos tocam a campainha da Pip, a lanterna de morcego na janela da June, o Sr. Vale olha o relógio, a Bea acena com a lanterna nova.</p>
+<div class="pics">
+<figure><img src="../evidence/s004/cutscenes/r_street_lane_run173.jpg" alt="De volta à Rua das Lanternas." loading="lazy"><figcaption>De volta à Rua das Lanternas. (quadro do jogo, do teste automático)</figcaption></figure>
+</div>
+<table class="lines"><thead><tr><th>Inglês</th><th>Português</th></tr></thead><tbody>
+<tr><td class="en">Back on Lantern Lane.</td><td class="pt">De volta à Rua das Lanternas.</td></tr>
+<tr><td class="en">[Ding-dong! Groups at Pip&#x27;s door.]</td><td class="pt">[Dim-dom! Grupos na porta da Pip.]</td></tr>
+<tr><td class="en">[A bat lantern in June&#x27;s window.]</td><td class="pt">[Um morcego aceso na janela da June.]<span class="note"><span class="flag">⚠</span> “Um morcego aceso” é mais curto que “uma lanterna de morcego”; a imagem mostra a lanterna, então dá para entender.</span></td></tr>
+<tr><td class="en">[Ding! Mr. Vale checks his watch.]</td><td class="pt">[Plim! O Sr. Vale olha o relógio.]</td></tr>
+<tr><td class="en">[Bea waves her new lantern.]</td><td class="pt">[A Bea acena com a lanterna nova.]</td></tr>
+<tr><td class="en">Watch: Pip arrives</td><td class="pt">Ver: a Pip chega</td></tr>
+<tr><td class="en">Watch: back on Lantern Lane</td><td class="pt">Ver: de volta à Rua das Lanternas</td></tr>
+</tbody></table>
+<p class="none">Gerado por tools/playtest/make_words_review.py a partir de en.json e pt-BR.json.</p>
+</main></body></html>
