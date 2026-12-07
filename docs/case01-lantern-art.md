@@ -193,3 +193,34 @@ CI: run 47787119507 on `95f10a2`, green (Unity compile, EditMode, PlayMode, Visu
 Weak: Bea's cat lantern reads as held beside her shoulder rather than hanging below her hand; the loft is dim, so the
 star on June's paper is small; no gestures were added to the lantern case's dialogue lines (the gesture table is keyed
 to the old case's script and its tests).
+
+## 8. Opening and June's lines (branch `feature/case01-lantern-opening`)
+
+The opening now plays §9 as designed (about 30 s): dusk; the moving boxes; over Pip's shoulder a group walks along the
+lane, stops to look at her dark porch and walks on (`opening.walk_past`); the round window; Bea waves; Pip carries a box
+in under the empty hook (`opening.carry_in`); a page-turn, the same frame, and the star lantern is lit on the hook as she
+comes back out (`opening.lantern`); a group at her steps rings the bell (`caption.doorbell`); the question
+"Who hung the lantern?" (`notebook.q_who`) as the camera settles behind her. The star and its light are off from the
+first frame (a rewatch too: the porch is shown as on her first evening) and appear only in the lantern beat; the staged
+lantern holds until the intro hangs it by the facts, so it never blinks off at the hand-over, skip included. Continue on
+the new-mystery card now plays the opening (the retired save's seen set goes with the reset).
+
+The ending adds June's two lines: after she hangs the bat lantern she turns round in the loft and says `june.thanks`
+(ShyHello); before the crest, on her stool she lifts her old drawing (`JuneOldDrawing`, the StarPaper hold) and looks up
+on `june.seed`. The drawing exists only in its beat.
+
+| Frame | What it shows |
+|---|---|
+| `150`, `150b`, `150c` | the group passing, turned to the dark porch, walking on |
+| `151`, `151b`, `151c` | Pip carrying in, at the door, the empty hook after she has gone in |
+| `152`, `152b` | the star lantern lit on the hook; Pip back out under it |
+| `153` | the group at her steps, the doorbell caption |
+| `154` | the question over the play view |
+| `155` | June turned from her window, waving, the bat lantern behind her |
+| `156`, `156b` | June showing her old drawing; looking up as she asks |
+
+CI: run 47844899784 on `15dadbd`, green. Frames looked at: all of the above (run 47826272694 before it failed two new
+PlayMode asserts and showed the walk-past and thanks shots needed reframing).
+Weak: the box Pip carries does not read from behind (it sits inside her cape at that angle); the star lantern is small in
+the lantern shot (it reads, top right); the thanks shot crops the top of June's hat; the bell's group vanishes as play
+starts.
